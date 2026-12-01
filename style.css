@@ -1,0 +1,48 @@
+:root {
+  color-scheme: dark;
+  font-family: ui-rounded, "Trebuchet MS", system-ui, sans-serif;
+  background: #102e28;
+  color: #fffbe6;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100svh; display: grid; place-items: center; overflow: hidden; }
+#stage { position: relative; width: min(100vw, 177.777svh); aspect-ratio: 16 / 9; overflow: hidden; isolation: isolate; background: #79b9a2; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+#overlay { position: absolute; inset: 0; display: grid; align-items: center; justify-items: start; padding: 4% 8%; pointer-events: none; }
+#overlay:empty { display: none; }
+#overlay:has(.card) { background: linear-gradient(90deg, #102e28ed, #102e2866 58%, transparent); }
+#overlay:has(.center) { justify-items: center; background: #102e2899; }
+.card { pointer-events: auto; max-width: 100%; }
+.center { text-align: center; }
+h1, h2, p { margin: 0; }
+h1, h2 { font-family: Georgia, serif; letter-spacing: -.065em; line-height: .95; }
+h1 { font-size: clamp(32px, min(10vw, 17svh), 108px); }
+h2 { font-size: clamp(24px, min(6vw, 11svh), 60px); }
+.subtitle { color: #e8ebcb; max-width: 34ch; margin: 12px 0 18px; font-size: clamp(12px, 2vw, 18px); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.center .actions { justify-content: center; }
+button { border: 1px solid #fbffce44; border-radius: 12px; padding: 9px 15px; min-height: 44px; color: #fffbe6; background: #24463c; font-size: clamp(12px, 1.8vw, 16px); font-family: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+button.primary { background: #f6d46d; color: #233a27; border-color: #ffe39a; }
+button:hover:not(:disabled) { filter: brightness(1.12); }
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#hud { position: absolute; inset: 4% 4% auto; display: flex; justify-content: space-between; pointer-events: none; }
+.hud-buttons { display: flex; gap: 6px; pointer-events: auto; }
+.level-info { border-radius: 12px; background: #16362de8; padding: 5px 12px; display: grid; gap: 2px; font-size: clamp(11px, 1.8vw, 15px); }
+#current-level { color: #f4d779; }
+.compact { width: 44px; height: 44px; padding: 0; font-size: 23px; }
+#mute { position: absolute; right: 4%; bottom: 4%; }
+#mute[aria-pressed="false"] { color: #d4dbc9; text-decoration: line-through; }
+#hint { position: absolute; left: 4%; bottom: 4%; max-width: 76%; border-radius: 8px; padding: 4px 8px; color: #fffbe6; background: #16362de8; font-size: clamp(10px, 1.7vw, 14px); pointer-events: none; }
+.levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+.level-button { text-align: left; padding: 4px 8px; display: grid; }
+.level-button small, .stars { color: #f6d46d; }
+.stars { font-size: clamp(20px, 5vw, 44px); letter-spacing: .12em; margin-top: 7px; }
+@media (orientation: portrait) {
+  body::after { content: "Rotate for a larger play area"; position: fixed; bottom: 9%; font-size: 13px; color: #d0dbbd; }
+  #overlay { padding: 3% 5%; }
+  .levels { gap: 4px; margin: 4px 0; }
+  .level-button, .actions button { min-height: 40px; padding: 3px 7px; }
+  .subtitle { margin: 6px 0 8px; }
+}
