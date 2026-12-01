@@ -2,6 +2,9 @@ const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const { resolve } = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
+const { CricketPhysics: physics } = require('../physics.js');
+const { CricketLevels: levels } = require('../levels.js');
+const { CricketProgress: progress } = require('../progress.js');
 
 async function main() {
   const port = Number(process.argv[2]);
@@ -63,12 +66,7 @@ async function main() {
     const bounds = await evaluate('document.querySelector("canvas").getBoundingClientRect().toJSON()');
     return { x: bounds.left + x * bounds.width / 960, y: bounds.top + y * bounds.height / 540 };
   }
-  async function playTutorial(touch) {
-    await click('Tutorial☆☆☆');
-    await until('!document.querySelector("#hud").hidden');
-    await delay(100);
-    const start = await fieldPoint(145, 451);
-    const end = await fieldPoint(75, 506);
+  async function drag(start, end, touch) {
     if (touch) {
       await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
       await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [end] });
@@ -78,52 +76,103 @@ async function main() {
       await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...end, buttons: 1 });
       await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...end, button: 'left', clickCount: 1 });
     }
-    await heading('Flower reached!');
-    assert.equal(await evaluate('document.querySelector(".stars").textContent'), '★★★');
   }
+
+  async function jump(state, dx, dy, touch = false) {
+    const { x, y } = state.player;
+    const camera = Math.max(0, Math.min(state.level.width - 960, x - 400));
+    const start = await fieldPoint(x - camera, y);
+    const end = await fieldPoint(x - camera - dx, y - dy);
+    await drag(start, end, touch);
+    assert.ok(physics.launch(state, dx, dy));
+    let frames = 0;
+    while (!physics.ready(state) && state.status === 'playing' && frames < 420) {
+      physics.step(state);
+      frames++;
+    }
+    await delay(frames * 1000 * physics.settings.dt + 450);
+  }
+
+  const label = name => until('document.querySelector("#current-level").textContent === ' + JSON.stringify(name));
+  const clearSave = () => evaluate('localStorage.removeItem("cricket-jump-expedition-v1")');
 
   try {
     await send('Runtime.enable');
     await metrics(1280, 800, false);
     await send('Page.navigate', { url: file });
     await heading('Cricket Jump');
-    await evaluate('localStorage.removeItem("cricket-jump-progress-v1")');
+    await clearSave();
     await reload();
     await heading('Cricket Jump');
-    await click('Level select');
-    await heading('Choose a level');
-    assert.equal(await evaluate('document.querySelectorAll(".level-button:disabled").length'), 4);
-    await playTutorial(false);
-    await click('Replay');
-    await until('document.querySelector("#jump-count").textContent === "Jumps 0"');
+    await click('Start exploring');
+    await label('Hush Grotto');
+    await delay(110);
+
+    const expedition = progress.load(undefined, levels);
+    let state = physics.create(levels.hush);
+    for (const [destination, pulls] of [
+      ['well', [[135, -63]]], ['gate', [[81, -84]]],
+      ['surface', [[117, -70], [54, -84]]]
+    ]) {
+      for (const pull of pulls) await jump(state, ...pull);
+      const text = destination === 'surface' ? 'Reach the surface' : 'Enter ' + levels[destination].name;
+      await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === ' + JSON.stringify(text));
+      const exit = physics.nearbyExit(state);
+      assert.equal(exit?.to, destination);
+      state = progress.travel(expedition, levels, exit, state.stamina, physics);
+      await click(text);
+      if (state) {
+        await label(levels[destination].name);
+        await delay(150);
+      }
+    }
+    await heading('You reached the surface');
+    await click('Keep exploring');
+    await label('Daybreak Shaft');
+    await click('Map');
+    await heading('Cavern map');
+    assert.match(await evaluate('document.querySelector(".map-paths").textContent'), /Spore Well.*Daybreak Shaft/);
+    await click('Back to chamber');
     await evaluate('document.querySelector("#pause").click()');
     await heading('Paused');
     await click('Resume');
-    await evaluate('document.querySelector("#restart").click()');
-    await until('!document.querySelector("#hud").hidden');
+    await evaluate('document.querySelector("#camp").click()');
+    await until('document.querySelector("#stamina").value === 100');
     await evaluate('document.querySelector("#mute").click()');
-    await until('document.querySelector("#mute").getAttribute("aria-pressed") === "true"');
     await reload();
     await heading('Cricket Jump');
     assert.equal(await evaluate('document.querySelector("#mute").getAttribute("aria-pressed")'), 'true');
-    await click('Level select');
-    assert.equal(await evaluate('document.querySelectorAll(".level-button:disabled").length'), 3);
-    assert.equal(await evaluate('document.querySelector(".level-button small").textContent'), '★★★');
-    console.log('Desktop Chrome: mouse win, score, replay, pause/resume, restart, mute and persistence');
+    await click('Continue');
+    await label('Daybreak Shaft');
+    await click('Map');
+    assert.match(await evaluate('document.querySelector(".map-paths").textContent'), /Surface/);
+    console.log('Desktop Chrome: expedition to the surface, stamina, map, camp recovery, pause and saved discovery');
 
-    await evaluate('localStorage.removeItem("cricket-jump-progress-v1")');
+    await clearSave();
     await metrics(844, 390, true);
     await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await reload();
     await heading('Cricket Jump');
-    await click('Level select');
-    await playTutorial(true);
-    console.log('Mobile-sized Chrome landscape: touch drag and tutorial win');
+    await click('Start exploring');
+    await label('Hush Grotto');
+    await delay(150);
+    await jump(physics.create(levels.hush), -45, -49, true);
+    await until('!document.querySelector("#passage").hidden');
+    assert.ok(await evaluate('document.querySelector("#stamina").value < 100'));
+    await click('Enter Root Gallery');
+    await label('Root Gallery');
+    await delay(100);
+    const arrival = levels.roots.exits.find(exit => exit.to === 'hush').arrival;
+    await jump(physics.create(levels.roots, arrival, 84), -37, -25, true);
+    await until('!document.querySelector("#passage").hidden');
+    await click('Enter Hush Grotto');
+    await label('Hush Grotto');
+    await click('Map');
+    console.log('Mobile-sized Chrome landscape: touch jumps across a passage and back');
 
     for (const [width, height] of [[390, 844], [320, 568]]) {
       await metrics(width, height, true);
-      if (width === 390) await click('Levels');
-      await heading('Choose a level');
+      await heading('Cavern map');
       await delay(100);
       assert.ok(await evaluate(`(() => {
         const stage = document.querySelector('#stage').getBoundingClientRect();
@@ -134,8 +183,15 @@ async function main() {
         });
       })()`), 'portrait controls must fit at ' + width + 'px');
     }
+    await click('Back to chamber');
+    await click('Return to camp');
+    await delay(110);
+    const start = await fieldPoint(315, 441);
+    assert.equal(await evaluate(`document.elementFromPoint(${start.x}, ${start.y}).id`), 'field');
+    await jump(physics.create(levels.hush), -45, -49, true);
+    await until('!document.querySelector("#passage").hidden');
     assert.deepEqual(failures, []);
-    console.log('Mobile-sized Chrome portrait: level controls fit at 390px and 320px');
+    console.log('Mobile-sized Chrome portrait: map controls fit at 390px and 320px; touch jump works at 320px');
   } finally {
     socket.close();
   }

@@ -8,18 +8,24 @@
   const hud = document.querySelector('#hud');
   const hint = document.querySelector('#hint');
   const mute = document.querySelector('#mute');
+  const camp = document.querySelector('#camp');
+  const passage = document.querySelector('#passage');
+  const staminaMeter = document.querySelector('#stamina');
+  const staminaValue = document.querySelector('#stamina-value');
+  const currentLevel = document.querySelector('#current-level');
   let storage;
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
-  const progress = progressRules.load(storage);
+  const progress = progressRules.load(storage, levels);
   let screen = 'menu';
-  let index = 0;
-  let state = physics.create(levels[index]);
+  let state = physics.create(levels[progress.chamber]);
   let camera = 0;
   let aim;
   let dots = [];
   let previous = 0;
   let elapsed = 0;
   let audio;
+  let activeExit;
+  let shownStamina;
 
   function tone(frequency, end, duration) {
     if (!progress.sound || !window.AudioContext) return;
@@ -52,88 +58,147 @@
     dots = [];
   }
 
-  function button(label, action, className = '', disabled = false) {
+  function button(label, action, className = '') {
     const element = document.createElement('button');
     element.type = 'button';
     element.className = className;
     element.textContent = label;
-    element.disabled = disabled;
     element.addEventListener('click', action);
     return element;
   }
 
-  function stars(value) { return '★'.repeat(value) + '☆'.repeat(3 - value); }
+  function renderMap(card) {
+    const list = document.createElement('ul');
+    list.className = 'map-legend';
+    for (const [id, chamber] of Object.entries(levels)) {
+      const row = document.createElement('li');
+      if (progress.chamber === id) {
+        const current = document.createElement('strong');
+        current.textContent = chamber.name + ' · Here';
+        row.append(current);
+      } else {
+        row.textContent = progress.visited.has(id) ? chamber.name : 'Undiscovered chamber';
+      }
+      list.append(row);
+    }
+    card.append(list);
+    const paths = document.createElement('p');
+    paths.className = 'map-paths';
+    const discovered = [...progress.routes].map(route =>
+      route.split(':').map(id => levels[id].name).join(' ↔ '));
+    if (progress.finished) discovered.push(levels.gate.name + ' → Surface');
+    paths.textContent = discovered.length ? discovered.join(' · ') : 'Passages appear here as you travel through them.';
+    card.append(paths);
+  }
 
   function renderScreen(next, focus = true) {
     screen = next;
     clearAim();
     overlay.replaceChildren();
-    hud.hidden = screen !== 'playing';
-    hint.hidden = screen !== 'playing';
-    if (screen === 'playing') return;
+    const playing = screen === 'playing';
+    hud.hidden = !playing;
+    hint.hidden = !playing;
+    camp.hidden = !playing;
+    passage.hidden = true;
+    activeExit = undefined;
+    if (playing) {
+      updateHud();
+      return;
+    }
     const card = document.createElement('section');
-    card.className = ['menu', 'levels'].includes(screen) ? 'card' : 'card center';
+    card.className = screen === 'menu' ? 'card' : 'card center';
     const heading = document.createElement(screen === 'menu' ? 'h1' : 'h2');
-    heading.textContent = { menu: 'Cricket Jump', levels: 'Choose a level', paused: 'Paused', lost: 'Missed your landing', won: 'Flower reached!' }[screen];
+    heading.textContent = {
+      menu: 'Cricket Jump', map: 'Cavern map', paused: 'Paused',
+      lost: 'Lost in the dark', won: 'You reached the surface'
+    }[screen];
     card.append(heading);
+
     const actions = document.createElement('div');
     actions.className = 'actions';
     const add = (label, action, primary = false) => actions.append(button(label, action, primary ? 'primary' : ''));
-    const describe = (message, className = 'subtitle') => {
+    const describe = message => {
       const paragraph = document.createElement('p');
-      paragraph.className = className;
+      paragraph.className = 'subtitle';
       paragraph.textContent = message;
       card.append(paragraph);
-      return paragraph;
     };
     if (screen === 'menu') {
-      describe('Pull back, leap through the meadow, and land by the flower.');
-      add('Play', () => start(levels.reduce((latest, _, i) => progressRules.unlocked(progress, i) ? i : latest, 0)), true);
-      add('Level select', () => renderScreen('levels'));
-    } else if (screen === 'levels') {
-      const list = document.createElement('div');
-      list.className = 'levels';
-      levels.forEach((level, i) => {
-        const locked = !progressRules.unlocked(progress, i);
-        const item = button(level.name, () => start(i), 'level-button', locked);
-        const status = document.createElement('small');
-        status.textContent = locked ? 'Locked' : stars(progress.best[i] || 0);
-        item.append(status);
-        list.append(item);
-      });
-      card.append(list);
-      add('Main menu', () => renderScreen('menu'));
+      describe('Deep beneath the roots, find your way to daylight.');
+      add(progress.visited.size > 1 || progress.finished ? 'Continue' : 'Start exploring', recover, true);
+    } else if (screen === 'map') {
+      renderMap(card);
+      add('Back to chamber', () => renderScreen('playing'), true);
     } else if (screen === 'paused') {
-      describe(levels[index].name);
+      describe(state.level.name);
       add('Resume', () => renderScreen('playing'), true);
-      add('Restart', () => start(index));
-      add('Levels', () => renderScreen('levels'));
+      add('Return to camp', recover);
+      add('Main menu', () => renderScreen('menu'));
     } else if (screen === 'lost') {
-      describe('Try a different angle or a shorter pull.');
-      add('Restart', () => start(index), true);
-      add('Levels', () => renderScreen('levels'));
+      describe('The camp lantern is still burning.');
+      add('Return to camp', recover, true);
     } else {
-      const score = physics.rating(levels[index], state.jumps);
-      describe(stars(score), 'stars').setAttribute('aria-label', score + ' out of 3 stars');
-      describe(state.jumps + (state.jumps === 1 ? ' jump' : ' jumps') + ' · Best ' + stars(progress.best[index]));
-      if (index + 1 < levels.length) add('Next level', () => start(index + 1), true);
-      add('Replay', () => start(index), index + 1 === levels.length);
-      add('Levels', () => renderScreen('levels'));
+      describe(progress.visited.size + ' of ' + Object.keys(levels).length + ' chambers explored.');
+      add('Keep exploring', recover, true);
+      add('Main menu', () => renderScreen('menu'));
     }
     card.append(actions);
     overlay.append(card);
-    if (focus) card.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+    if (focus) card.querySelector('button')?.focus({ preventScroll: true });
   }
 
-  function start(next) {
-    index = next;
-    state = physics.create(levels[index]);
-    camera = 0;
+  function cameraTarget() {
+    return Math.max(0, Math.min(state.level.width - 960, state.player.x - 400));
+  }
+
+  function loadState(next) {
+    state = next;
+    camera = cameraTarget();
     elapsed = 0;
-    document.querySelector('#current-level').textContent = levels[index].habitat;
-    document.querySelector('#jump-count').textContent = 'Jumps 0';
-    hint.textContent = levels[index].hint;
+    currentLevel.textContent = state.level.name;
     renderScreen('playing');
+  }
+
+  function recover() {
+    loadState(physics.create(levels[progress.chamber]));
+  }
+
+  function traverse() {
+    if (screen !== 'playing' || aim) return;
+    const exit = physics.nearbyExit(state);
+    if (!exit) return;
+    const next = progressRules.travel(progress, levels, exit, state.stamina, physics);
+    progressRules.save(storage, progress);
+    if (exit.to === 'surface') {
+      tone(330, 820, 0.45);
+      renderScreen('won');
+    } else {
+      tone(280, 185, 0.22);
+      loadState(next);
+    }
+  }
+
+  function updateHud() {
+    const percent = Math.ceil(state.stamina);
+    if (percent !== shownStamina) {
+      shownStamina = percent;
+      staminaMeter.value = percent;
+      staminaValue.textContent = percent + '%';
+    }
+    if (aim && aim.stamina !== state.stamina) {
+      aim.stamina = state.stamina;
+      dots = physics.trajectory(state, aim.dx, aim.dy);
+    }
+    const exit = physics.nearbyExit(state);
+    if (exit !== activeExit || (exit && passage.hidden)) {
+      activeExit = exit;
+      passage.hidden = !exit;
+      if (exit) passage.textContent = exit.to === 'surface' ? 'Reach the surface' : 'Enter ' + levels[exit.to].name;
+    }
+    const message = !physics.velocity(0, -20, state.stamina)
+      ? 'Stamina depleted. Rest at a lantern or return to camp.'
+      : state.level.hint;
+    if (hint.textContent !== message) hint.textContent = message;
   }
 
   function point(event) {
@@ -159,15 +224,13 @@
   field.addEventListener('pointermove', event => {
     if (aim?.id !== event.pointerId) return;
     updateAim(event);
+    aim.stamina = state.stamina;
     dots = physics.trajectory(state, aim.dx, aim.dy);
   });
   field.addEventListener('pointerup', event => {
     if (aim?.id !== event.pointerId) return;
     updateAim(event);
-    if (physics.launch(state, aim.dx, aim.dy)) {
-      document.querySelector('#jump-count').textContent = 'Jumps ' + state.jumps;
-      tone(155, 480, 0.16);
-    }
+    if (physics.launch(state, aim.dx, aim.dy)) tone(135, 280, 0.16);
     clearAim();
   });
   for (const type of ['pointercancel', 'lostpointercapture']) {
@@ -180,12 +243,19 @@
     syncSound();
     tone(370, 630, 0.13);
   });
-  document.querySelector('#restart').addEventListener('click', () => start(index));
+  camp.addEventListener('click', recover);
+  passage.addEventListener('click', traverse);
+  document.querySelector('#map').addEventListener('click', () => renderScreen('map'));
   document.querySelector('#pause').addEventListener('click', () => renderScreen('paused'));
   window.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && screen === 'playing') renderScreen('paused');
-    else if (event.key === 'Escape' && screen === 'paused') renderScreen('playing');
-    else if (event.key.toLowerCase() === 'r' && screen === 'playing') start(index);
+    if (event.repeat) return;
+    const key = event.key.toLowerCase();
+    if (key === 'escape' && screen === 'playing') renderScreen('paused');
+    else if (key === 'escape' && ['paused', 'map'].includes(screen)) renderScreen('playing');
+    else if (key === 'm' && screen === 'map') renderScreen('playing');
+    else if (key === 'm' && screen === 'playing') renderScreen('map');
+    else if (key === 'r' && screen === 'playing') recover();
+    else if (key === 'e' && screen === 'playing') traverse();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && screen === 'playing') renderScreen('paused', false);
@@ -199,27 +269,25 @@
         elapsed -= physics.settings.dt;
       }
       if (!aim) {
-        const target = Math.max(0, Math.min(state.level.width - 960, state.player.x - 380));
+        const target = cameraTarget();
         camera += (target - camera) * 0.12;
         if (Math.abs(target - camera) < 0.05) camera = target;
       }
-      if (state.status === 'won') {
-        progressRules.record(progress, index, physics.rating(levels[index], state.jumps));
-        progressRules.save(storage, progress);
-        tone(430, 920, 0.42);
-        renderScreen('won');
-      } else if (state.status === 'lost') {
-        tone(240, 70, 0.25);
+      if (state.status === 'lost') {
+        tone(190, 75, 0.25);
         renderScreen('lost');
+      } else {
+        updateHud();
       }
     }
     previous = now;
-    const menu = screen === 'menu' || screen === 'levels';
-    CricketArt.draw(ctx, menu ? backdrop : state, menu ? 0 : index, menu ? 0 : camera, aim, dots, now, menu);
+    const menu = screen === 'menu';
+    CricketArt.draw(ctx, menu ? backdrop : state, menu ? 'hush' : progress.chamber,
+      menu ? 0 : camera, aim, dots, now, menu, activeExit);
     requestAnimationFrame(frame);
   }
 
-  const backdrop = physics.create(levels[0]);
+  const backdrop = physics.create(levels.hush);
   syncSound();
   renderScreen('menu', false);
   requestAnimationFrame(frame);

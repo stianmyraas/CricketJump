@@ -12,96 +12,156 @@ function finishJump(state, dx, dy) {
   assert.ok(state.status !== 'playing' || physics.ready(state), 'jump must resolve');
 }
 
-test('launch follows the inverse pull vector, with minimum and maximum power', () => {
-  const state = physics.create(levels[0]);
+function reach(state, destination, route) {
+  for (const vector of route) finishJump(state, ...vector);
+  const exit = physics.nearbyExit(state);
+  assert.equal(exit?.to, destination);
+  return exit;
+}
+
+test('launch retains the direction and power limits and charges stamina proportional to launch power', () => {
+  const state = physics.create(levels.hush);
   assert.equal(physics.launch(state, 2, 3), false);
-  assert.deepEqual(physics.velocity(20, -10), { vx: 122, vy: -61 });
-  const { vx, vy } = physics.velocity(-300, -400);
+  assert.equal(state.stamina, 100);
+  const short = physics.velocity(20, -10);
+  assert.deepEqual([short.vx, short.vy], [122, -61]);
+  const long = physics.velocity(40, -20);
+  assert.equal(long.cost, short.cost * 2);
+  const { vx, vy, cost } = physics.velocity(-300, -400);
   assert.ok(vx < 0 && vy < 0);
+  assert.equal(cost, physics.settings.maxJumpCost);
   assert.ok(Math.abs(Math.hypot(vx, vy) - physics.settings.maxPull * physics.settings.power) < 1e-8);
-  assert.equal(physics.launch(state, 20, -22), true);
-  assert.equal(physics.launch(state, 20, -22), false);
-  assert.equal(state.jumps, 1);
+  assert.ok(physics.launch(state, 20, -10));
+  assert.equal(state.stamina, 100 - short.cost);
+  assert.equal(physics.launch(state, 20, -10), false);
 });
 
-test('trajectory samples match the live simulation without changing the level', () => {
-  const state = physics.create(levels[3]);
+test('low stamina caps launch and preview; exhausted cricket can recover at any camp', () => {
+  const state = physics.create(levels.hush, levels.hush.camp, 11);
+  const vector = physics.velocity(120, -60, state.stamina);
+  assert.equal(vector.cost, 11);
   const before = JSON.stringify(state);
-  const dots = physics.trajectory(state, 120, -25);
-  assert.ok(dots.length > 8);
+  const dots = physics.trajectory(state, 120, -60);
+  assert.ok(dots.length > 2);
   assert.equal(JSON.stringify(state), before);
-  physics.launch(state, 120, -25);
+  assert.ok(physics.launch(state, 120, -60));
+  assert.equal(state.stamina, 0);
   for (const dot of dots) {
     for (let frame = 0; frame < 8; frame++) physics.step(state);
     assert.deepEqual(dot, [state.player.x, state.player.y]);
   }
+
+  for (const chamber of Object.values(levels)) {
+    const resting = physics.create(chamber, chamber.camp, 0);
+    assert.equal(physics.launch(resting, 120, -60), false);
+    assert.deepEqual(physics.trajectory(resting, 120, -60), []);
+    for (let frame = 0; frame < 260; frame++) physics.step(resting);
+    assert.equal(resting.stamina, 100, chamber.name);
+    assert.ok(physics.ready(resting), chamber.name);
+  }
 });
 
-test('ground collision settles the cricket and allows another jump', () => {
-  const state = physics.create(levels[0]);
-  finishJump(state, 24, -25);
-  assert.equal(state.player.y, levels[0].start[1]);
-  assert.equal(state.player.vx, 0);
-  assert.ok(physics.ready(state));
-  finishJump(state, 24, -25);
-  assert.equal(state.jumps, 2);
+test('food restores stamina once per chamber visit and recovery restores a full attempt', () => {
+  const state = physics.create(levels.hush, [452, 441], 25);
+  physics.step(state);
+  assert.equal(state.stamina, 62);
+  assert.equal(state.food[0].eaten, true);
+  physics.step(state);
+  assert.equal(state.stamina, 62);
+  const recovered = physics.create(levels.hush);
+  assert.equal(recovered.stamina, 100);
+  assert.ok(recovered.food.every(food => !food.eaten));
+  assert.deepEqual([recovered.player.x, recovered.player.y], levels.hush.camp);
 });
 
-test('weak impacts bounce off wood; strong impacts break wood and slide crates', () => {
-  const weak = physics.create(levels[3]);
-  finishJump(weak, 70, -40);
-  assert.ok(weak.player.x < 345 - physics.settings.radius);
-  assert.ok(weak.crates.every(crate => !crate.broken));
-  const strong = physics.create(levels[3]);
-  finishJump(strong, 95, -35);
-  assert.equal(strong.crates[0].broken, true);
-  assert.ok(strong.crates[2].x > levels[3].crates[2].x);
-  const reset = physics.create(levels[3]);
-  assert.equal(reset.jumps, 0);
-  assert.ok(reset.crates.every(crate => !crate.broken));
-  assert.equal(reset.crates[2].x, levels[3].crates[2].x);
-});
-
-test('falling into a gap ends the attempt', () => {
-  const state = physics.create(levels[2]);
-  finishJump(state, 62, -36);
+test('missed landings and out-of-bounds attempts can return to a standable camp', () => {
+  const state = physics.create(levels.hush, [545, 575], 0);
+  for (let frame = 0; frame < 90; frame++) physics.step(state);
   assert.equal(state.status, 'lost');
-  assert.equal(physics.launch(state, 60, -30), false);
+  assert.equal(physics.launch(state, 55, -45), false);
+  const recovered = physics.create(state.level);
+  physics.step(recovered);
+  assert.ok(physics.ready(recovered));
+  assert.equal(recovered.status, 'playing');
 });
 
-const routes = [
-  [[70, -55]],
-  [[110, -72]],
-  [[24, -72], [119, -72]],
-  [[120, -25], [24, -72], [74, -72]],
-  [[104, -72], [119, -60]]
-];
+const fromCamp = {
+  hush: { roots: [[-45, -49]], well: [[135, -63]] },
+  roots: { hush: [[-135, -14]], crystal: [[126, -70], [36, -84]] },
+  well: { hush: [[-135, -56]], crystal: [[-135, -77]], gate: [[63, -84]] },
+  crystal: { roots: [[-135, -14]], well: [[-45, -35], [135, -77]], gate: [[27, -70], [126, -77]] },
+  gate: { crystal: [[-135, -14]], well: [[18, -84]], surface: [[45, -84], [126, -77]] }
+};
 
-levels.forEach((level, index) => {
-  test(level.name + ' has a playable route to the flower', () => {
-    const state = physics.create(level);
-    for (const vector of routes[index]) finishJump(state, ...vector);
-    assert.equal(state.status, 'won');
-    assert.equal(state.jumps, routes[index].length);
+for (const [id, level] of Object.entries(levels)) {
+  for (const passage of level.exits) {
+    const destination = passage.to;
+    test(level.name + ' → ' + (levels[destination]?.name || 'Surface'), () => {
+      const state = physics.create(level);
+      const exit = reach(state, destination, fromCamp[id][destination]);
+      const saved = progress.load(undefined, levels);
+      saved.chamber = id;
+      const arrived = progress.travel(saved, levels, exit, state.stamina, physics);
+      if (destination === 'surface') {
+        assert.equal(saved.finished, true);
+        assert.equal(arrived, null);
+      } else {
+        assert.equal(saved.chamber, destination);
+        assert.deepEqual([arrived.player.x, arrived.player.y], levels[destination].exits.find(next => next.to === id).arrival);
+        assert.equal(arrived.stamina, state.stamina);
+        assert.ok(saved.routes.has(progress.routeKey(id, destination)));
+        for (let frame = 0; frame < 40; frame++) physics.step(arrived);
+        assert.ok(physics.ready(arrived));
+        assert.equal(physics.nearbyExit(arrived), undefined, 'arrival must avoid automatically chaining passages');
+      }
+    });
+  }
+}
+
+const tours = {
+  'higher route through the Root Gallery': [
+    ['roots', [[-45, -49]]], ['crystal', [[126, -63], [63, -70]]],
+    ['gate', [[45, -70], [108, -70]]], ['surface', [[81, -77], [45, -70], [54, -84]]]
+  ],
+  'shortcut through the Spore Well': [
+    ['well', [[135, -63]]], ['gate', [[81, -84]]],
+    ['surface', [[117, -70], [54, -84]]]
+  ],
+  'cross-link and reverse passages': [
+    ['well', [[135, -63]]], ['crystal', [[-108, -70]]],
+    ['roots', [[-117, -28], [-81, -84]]], ['hush', [[-81, -49]]],
+    ['well', [[135, -77]]], ['crystal', [[-108, -70]]], ['well', [[27, -35]]],
+    ['gate', [[135, -70]]], ['crystal', [[-63, -42]]], ['gate', [[27, -28]]],
+    ['well', [[63, -42]]], ['gate', [[27, -35]]], ['surface', [[63, -70], [99, -84]]]
+  ]
+};
+
+for (const [name, tour] of Object.entries(tours)) {
+  test('continuous expedition through the ' + name, () => {
+    const saved = progress.load(undefined, levels);
+    let state = physics.create(levels.hush);
+    for (const [destination, route] of tour) {
+      const exit = reach(state, destination, route);
+      state = progress.travel(saved, levels, exit, state.stamina, physics);
+    }
+    assert.equal(saved.finished, true);
   });
-});
+}
 
-test('stars use level thresholds, preserve best results and unlock the next level', () => {
-  const level = levels[1];
-  assert.equal(physics.rating(level, level.stars[0]), 3);
-  assert.equal(physics.rating(level, level.stars[1]), 2);
-  assert.equal(physics.rating(level, level.stars[1] + 1), 1);
-  let value = 'invalid JSON';
-  const storage = { getItem: () => value, setItem: (_, next) => { value = next; } };
-  const save = progress.load(storage);
-  assert.ok(progress.unlocked(save, 0));
-  assert.equal(progress.unlocked(save, 1), false);
-  progress.record(save, 0, 3);
-  progress.record(save, 0, 1);
-  save.sound = true;
-  progress.save(storage, save);
-  const reloaded = progress.load(storage);
-  assert.deepEqual(reloaded, { best: [3], sound: true });
-  assert.ok(progress.unlocked(reloaded, 1));
-  assert.equal(progress.unlocked(reloaded, 2), false);
+test('save and reload retains the chamber, map, sound and surface completion', () => {
+  let json = 'invalid JSON';
+  const storage = { getItem: () => json, setItem: (_, value) => { json = value; } };
+  const saved = progress.load(storage, levels);
+  assert.equal(saved.chamber, 'hush');
+  assert.equal(progress.travel(saved, levels, levels.well.exits[0], 50, physics), null);
+  for (const [destination] of tours['shortcut through the Spore Well']) {
+    const exit = levels[saved.chamber].exits.find(exit => exit.to === destination);
+    progress.travel(saved, levels, exit, 75, physics);
+  }
+  saved.sound = true;
+  progress.save(storage, saved);
+  assert.deepEqual(progress.load(storage, levels), saved);
+  json = JSON.stringify({ chamber: 'constructor', visited: ['hush', 'fake'], routes: [42] });
+  assert.equal(progress.load(storage, levels).chamber, 'hush');
+  assert.deepEqual([...progress.load(storage, levels).visited], ['hush']);
 });

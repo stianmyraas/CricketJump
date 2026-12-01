@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#102e28">
+<meta name="theme-color" content="#101720">
 <title>Cricket Jump</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="levels.js"></script>
@@ -16,13 +16,21 @@
 <main id="stage" aria-label="Cricket Jump">
   <canvas id="field" width="960" height="540" aria-label="Game field. Drag backward from the cricket and release to jump."></canvas>
   <div id="hud" hidden>
-    <div class="level-info"><span id="current-level"></span><strong id="jump-count"></strong></div>
+    <div class="level-info">
+      <span id="current-level"></span>
+      <label for="stamina"><span>Stamina</span><strong id="stamina-value">100%</strong></label>
+      <meter id="stamina" min="0" max="100" value="100" low="25" optimum="100"></meter>
+    </div>
     <div class="hud-buttons">
-      <button type="button" id="restart" class="compact" aria-label="Restart level" title="Restart level">↻</button>
-      <button type="button" id="pause" class="compact" aria-label="Pause" title="Pause">Ⅱ</button>
+      <button type="button" id="map" class="compact" title="Map (M)">Map</button>
+      <button type="button" id="pause" class="compact" aria-label="Pause" title="Pause (Esc)">Ⅱ</button>
     </div>
   </div>
   <p id="hint" hidden></p>
+  <div class="field-actions">
+    <button type="button" id="camp" class="compact" hidden>Return to camp</button>
+    <button type="button" id="passage" class="primary" hidden></button>
+  </div>
   <div id="overlay"></div>
   <button type="button" id="mute" class="compact" aria-label="Sound" aria-pressed="false">♪</button>
 </main>

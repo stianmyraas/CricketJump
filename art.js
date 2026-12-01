@@ -1,11 +1,16 @@
 (function () {
-  const palettes = [
-    ['#91d3b4', '#e4e4ac', '#8bbf9b', '#629b80', '#365b3d'],
-    ['#8dc7d4', '#f0dfb1', '#a3c49c', '#669886', '#435936'],
-    ['#9ecbd1', '#f9dfa2', '#a3be8c', '#658d73', '#455f38'],
-    ['#e5aa83', '#f9df9d', '#c5a274', '#8e8d66', '#60513a'],
-    ['#91bda4', '#d5dbae', '#769f87', '#4f7c67', '#364d37']
-  ];
+  const palettes = {
+    hush: ['#111d2b', '#213c44', '#31515a', '#779696'],
+    roots: ['#231c26', '#483438', '#574448', '#af8b6d'],
+    well: ['#17192e', '#302745', '#4b3b62', '#a495c7'],
+    crystal: ['#121b35', '#233454', '#385077', '#8bbadb'],
+    gate: ['#222c30', '#414945', '#576357', '#b0b69a']
+  };
+  const portalColors = {
+    hush: '#a6cbc5', roots: '#efbd8d', well: '#d1a9f0', crystal: '#a3dcea', gate: '#d0dfac', surface: '#ffe5a1'
+  };
+  const fract = value => value - Math.floor(value);
+  const noise = seed => fract(Math.sin(seed * 78.233 + 9.03) * 43758.5453);
 
   function ellipse(ctx, x, y, rx, ry, color, angle = 0) {
     ctx.fillStyle = color;
@@ -23,79 +28,143 @@
     ctx.stroke();
   }
 
-  function scenery(ctx, camera, palette, theme) {
-    const [sky, horizon, distant, near] = palette;
-    const gradient = ctx.createLinearGradient(0, 0, 0, 500);
-    gradient.addColorStop(0, sky);
-    gradient.addColorStop(1, horizon);
-    ctx.fillStyle = gradient;
+  function glow(ctx, x, y, radius, color) {
+    const light = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    light.addColorStop(0, color);
+    light.addColorStop(1, color.slice(0, 7) + '00');
+    ctx.fillStyle = light;
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+
+  function scenery(ctx, camera, id, time) {
+    const [dark, wall, rock, trim] = palettes[id];
+    const backdrop = ctx.createLinearGradient(0, 0, 0, 540);
+    backdrop.addColorStop(0, dark);
+    backdrop.addColorStop(0.63, wall);
+    backdrop.addColorStop(1, dark);
+    ctx.fillStyle = backdrop;
     ctx.fillRect(0, 0, 960, 540);
-    ellipse(ctx, 762 - camera * 0.05, 145, 61, 61, '#fff1bc');
-    for (let i = 0; i < 7; i++) {
-      const x = i * 208 - camera * 0.15;
-      const y = 93 + (i % 3) * 35;
-      ellipse(ctx, x, y, 49, 12, '#fff9db88');
-      ellipse(ctx, x + 17, y - 9, 29, 13, '#fff9db88');
-    }
-    for (const [depth, color, y] of [[0.22, distant, 339], [0.39, near, 424]]) {
-      ctx.fillStyle = color;
+    glow(ctx, 610 - camera * 0.25, 310, 400, trim + '24');
+
+    for (const [depth, color, midpoint, jagged] of [
+      [0.18, rock + '64', 135, 93], [0.38, dark + 'd8', 62, 103], [0.68, '#0c131c', 4, 65]
+    ]) {
+      const offset = camera * depth;
+      const first = Math.floor(offset / 38);
       ctx.beginPath();
-      ctx.moveTo(0, 540);
-      for (let x = 0; x <= 960; x += 12) {
-        const offset = x + camera * depth;
-        ctx.lineTo(x, y + Math.sin(offset / 156) * 39 + Math.cos(offset / 78) * 15);
+      ctx.moveTo(first * 38 - offset, 0);
+      for (let i = first; i < first + 28; i++) {
+        ctx.lineTo(i * 38 - offset, midpoint + Math.sin(i * 0.69) * 18 + noise(i + depth) * jagged);
       }
-      ctx.lineTo(960, 540);
+      ctx.lineTo(1026, 0);
+      ctx.fillStyle = color;
       ctx.fill();
     }
-    for (let i = 0; i < 24; i++) {
-      const x = i * 88 - camera * 0.58;
-      const y = 453 + Math.sin(i * 2) * 16;
-      const height = (theme === 4 ? 110 : 48) + (i % 4) * 14;
-      line(ctx, near, 7, [[x, y], [x + 5, y - height]]);
-      ellipse(ctx, x + 3, y - height, 22 + i % 3 * 5, height * 0.38, distant, 0.15);
+
+    for (let i = 0; i < 27; i++) {
+      const x = i * 54 - camera * 0.45;
+      const y = 110 + noise(i * 4) * 290;
+      line(ctx, rock + '70', 1 + noise(i) * 2, [[x, y], [x - 18, y + 40], [x + 8, y + 87]]);
+      if (i % 3 === 0) {
+        const drift = Math.sin(time / 1700 + i) * 11;
+        ellipse(ctx, x + drift, y + drift / 2, 1.7, 1.7, trim + '9c');
+      }
+    }
+
+    if (id === 'roots' || id === 'gate') {
+      for (let i = 0; i < 11; i++) {
+        const x = i * 114 - camera * 0.62;
+        const tip = 92 + noise(i + 6) * 114;
+        ctx.strokeStyle = i % 2 ? '#754e47' : '#503934';
+        ctx.lineWidth = 2 + noise(i) * 8;
+        ctx.beginPath();
+        ctx.moveTo(x + 20, 38);
+        ctx.bezierCurveTo(x - 30, 91, x + 48, tip - 32, x + 12, tip);
+        ctx.stroke();
+        line(ctx, '#70504a', 2, [[x + 12, 89], [x - 4, 108], [x - 10, 132]]);
+      }
     }
   }
 
-  function terrain(ctx, box, color) {
+  function terrain(ctx, box, theme) {
     const { x, y, w, h, kind } = box;
-    ctx.fillStyle = kind ? '#7e7660' : color;
+    const [dark, , rock, trim] = theme;
+    const gradient = ctx.createLinearGradient(0, y, 0, y + Math.min(h, 155));
+    gradient.addColorStop(0, rock);
+    gradient.addColorStop(1, dark);
+    ctx.fillStyle = gradient;
     ctx.beginPath();
-    ctx.roundRect(x, y, w, h, [7, 7, 2, 2]);
+    ctx.roundRect(x, y, w, h, kind ? [5, 6, 10, 12] : [8, 7, 2, 2]);
     ctx.fill();
-    ctx.fillStyle = kind ? '#c7b795' : '#b2c969';
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, Math.min(h, 9), [6, 6, 0, 0]);
-    ctx.fill();
-    for (let i = 16; i < w - 10; i += 27) {
-      ellipse(ctx, x + i, y + 14 + i % 18, 3 + i % 5, 2, '#f8e7af28', -0.4);
-      if (!kind) line(ctx, '#d1dc83', 2, [[x + i, y + 1], [x + i - 3, y - i % 8]]);
+    line(ctx, trim + '9c', 2, [[x + 7, y + 1], [x + w - 7, y + 1]]);
+    for (let dx = 14; dx < w - 10; dx += 23) {
+      const n = noise((x + dx) * 0.21 + y);
+      const dy = 7 + n * Math.min(40, h - 10);
+      line(ctx, trim + '2e', 1.5, [[x + dx - 5, y + dy + 3], [x + dx, y + dy], [x + dx + 8, y + dy + 2]]);
     }
   }
 
-  function crate(ctx, box) {
-    const { x, y, w, h, kind } = box;
-    ctx.fillStyle = '#61402e';
-    ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = kind === 'brittle' ? '#cf9a5a' : '#a77c4c';
-    ctx.fillRect(x + 3, y + 3, w - 6, h - 6);
-    for (let i = 9; i < h - 4; i += 10) line(ctx, '#80502f', 1, [[x + 4, y + i], [x + w - 4, y + i]]);
-    line(ctx, '#eed194', 4, [[x + 5, y + h - 5], [x + w - 5, y + 5]]);
-    if (kind === 'brittle') line(ctx, '#6d4630', 2, [[x + w * 0.5, y + 3], [x + w * 0.37, y + h * 0.45], [x + w * 0.59, y + h * 0.55], [x + w * 0.48, y + h - 3]]);
+  function mushroom(ctx, x, y, size, color) {
+    line(ctx, '#aaa6aa', Math.max(1, size * 0.2), [[x, y], [x + size * 0.2, y - size]]);
+    ellipse(ctx, x + size * 0.2, y - size, size * 0.64, size * 0.26, color, -0.16);
+    ellipse(ctx, x + size * 0.03, y - size * 1.07, size * 0.10, size * 0.06, '#fff8edaa');
   }
 
-  function flower(ctx, x, y, time) {
-    const sway = Math.sin(time / 550) * 4;
-    ellipse(ctx, x, y, 25 + sway, 25 + sway, '#fff4ae44');
-    line(ctx, '#456c39', 5, [[x, y + 29], [x - 4, y + 14], [x + sway, y]]);
-    ellipse(ctx, x - 10, y + 20, 10, 4, '#a6c65f', 0.5);
-    ellipse(ctx, x + 7, y + 16, 9, 4, '#a6c65f', -0.6);
-    for (let petal = 0; petal < 6; petal++) {
-      const angle = petal * Math.PI / 3 + time / 2700;
-      ellipse(ctx, x + sway + Math.cos(angle) * 12, y + Math.sin(angle) * 12, 10, 7, '#ffb585', angle);
+  function crystals(ctx, x, y, size, color) {
+    for (let i = 0; i < 3; i++) {
+      const height = size * [0.62, 1, 0.76][i];
+      const left = x + i * size * 0.22;
+      const tip = left + (i - 0.6) * size * 0.24;
+      ctx.fillStyle = i === 1 ? color : color + '99';
+      ctx.beginPath();
+      ctx.moveTo(left - size * 0.09, y);
+      ctx.lineTo(tip - size * 0.09, y - height * 0.79);
+      ctx.lineTo(tip, y - height);
+      ctx.lineTo(tip + size * 0.15, y - height * 0.77);
+      ctx.lineTo(left + size * 0.18, y);
+      ctx.fill();
+      line(ctx, '#f4f9fc66', 1, [[tip, y - height], [left + size * 0.04, y - 2]]);
     }
-    ellipse(ctx, x + sway, y, 8, 8, '#f8de70');
-    ellipse(ctx, x + sway - 2, y - 2, 2, 2, '#fff6be');
+  }
+
+  function portal(ctx, exit, time, active, title) {
+    const { x, y, to } = exit;
+    const color = portalColors[to];
+    const surface = to === 'surface';
+    glow(ctx, x, y - 9, surface ? 119 : 68, color + (active ? '80' : '39'));
+    ctx.beginPath();
+    ctx.moveTo(x - 32, y + 18);
+    ctx.lineTo(x - 32, y - 9);
+    ctx.bezierCurveTo(x - 32, y - 59, x + 32, y - 59, x + 32, y - 9);
+    ctx.lineTo(x + 32, y + 18);
+    ctx.closePath();
+    const mist = ctx.createLinearGradient(x, y - 50, x, y + 18);
+    mist.addColorStop(0, surface ? color : '#0d1523');
+    mist.addColorStop(1, surface ? '#b5af77' : color + '42');
+    ctx.fillStyle = mist;
+    ctx.fill();
+    ctx.strokeStyle = color + (active ? 'ff' : 'ae');
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ellipse(ctx, x, y - 27 + Math.sin(time / 650) * 2, 3, 6, color);
+    ctx.font = 'bold 15px system-ui';
+    ctx.textAlign = 'center';
+    const labelWidth = ctx.measureText(title).width + 18;
+    ctx.fillStyle = '#0c131dee';
+    ctx.beginPath();
+    ctx.roundRect(x - labelWidth / 2, y - 76, labelWidth, 23, 6);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.fillText(title, x, y - 60);
+  }
+
+  function lantern(ctx, x, y, time) {
+    const pulse = Math.sin(time / 430) * 4;
+    glow(ctx, x, y - 6, 75 + pulse, '#ffcb6a66');
+    line(ctx, '#665646', 3, [[x, y + 18], [x, y - 23], [x - 11, y - 23]]);
+    ctx.fillStyle = '#f3cd7c';
+    ctx.fillRect(x - 17, y - 21, 12, 14);
+    line(ctx, '#af834d', 2, [[x - 17, y - 7], [x - 5, y - 7]]);
   }
 
   function cricket(ctx, player, pose) {
@@ -120,28 +189,53 @@
     ctx.restore();
   }
 
-  function draw(ctx, state, theme, camera, aim, dots, time, menu) {
-    const palette = palettes[theme % palettes.length];
-    scenery(ctx, camera, palette, theme);
+  function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit) {
+    const theme = palettes[id];
+    scenery(ctx, camera, id, time);
     ctx.save();
     ctx.translate(-camera, 0);
-    for (const box of state.level.terrain) terrain(ctx, box, palette[4]);
-    for (const box of state.crates) if (!box.broken) crate(ctx, box);
-    const [goalX, goalY] = state.level.flower;
-    flower(ctx, menu ? 822 : goalX, menu ? 379 : goalY, time);
+    for (const box of state.level.terrain) {
+      terrain(ctx, box, theme);
+      for (let offset = 35; offset < box.w - 25; offset += 89) {
+        const x = box.x + offset;
+        const seed = noise(x + box.y);
+        if (id === 'crystal' || seed > 0.67) {
+          crystals(ctx, x, box.y, 9 + seed * 19, id === 'crystal' ? '#8ed5ea' : theme[3]);
+        } else if (id === 'well' || seed > 0.35) {
+          mushroom(ctx, x, box.y, 7 + seed * 13, id === 'well' ? '#bc97d8' : theme[3]);
+        }
+      }
+    }
+
+    lantern(ctx, ...state.level.camp, time);
+    for (const exit of state.level.exits) {
+      portal(ctx, exit, time, exit === activeExit, CricketLevels[exit.to]?.name || 'Surface');
+    }
+    for (const food of state.food) {
+      if (food.eaten) continue;
+      const y = food.y + Math.sin(time / 460 + food.x) * 3;
+      glow(ctx, food.x, y, 28, '#ffbc6559');
+      ellipse(ctx, food.x, y, 6, 8, '#f5bc65', 0.45);
+      ellipse(ctx, food.x - 1, y - 2, 1.8, 2.9, '#fff1bc', 0.4);
+    }
+
     if (menu) {
+      glow(ctx, 725, 330, 180, '#95c39342');
       ctx.save();
-      ctx.translate(707, 343);
-      ctx.scale(3.1, 3.1);
+      ctx.translate(725, 352);
+      ctx.scale(3.25, 3.25);
       cricket(ctx, { x: 0, y: Math.sin(time / 460) * 2, vx: 80, vy: -160 }, 'air');
       ctx.restore();
     } else {
+      glow(ctx, state.player.x, state.player.y, 66, '#b8ca9246');
       if (aim) {
         const { x, y } = state.player;
-        const length = Math.hypot(aim.dx, aim.dy) || 1;
-        const scale = Math.min(1, CricketPhysics.settings.maxPull / length);
-        line(ctx, '#fff1b4bd', 3, [[x, y], [x - aim.dx * scale, y - aim.dy * scale]]);
-        dots.forEach(([px, py], index) => ellipse(ctx, px, py, Math.max(2, 4 - index * 0.12), Math.max(2, 4 - index * 0.12), '#fff7cf'));
+        const vector = CricketPhysics.velocity(aim.dx, aim.dy, state.stamina);
+        if (vector) line(ctx, '#e1d7a4bc', 3, [[x, y], [x - vector.vx / CricketPhysics.settings.power, y - vector.vy / CricketPhysics.settings.power]]);
+        dots.forEach(([px, py], i) => {
+          const radius = Math.max(2, 4 - i * 0.12);
+          ellipse(ctx, px, py, radius, radius, '#f6e8bf');
+        });
       }
       const pose = aim ? 'aim' : state.player.still && state.player.still < CricketPhysics.settings.settleTime ? 'land'
         : Math.abs(state.player.vy) > 32 ? 'air' : 'idle';

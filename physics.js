@@ -4,23 +4,24 @@
   const settings = Object.freeze({
     dt: 1 / 120, gravity: 1120, radius: 19, maxPull: 145, minPull: 9,
     power: 6.1, bounce: 0.24, floorFriction: 0.83, settleTime: 0.09,
-    breakSpeed: 480
+    maxStamina: 100, maxJumpCost: 34, restRate: 52, foodValue: 37
   });
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
-  function create(level) {
+  function create(level, start = level.camp, stamina = settings.maxStamina) {
     return {
-      level, player: { x: level.start[0], y: level.start[1], vx: 0, vy: 0, still: settings.settleTime },
-      crates: (level.crates || []).map(crate => ({ ...crate, vx: 0, vy: 0, broken: false })),
-      jumps: 0, status: 'playing'
+      level, player: { x: start[0], y: start[1], vx: 0, vy: 0, still: settings.settleTime },
+      stamina, food: level.food.map(([x, y]) => ({ x, y, eaten: false })), status: 'playing'
     };
   }
 
-  function velocity(dx, dy) {
+  function velocity(dx, dy, stamina = settings.maxStamina) {
     const pull = Math.hypot(dx, dy);
-    if (pull < settings.minPull) return null;
-    const scale = settings.power * Math.min(1, settings.maxPull / pull);
-    return { vx: dx * scale, vy: dy * scale };
+    const affordable = settings.maxPull * stamina / settings.maxJumpCost;
+    const strength = Math.min(pull, settings.maxPull, affordable);
+    if (strength < settings.minPull) return null;
+    const scale = settings.power * strength / pull;
+    return { vx: dx * scale, vy: dy * scale, cost: settings.maxJumpCost * strength / settings.maxPull };
   }
 
   function ready(state) {
@@ -28,10 +29,11 @@
   }
 
   function launch(state, dx, dy) {
-    const vector = velocity(dx, dy);
+    const vector = velocity(dx, dy, state.stamina);
     if (!ready(state) || !vector) return false;
-    Object.assign(state.player, vector, { still: 0 });
-    state.jumps++;
+    const { vx, vy, cost } = vector;
+    Object.assign(state.player, { vx, vy, still: 0 });
+    state.stamina = Math.max(0, state.stamina - cost);
     return true;
   }
 
@@ -49,50 +51,19 @@
     ].sort((a, b) => a[2] - b[2]).map(([nx, ny, depth]) => [nx, ny, depth + settings.radius])[0];
   }
 
-  function moveCrates(state) {
-    const { dt, gravity } = settings;
-    for (const crate of state.crates) {
-      if (crate.broken) continue;
-      const solids = [...state.level.terrain, ...state.crates.filter(other => other !== crate && !other.broken)];
-      crate.vy += gravity * dt;
-      for (const [axis, cross, size, crossSize, speed] of [
-        ['x', 'y', 'w', 'h', 'vx'], ['y', 'x', 'h', 'w', 'vy']
-      ]) {
-        crate[axis] += crate[speed] * dt;
-        for (const solid of solids) {
-          if (crate[cross] >= solid[cross] + solid[crossSize] || crate[cross] + crate[crossSize] <= solid[cross] ||
-              crate[axis] >= solid[axis] + solid[size] || crate[axis] + crate[size] <= solid[axis]) continue;
-          crate[axis] = crate[speed] > 0 ? solid[axis] - crate[size] : solid[axis] + solid[size];
-          if (axis === 'y' && crate.vy > 0) crate.vx *= 0.92;
-          crate[speed] = 0;
-        }
-      }
-      if (crate.y > 730) crate.broken = true;
-    }
-  }
-
   function step(state) {
     if (state.status !== 'playing') return;
-    const { dt, gravity, bounce, floorFriction, breakSpeed } = settings;
+    const { dt, gravity, bounce, floorFriction } = settings;
     const player = state.player;
-    moveCrates(state);
     player.vy += gravity * dt;
     player.x += player.vx * dt;
     player.y += player.vy * dt;
     let onGround = false;
-    for (const box of [...state.level.terrain, ...state.crates]) {
-      if (box.broken) continue;
+    for (const box of state.level.terrain) {
       const contact = circleContact(player, box);
       if (!contact) continue;
       const [nx, ny, depth] = contact;
-      const impact = -((player.vx - (box.vx || 0)) * nx + (player.vy - (box.vy || 0)) * ny);
-      if (box.kind === 'brittle' && impact >= breakSpeed) {
-        box.broken = true;
-        player.vx *= 0.82;
-        player.vy *= 0.82;
-        continue;
-      }
-      if (box.vx !== undefined && impact > 35) box.vx -= nx * impact * 0.7;
+      const impact = -(player.vx * nx + player.vy * ny);
       player.x += nx * depth;
       player.y += ny * depth;
       if (impact > 0) {
@@ -111,13 +82,31 @@
     } else {
       player.still = 0;
     }
-    const [goalX, goalY] = state.level.flower;
-    if (Math.hypot(player.x - goalX, player.y - goalY) < settings.radius + 17) state.status = 'won';
-    else if (player.y > 620 || player.x < -90 || player.x > state.level.width + 90) state.status = 'lost';
+    if (player.y > 620 || player.y < -400 || player.x < -75 || player.x > state.level.width + 75) {
+      state.status = 'lost';
+      return;
+    }
+    const [campX, campY] = state.level.camp;
+    if (ready(state) && Math.hypot(player.x - campX, player.y - campY) < 58) {
+      state.stamina = Math.min(settings.maxStamina, state.stamina + settings.restRate * dt);
+    }
+    for (const food of state.food) {
+      if (!food.eaten && state.stamina < settings.maxStamina - 5 &&
+          Math.hypot(player.x - food.x, player.y - food.y) < settings.radius + 13) {
+        food.eaten = true;
+        state.stamina = Math.min(settings.maxStamina, state.stamina + settings.foodValue);
+      }
+    }
+  }
+
+  function nearbyExit(state) {
+    if (!ready(state)) return undefined;
+    const { x, y } = state.player;
+    return state.level.exits.find(exit => Math.hypot(x - exit.x, y - exit.y) < 57);
   }
 
   function trajectory(state, dx, dy) {
-    const preview = { ...state, player: { ...state.player }, crates: state.crates.map(crate => ({ ...crate })) };
+    const preview = { ...state, player: { ...state.player }, food: state.food.map(food => ({ ...food })) };
     if (!launch(preview, dx, dy)) return [];
     const points = [];
     for (let frame = 1; frame <= 180 && preview.status === 'playing'; frame++) {
@@ -128,9 +117,5 @@
     return points;
   }
 
-  function rating(level, jumps) {
-    return jumps <= level.stars[0] ? 3 : jumps <= level.stars[1] ? 2 : 1;
-  }
-
-  root.CricketPhysics = { settings, create, launch, ready, step, trajectory, rating, velocity };
+  root.CricketPhysics = { settings, create, launch, ready, step, trajectory, velocity, nearbyExit };
 })(typeof module === 'object' ? module.exports : globalThis);

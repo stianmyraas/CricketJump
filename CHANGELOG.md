@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 — Underground expedition
+
+- Replaced the outdoor level sequence with five interconnected underground chambers and multiple routes to daylight.
+- Added power-based stamina use, replenishing food, resting lanterns, and camp recovery.
+- Added a discovery map, reciprocal passages, and local expedition saves.
+- Preserved the outdoor prototype at the local tag `prototype-outdoor-v0.1`.
+
 ## 0.1.0 — First playable
 
 - Added five levels, from the tutorial meadow to the forest edge.

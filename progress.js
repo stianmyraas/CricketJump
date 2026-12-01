@@ -1,35 +1,48 @@
 (function (root) {
-  const key = 'cricket-jump-progress-v1';
+  const key = 'cricket-jump-expedition-v1';
+  const start = 'hush';
+  const routeKey = (a, b) => [a, b].sort().join(':');
 
-  function load(storage) {
+  function load(storage, levels) {
+    let saved;
     try {
-      const saved = JSON.parse(storage.getItem(key));
-      return {
-        best: saved && Array.isArray(saved.best)
-          ? saved.best.map(value => Number.isInteger(value) && value >= 1 && value <= 3 ? value : 0)
-          : [],
-        sound: saved?.sound === true
-      };
+      saved = JSON.parse(storage.getItem(key));
     } catch {
-      return { best: [], sound: false };
+      // Storage can be unavailable on local files or in private mode.
     }
+    const known = id => typeof id === 'string' && Object.hasOwn(levels, id);
+    const chamber = known(saved?.chamber) ? saved.chamber : start;
+    const visited = new Set([start, chamber, ...(Array.isArray(saved?.visited) ? saved.visited.filter(known) : [])]);
+    const validRoutes = new Set(Object.entries(levels).flatMap(([id, level]) =>
+      level.exits.filter(exit => known(exit.to) && visited.has(id) && visited.has(exit.to))
+        .map(exit => routeKey(id, exit.to))));
+    const routes = new Set(Array.isArray(saved?.routes) ? saved.routes.filter(route => validRoutes.has(route)) : []);
+    return { chamber, visited, routes, finished: saved?.finished === true, sound: saved?.sound === true };
   }
 
   function save(storage, progress) {
+    const { visited, routes } = progress;
     try {
-      storage.setItem(key, JSON.stringify(progress));
+      storage.setItem(key, JSON.stringify({ ...progress, visited: [...visited], routes: [...routes] }));
     } catch {
-      // The active session still retains progress when storage is unavailable.
+      // Exploration continues with in-memory progress.
     }
   }
 
-  function record(progress, index, stars) {
-    progress.best[index] = Math.max(progress.best[index] || 0, stars);
+  function travel(progress, levels, exit, stamina, physics) {
+    const here = levels[progress.chamber];
+    if (!here.exits.includes(exit)) return null;
+    if (exit.to === 'surface') {
+      progress.finished = true;
+      return null;
+    }
+    const destination = levels[exit.to];
+    const entrance = destination.exits.find(candidate => candidate.to === progress.chamber);
+    progress.routes.add(routeKey(progress.chamber, exit.to));
+    progress.chamber = exit.to;
+    progress.visited.add(exit.to);
+    return physics.create(destination, entrance.arrival, stamina);
   }
 
-  function unlocked(progress, index) {
-    return index === 0 || Boolean(progress.best[index - 1]);
-  }
-
-  root.CricketProgress = { load, save, record, unlocked };
+  root.CricketProgress = { load, save, travel, routeKey };
 })(typeof module === 'object' ? module.exports : globalThis);

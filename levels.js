@@ -1,39 +1,47 @@
 (function (root) {
-  const ground = (x, width, y = 470) => ({ x, y, w: width, h: 100 });
-  const block = (x, y, w, h, kind = 'stone') => ({ x, y, w, h, kind });
-  root.CricketLevels = [
-    {
-      name: 'Tutorial', habitat: 'Sunny meadow', hint: 'Pull the cricket down and left, then release. Longer pulls make bigger jumps.',
-      width: 960, start: [145, 451], flower: [490, 442], stars: [1, 2],
-      terrain: [ground(0, 960), block(315, 450, 52, 20)]
+  const rock = (x, y, w, h = 160) => ({ x, y, w, h });
+  const ledge = (x, y, w) => ({ x, y, w, h: 24, kind: 'ledge' });
+  const exit = (to, x, y, arrivalX) => ({ to, x, y, arrival: [arrivalX, y] });
+
+  const chambers = {
+    hush: {
+      name: 'Hush Grotto', width: 1120, camp: [315, 441],
+      hint: 'Pull down and away from where you want to jump.',
+      terrain: [rock(0, 460, 515), rock(575, 440, 545)],
+      exits: [exit('roots', 130, 441, 207), exit('well', 935, 421, 858)],
+      food: [[452, 437], [730, 417]]
     },
-    {
-      name: 'Backyard', habitat: 'Backyard', hint: 'Pull down and left to leap over the stone.',
-      width: 1080, start: [125, 451], flower: [850, 442], stars: [2, 3],
-      terrain: [ground(0, 1080), block(400, 395, 82, 75)]
+    roots: {
+      name: 'Root Gallery', width: 1180, camp: [325, 441],
+      hint: 'Jump from shelf to shelf to follow the roots upward.',
+      terrain: [rock(0, 460, 875, 180), ledge(485, 390, 160), ledge(676, 318, 175), rock(875, 247, 305, 393)],
+      exits: [exit('hush', 145, 441, 225), exit('crystal', 1020, 228, 940)],
+      food: [[553, 363], [758, 289]]
     },
-    {
-      name: 'Garden', habitat: 'Garden', hint: 'Use the raised beds as stepping stones. Aim for the grassy tops.',
-      width: 1490, start: [130, 451], flower: [1295, 422], stars: [2, 4],
-      terrain: [ground(0, 295), ground(442, 215, 401), ground(800, 210, 360), ground(1160, 330, 450)]
+    well: {
+      name: 'Spore Well', width: 1180, camp: [630, 446],
+      hint: 'Amber spores restore stamina. The camp lantern refills it while you rest.',
+      terrain: [rock(0, 395, 340), rock(415, 465, 343), rock(758, 404, 422)],
+      exits: [exit('hush', 490, 446, 565), exit('crystal', 175, 376, 252), exit('gate', 1030, 385, 952)],
+      food: [[320, 369], [720, 439], [870, 378]]
     },
-    {
-      name: 'Woodpile', habitat: 'Woodpile', hint: 'Hit cracked wood with a fast jump. Darker crates can slide.',
-      width: 1280, start: [125, 451], flower: [1045, 442], stars: [2, 4],
-      terrain: [ground(0, 1280), block(685, 405, 105, 65)],
-      crates: [
-        block(345, 416, 48, 54, 'brittle'), block(345, 362, 48, 54, 'brittle'),
-        block(393, 421, 60, 49, 'movable')
-      ]
+    crystal: {
+      name: 'Crystal Vault', width: 1140, camp: [285, 436],
+      hint: 'The high arch leads up. The lower tunnels lead back into the cavern network.',
+      terrain: [rock(0, 455, 1140), ledge(340, 378, 145), ledge(510, 307, 145), ledge(675, 236, 165)],
+      exits: [exit('roots', 140, 436, 220), exit('well', 1010, 436, 930), exit('gate', 765, 217, 690)],
+      food: [[415, 348], [574, 278], [896, 429]]
     },
-    {
-      name: 'Forest edge', habitat: 'Forest edge', hint: 'Take shorter jumps on the narrow ledges. Use the dots to place your landing.',
-      width: 1670, start: [140, 451], flower: [1470, 375], stars: [2, 4],
-      terrain: [
-        ground(0, 310), block(240, 427, 56, 43), ground(450, 160, 395),
-        ground(750, 135, 353), ground(1030, 172, 433), ground(1350, 320, 403)
-      ],
-      crates: [block(516, 353, 44, 42, 'brittle'), block(1110, 391, 48, 42, 'movable')]
+    gate: {
+      name: 'Daybreak Shaft', width: 1200, camp: [300, 441],
+      hint: 'Climb toward the light. The final opening leads to the surface.',
+      terrain: [rock(0, 460, 510, 190), rock(510, 390, 177, 260), rock(687, 316, 165, 334), rock(852, 242, 348, 408)],
+      exits: [exit('crystal', 125, 441, 205), exit('well', 432, 441, 352), exit('surface', 1030, 223, 950)],
+      food: [[596, 363], [760, 289]]
     }
-  ];
+  };
+  for (const chamber of Object.values(chambers)) {
+    chamber.terrain.unshift(rock(0, -90, chamber.width, 112));
+  }
+  root.CricketLevels = chambers;
 })(typeof module === 'object' ? module.exports : globalThis);
