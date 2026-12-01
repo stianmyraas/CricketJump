@@ -1,5 +1,6 @@
 (function (root) {
   const rock = (x, y, w, h = 180) => ({ x, y, w, h });
+  const barrier = (x, y, w, h, threshold) => ({ x, y, w, h, kind: 'barrier', threshold });
   const ledge = (x, y, w) => ({ x, y, w, h: 24, kind: 'ledge' });
   const exit = (to, x, y, arrivalX, link) => ({ to, x, y, arrival: [arrivalX, y], link });
   const spikes = (x, y, w) => ({ x, y, w, h: 19, kind: 'spikes' });
@@ -41,14 +42,16 @@
     },
     crystal: {
       name: 'Crystal Vault', width: 1850, camp: [285, 436],
-      hint: 'Use the upper crystal ledges or cross the lower broken floor. Red crystals are sharp.',
+      hint: 'Climb the shelves or hit cracked amber crystal from the side with a fast jump.',
       terrain: [rock(0, 455, 504), rock(654, 466, 218), rock(1031, 449, 242), rock(1446, 440, 404),
         ledge(340, 378, 145), ledge(536, 303, 128), ledge(735, 234, 159),
-        ledge(1002, 208, 149), ledge(1240, 183, 150)],
+        ledge(1002, 208, 149), ledge(1240, 183, 150),
+        ledge(1248, 347, 126), ledge(1410, 270, 123),
+        barrier(350, 402, 31, 53, 385), barrier(1175, 356, 33, 93, 430)],
       exits: [exit('roots', 140, 436, 220), exit('well', 1690, 421, 1608), exit('gate', 1320, 164, 1270), exit('well', 1085, 189, 1018, 'canopy')],
       hazards: [spikes(497, 497, 163), spikes(867, 495, 170), spikes(1267, 485, 186), spikes(1080, 430, 58)],
       checkpoint: [804, 215],
-      food: [[216, 430], [415, 348], [599, 277], [804, 208], [1072, 182], [1280, 157], [745, 439], [1197, 423], [1518, 414]]
+      food: [[216, 430], [405, 428], [415, 348], [599, 277], [804, 208], [1072, 182], [1280, 157], [745, 439], [1227, 423], [1307, 320], [1470, 243], [1518, 414]]
     },
     gate: {
       name: 'Daybreak Shaft', width: 1990, camp: [300, 441],

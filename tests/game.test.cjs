@@ -3,7 +3,7 @@ const test = require('node:test');
 const { CricketPhysics: physics } = require('../physics.js');
 const { CricketLevels: levels } = require('../levels.js');
 const { CricketProgress: progress } = require('../progress.js');
-const { fromCamp, tours, sporeWell } = require('./routes.cjs');
+const { fromCamp, tours, sporeWell, crystalVault } = require('./routes.cjs');
 
 function finishJump(state, dx, dy) {
   assert.equal(physics.launch(state, dx, dy), true);
@@ -197,6 +197,34 @@ test('a vertical mushroom rebound can settle on the cap rather than looping fore
   assert.equal(state.springUsed, true);
   assert.equal(state.player.y, y - physics.settings.radius);
   assert.ok(physics.ready(state));
+});
+
+test('Crystal Vault supports an upper bypass and a lower route through both crystal barriers', () => {
+  const upper = physics.create(levels.crystal);
+  reach(upper, 'gate', crystalVault.upper);
+  assert.equal(upper.broken.size, 0);
+
+  const lower = physics.create(levels.crystal);
+  reach(lower, 'gate', crystalVault.lower);
+  assert.equal(lower.broken.size, 2);
+  assert.equal(physics.create(levels.crystal).broken.size, 0);
+});
+
+test('only a strong side hit breaks crystal, and the aim preview marks the same impact', () => {
+  const weak = physics.create(levels.crystal);
+  assert.ok(physics.trajectory(weak, 60, -12).every(point => point[2] !== 'fracture'));
+  finishJump(weak, 60, -12);
+  assert.equal(weak.broken.size, 0);
+  assert.ok(weak.player.x < 350 - physics.settings.radius);
+
+  const strong = physics.create(levels.crystal);
+  const predicted = physics.trajectory(strong, 100, -15).find(point => point[2] === 'fracture');
+  assert.ok(predicted);
+  assert.equal(strong.broken.size, 0, 'aiming leaves live terrain intact');
+  finishJump(strong, 100, -15);
+  assert.equal(strong.broken.size, 1);
+  assert.deepEqual(predicted, [strong.fracture.x, strong.fracture.y, 'fracture']);
+  assert.ok(strong.player.x > 381);
 });
 
 for (const [name, tour] of Object.entries(tours)) {

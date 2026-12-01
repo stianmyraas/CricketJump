@@ -17,6 +17,7 @@
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
   const expedition = progressRules.load(storage, levels);
   let progress = expedition;
+  let playtestRoom;
   let screen = 'menu';
   let state = physics.create(levels[progress.chamber]);
   let camera = 0;
@@ -97,7 +98,10 @@
 
   function renderScreen(next, focus = true) {
     screen = next;
-    if (screen === 'menu') progress = expedition;
+    if (screen === 'menu') {
+      progress = expedition;
+      playtestRoom = undefined;
+    }
     clearAim();
     overlay.replaceChildren();
     const playing = screen === 'playing';
@@ -115,7 +119,7 @@
     const heading = document.createElement(screen === 'menu' ? 'h1' : 'h2');
     heading.textContent = {
       menu: 'Cricket Jump', map: 'Cavern map', paused: 'Paused',
-      lost: 'Lost in the dark', crossed: 'You crossed Spore Well', won: 'You reached the surface'
+      lost: 'Lost in the dark', crossed: playtestRoom ? 'You crossed ' + levels[playtestRoom].name : '', won: 'You reached the surface'
     }[screen];
     card.append(heading);
 
@@ -131,10 +135,11 @@
     if (screen === 'menu') {
       describe('Deep beneath the roots, find your way to daylight.');
       add(progress.visited.size > 1 || progress.finished ? 'Continue' : 'Start exploring', recover, true);
-      add('Spore Well playtest', startPlaytest);
+      add('Spore Well playtest', () => startPlaytest('well'));
+      add('Crystal Vault playtest', () => startPlaytest('crystal'));
     } else if (screen === 'crossed') {
-      describe('Try another way across the pool.');
-      add('Try another route', startPlaytest, true);
+      describe('Try another way through the chamber.');
+      add('Try another route', () => startPlaytest(playtestRoom), true);
       add('Continue to Daybreak Shaft', () => {
         renderScreen('playing');
         traverse(true);
@@ -176,10 +181,11 @@
     renderScreen('playing');
   }
 
-  function startPlaytest() {
+  function startPlaytest(chamber) {
     if (progress === expedition) progress = progressRules.load(undefined, levels);
-    progress.chamber = 'well';
-    progress.visited.add('well');
+    playtestRoom = chamber;
+    progress.chamber = chamber;
+    progress.visited.add(chamber);
     progress.sound = expedition.sound;
     recover();
   }
@@ -199,7 +205,7 @@
     if (screen !== 'playing' || aim) return;
     const exit = physics.nearbyExit(state);
     if (!exit) return;
-    if (progress !== expedition && progress.chamber === 'well' && exit.to === 'gate' && !continueFromPlaytest) {
+    if (playtestRoom && progress.chamber === playtestRoom && exit.to === 'gate' && !continueFromPlaytest) {
       renderScreen('crossed');
       return;
     }
@@ -234,8 +240,8 @@
           : exit.link ? 'Enter upper passage' : 'Enter ' + levels[exit.to].name;
       }
     }
-    const message = !physics.velocity(0, -20, state.stamina)
-      ? 'Stamina depleted. Rest at a lantern or return to camp.'
+    const message = state.fracture?.life > 0 ? 'Crystal shattered.'
+      : !physics.velocity(0, -20, state.stamina) ? 'Stamina depleted. Rest at a lantern or return to camp.'
       : state.level.hint;
     if (hint.textContent !== message) hint.textContent = message;
   }
@@ -306,8 +312,10 @@
       elapsed += Math.min(0.05, (now - previous) / 1000);
       while (elapsed >= physics.settings.dt) {
         const bounced = state.springUsed;
+        const brokenBefore = state.broken.size;
         physics.step(state);
         if (!bounced && state.springUsed) tone(215, 690, 0.22);
+        if (state.broken.size > brokenBefore) tone(570, 135, 0.17);
         elapsed -= physics.settings.dt;
       }
       if (!aim) {

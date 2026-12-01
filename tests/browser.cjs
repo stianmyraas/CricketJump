@@ -5,7 +5,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const { CricketPhysics: physics } = require('../physics.js');
 const { CricketLevels: levels } = require('../levels.js');
 const { CricketProgress: progress } = require('../progress.js');
-const { tours, sporeWell } = require('./routes.cjs');
+const { tours, sporeWell, crystalVault } = require('./routes.cjs');
 
 async function main() {
   const port = Number(process.argv[2]);
@@ -105,6 +105,25 @@ async function main() {
     await clearSave();
     await reload();
     await heading('Cricket Jump');
+    await click('Crystal Vault playtest');
+    await label('Crystal Vault');
+    await delay(120);
+    await drag(await fieldPoint(285, 436), await fieldPoint(185, 451), false);
+    await until('document.querySelector("#hint").textContent === "Crystal shattered."');
+    await click('Return to camp');
+    await delay(120);
+    const crystal = physics.create(levels.crystal);
+    for (const pull of crystalVault.upper) await jump(crystal, ...pull);
+    await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === "Enter Daybreak Shaft"');
+    await click('Enter Daybreak Shaft');
+    await heading('You crossed Crystal Vault');
+    await click('Try another route');
+    await label('Crystal Vault');
+    await evaluate('document.querySelector("#pause").click()');
+    await click('Main menu');
+    assert.equal(await evaluate('localStorage.getItem("cricket-jump-expedition-v1")'), null);
+    console.log('Desktop Chrome: Crystal Vault shatter feedback, upper bypass, replay and isolated save');
+
     await click('Spore Well playtest');
     await label('Spore Well');
     await delay(120);

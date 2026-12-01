@@ -22,6 +22,12 @@ After reaching the far arch, **Try another route** puts you back at camp. Look a
 
 For a first-time playtest, let the player explore without coaching. Watch whether they notice the cap and understand the preview, retry a near miss, or choose another route after crossing.
 
+## Try the Crystal Vault playtest
+
+Choose **Crystal Vault playtest** from the main menu. Take the upper shelves around the cracked amber crystal, or break through two barriers on the lower route and climb back up to the Daybreak Shaft arch. From camp, try a long, nearly horizontal pull to the left to break the first barrier. Look for an amber impact marker in the preview. A weaker hit bounces back.
+
+The barriers stay open until you reset or leave the chamber. **Try another route** restarts the vault at camp after you reach the far arch. As with Spore Well, this playtest keeps its own map and progress.
+
 ## Test on an iPhone
 
 With your Mac and iPhone on the same Wi-Fi network, run this from the project folder with an available Python 3 installation:
@@ -65,7 +71,7 @@ In a second terminal, substitute the port from Chrome's **DevTools listening** l
 node tests/browser.cjs PORT
 ```
 
-The test uses the first page in that Chrome instance and resets the game's save there. The simulation covers all 15 directed passages including the surface opening, and three continuous expeditions including reverse passages. Browser coverage includes desktop play to the surface, hazard and camp recovery, map and save behavior, and mobile-sized touch emulation. The simulation also covers hazard prediction, checkpoint recovery, all three Spore Well routes, and matching the bounce preview to actual movement. Physical iPhone and Mobile Safari play remain unverified.
+The test uses the first page in that Chrome instance and resets the game's save there. The simulation covers all 15 directed passages including the surface opening, and three continuous expeditions including reverse passages. Browser coverage includes desktop play to the surface, hazard and camp recovery, map and save behavior, and mobile-sized touch emulation. The simulation also covers hazard prediction, checkpoint recovery, all three Spore Well routes, both Crystal Vault routes, and matching predicted bounces and fractures to actual movement. Physical iPhone and Mobile Safari play remain unverified.
 
 ## Earlier prototype
 

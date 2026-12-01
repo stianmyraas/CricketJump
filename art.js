@@ -246,12 +246,54 @@
     }
   }
 
+  function crystalBarrier(ctx, box) {
+    const { x, y, w, h } = box;
+    const center = x + w / 2;
+    glow(ctx, center, y + h / 2, 52, '#ffd58052');
+    ctx.fillStyle = '#ad754a';
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, [7, 4, 2, 2]);
+    ctx.fill();
+    ctx.fillStyle = '#e5b775';
+    ctx.beginPath();
+    ctx.moveTo(x + 4, y + 10);
+    ctx.lineTo(center, y);
+    ctx.lineTo(x + w - 4, y + 13);
+    ctx.lineTo(x + w - 4, y + h - 5);
+    ctx.lineTo(x + 4, y + h - 5);
+    ctx.closePath();
+    ctx.fill();
+    line(ctx, '#704540', 2.5, [[center + 2, y + 5], [center - 5, y + h * 0.31],
+      [center + 6, y + h * 0.46], [center - 3, y + h * 0.64], [center + 5, y + h - 6]]);
+    line(ctx, '#fff0b8', 1.5, [[x + 5, y + 17], [x + 5, y + h * 0.42]]);
+  }
+
+  function crystalFragments(ctx, fracture) {
+    if (!(fracture?.life > 0)) return;
+    const { x, y, life } = fracture;
+    const age = (0.34 - life) / 0.34;
+    ctx.save();
+    ctx.globalAlpha = life / 0.34;
+    for (let i = 0; i < 9; i++) {
+      const angle = i * Math.PI * 2 / 9;
+      const distance = (18 + i * 2) * age;
+      ellipse(ctx, x + Math.cos(angle) * distance, y + Math.sin(angle) * distance + 19 * age * age,
+        2.8, 1.2, '#ffe1aa', angle);
+    }
+    ctx.restore();
+  }
+
   function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit) {
     const theme = palettes[id];
     scenery(ctx, camera, id, time);
     ctx.save();
     ctx.translate(-camera, 0);
     for (const box of state.level.terrain) {
+      if (state.broken.has(box)) continue;
+      if (box.kind === 'barrier') {
+        crystalBarrier(ctx, box);
+        continue;
+      }
       terrain(ctx, box, theme);
       for (let offset = 35; offset < box.w - 25; offset += 89) {
         const x = box.x + offset;
@@ -266,6 +308,7 @@
 
     for (const box of state.level.hazards || []) hazard(ctx, box, time, camera);
     if (state.level.spring) springMushroom(ctx, state.level.spring, state.springFlash, time);
+    crystalFragments(ctx, state.fracture);
     checkpointMarker(ctx, state, time);
     lantern(ctx, ...state.level.camp, time);
     for (const exit of state.level.exits) {
@@ -304,6 +347,11 @@
           if (marker === 'bounce') {
             ellipse(ctx, px, py, 9, 9, '#416b60');
             line(ctx, '#c9ffe2', 2, [[px - 4, py + 2], [px, py - 3], [px + 4, py + 2]]);
+            return;
+          }
+          if (marker === 'fracture') {
+            ellipse(ctx, px, py, 8, 8, '#654941');
+            line(ctx, '#ffdc94', 2, [[px - 5, py], [px + 1, py], [px - 1, py - 4], [px + 5, py]]);
             return;
           }
           const radius = Math.max(2, 4 - i * 0.12);

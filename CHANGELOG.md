@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 — Crystal Vault playtest
+
+- Added two momentum-sensitive crystal barriers on a lower route and preserved an upper route to Daybreak Shaft.
+- Added predicted impact markers, fracture feedback, and a direct playtest with immediate replay.
+
 ## 0.4.0 — Spore Well playtest
 
 - Added a food-lined island route, a momentum-based mushroom shortcut, and a hidden two-way upper passage.

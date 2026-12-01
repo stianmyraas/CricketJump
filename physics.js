@@ -11,7 +11,7 @@
   function create(level, start = level.camp, stamina = settings.maxStamina) {
     return {
       level, player: { x: start[0], y: start[1], vx: 0, vy: 0, still: settings.settleTime },
-      stamina, food: level.food.map(([x, y]) => ({ x, y, eaten: false })), status: 'playing'
+      stamina, broken: new Set(), food: level.food.map(([x, y]) => ({ x, y, eaten: false })), status: 'playing'
     };
   }
 
@@ -82,11 +82,19 @@
       }
     }
     if (state.springFlash > 0) state.springFlash -= dt;
+    if (state.fracture?.life > 0) state.fracture = { ...state.fracture, life: state.fracture.life - dt };
     for (const box of state.level.terrain) {
+      if (state.broken.has(box)) continue;
       const contact = circleContact(player, box);
       if (!contact) continue;
       const [nx, ny, depth] = contact;
       const impact = -(player.vx * nx + player.vy * ny);
+      if (box.kind === 'barrier' && Math.abs(nx) > 0.65 && impact >= box.threshold) {
+        state.broken.add(box);
+        state.fracture = { x: player.x + nx * -settings.radius, y: player.y, life: 0.34 };
+        player.vx *= 0.81;
+        continue;
+      }
       player.x += nx * depth;
       player.y += ny * depth;
       if (impact > 0) {
@@ -139,16 +147,19 @@
   }
 
   function trajectory(state, dx, dy) {
-    const preview = { ...state, player: { ...state.player }, food: state.food.map(food => ({ ...food })) };
+    const preview = { ...state, broken: new Set(state.broken), player: { ...state.player }, food: state.food.map(food => ({ ...food })) };
     if (!launch(preview, dx, dy)) return [];
     const points = [];
     for (let frame = 1; frame <= 360 && preview.status === 'playing'; frame++) {
       const hadBounce = preview.springUsed;
+      const brokenBefore = preview.broken.size;
       step(preview);
       if (preview.status === 'lost') {
         points.push([preview.player.x, preview.player.y, true]);
       } else if (!hadBounce && preview.springUsed) {
         points.push([preview.player.x, preview.player.y, 'bounce']);
+      } else if (preview.broken.size > brokenBefore) {
+        points.push([preview.fracture.x, preview.fracture.y, 'fracture']);
       } else if (frame % 8 === 0) {
         points.push([preview.player.x, preview.player.y]);
       }
