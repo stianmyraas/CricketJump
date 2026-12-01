@@ -4,7 +4,7 @@
   const settings = Object.freeze({
     dt: 1 / 120, gravity: 1120, radius: 19, maxPull: 145, minPull: 9,
     power: 6.1, bounce: 0.24, floorFriction: 0.83, settleTime: 0.09,
-    maxStamina: 100, maxJumpCost: 34, restRate: 52, foodValue: 37
+    maxStamina: 100, maxJumpCost: 34, restRate: 1, foodValue: 45
   });
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 

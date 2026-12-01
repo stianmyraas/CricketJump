@@ -214,9 +214,11 @@
     for (const food of state.food) {
       if (food.eaten) continue;
       const y = food.y + Math.sin(time / 460 + food.x) * 3;
-      glow(ctx, food.x, y, 28, '#ffbc6559');
-      ellipse(ctx, food.x, y, 6, 8, '#f5bc65', 0.45);
-      ellipse(ctx, food.x - 1, y - 2, 1.8, 2.9, '#fff1bc', 0.4);
+      glow(ctx, food.x, y, 36, '#ffbc658c');
+      ellipse(ctx, food.x - 4, y + 1, 5, 7, '#d98c45', -0.45);
+      ellipse(ctx, food.x + 4, y + 1, 5, 7, '#eca24d', 0.45);
+      ellipse(ctx, food.x, y - 2, 6, 8, '#ffd17b');
+      ellipse(ctx, food.x - 1, y - 4, 2, 3, '#fff1bc', 0.4);
     }
 
     if (menu) {

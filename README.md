@@ -8,7 +8,7 @@ Double-click **index.html** in Finder, or run `open index.html` from the project
 
 1. Press the cricket and pull away from your target. Pull down to aim up, and release to jump. The dots preview the path. Wait for the cricket to settle between jumps.
 2. Land near a glowing arch and choose **Enter** to follow its passage. The **Map** records the connections you've traveled. You can take another route or return through a passage.
-3. Watch the stamina meter. Bigger jumps cost more. Collect amber food or settle near a camp lantern to refill. Choose **Return to camp** if you run out or get stuck. It preserves your map.
+3. Watch the stamina meter. Bigger jumps cost more. Collect glowing amber food to regain 45 stamina. Resting at a camp lantern restores 1 stamina per second. Choose **Return to camp** if you run out or get stuck. It preserves your map.
 4. Climb Daybreak Shaft to reach the surface.
 
 Keyboard shortcuts include **E** for passages, **M** for the map, **R** for return to camp, and **Esc** for pause or back. Use **♪** to toggle sound. Landscape gives touch players the largest play area.

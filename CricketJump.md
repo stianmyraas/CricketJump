@@ -9,7 +9,7 @@ Cricket Jump is an original, atmospheric 2D exploration game for mobile and desk
 - Press the cricket, drag opposite the intended direction, and release. Aim upward by pulling down. Longer pulls launch harder, up to the power limit.
 - The dotted trajectory uses the same physics and available stamina as the live jump. Gravity, contact, friction, bounce, and settling govern movement. Wait for the cricket to settle before launching again.
 - Stamina starts at 100. A jump costs stamina in direct proportion to its launch power, up to 34 for a maximum-power jump. Low stamina limits the strongest possible jump. Pulls below the minimum launch strength spend nothing.
-- Amber food restores 37 stamina once per visit. Settle beside a camp lantern to refill gradually. Camp and food recovery cap at 100.
+- Each glowing amber food pickup restores 45 stamina and can be collected once per chamber visit. Food appears near common landings and along the climbs. Settling beside a camp lantern restores only 1 stamina per second. Both cap at 100.
 - Return to camp is available from play at all times, even when exhausted or stuck. It resets the current chamber and restores full stamina without losing discovered routes. Falling out of the play area offers the same recovery.
 
 ## First playable expedition

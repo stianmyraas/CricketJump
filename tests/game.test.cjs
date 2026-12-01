@@ -55,8 +55,9 @@ test('low stamina caps launch and preview; exhausted cricket can recover at any 
     const resting = physics.create(chamber, chamber.camp, 0);
     assert.equal(physics.launch(resting, 120, -60), false);
     assert.deepEqual(physics.trajectory(resting, 120, -60), []);
-    for (let frame = 0; frame < 260; frame++) physics.step(resting);
-    assert.equal(resting.stamina, 100, chamber.name);
+    for (let frame = 0; frame < 240; frame++) physics.step(resting);
+    assert.ok(Math.abs(resting.stamina - 2) < 1e-8, chamber.name);
+    assert.equal(physics.launch(resting, 120, -60), false);
     assert.ok(physics.ready(resting), chamber.name);
   }
 });
@@ -64,14 +65,22 @@ test('low stamina caps launch and preview; exhausted cricket can recover at any 
 test('food restores stamina once per chamber visit and recovery restores a full attempt', () => {
   const state = physics.create(levels.hush, [452, 441], 25);
   physics.step(state);
-  assert.equal(state.stamina, 62);
-  assert.equal(state.food[0].eaten, true);
+  assert.equal(state.stamina, 70);
+  assert.equal(state.food.find(food => food.x === 452).eaten, true);
   physics.step(state);
-  assert.equal(state.stamina, 62);
+  assert.equal(state.stamina, 70);
   const recovered = physics.create(levels.hush);
   assert.equal(recovered.stamina, 100);
   assert.ok(recovered.food.every(food => !food.eaten));
   assert.deepEqual([recovered.player.x, recovered.player.y], levels.hush.camp);
+});
+
+test('a short jump from the starting lantern can collect food and restore jump power', () => {
+  const state = physics.create(levels.hush, levels.hush.camp, 20);
+  finishJump(state, 30, -32);
+  assert.ok(state.food.some(food => food.eaten));
+  assert.ok(state.stamina >= physics.settings.maxJumpCost);
+  assert.equal(physics.velocity(145, 0, state.stamina).cost, physics.settings.maxJumpCost);
 });
 
 test('missed landings and out-of-bounds attempts can return to a standable camp', () => {

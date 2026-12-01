@@ -156,9 +156,13 @@ async function main() {
     await click('Start exploring');
     await label('Hush Grotto');
     await delay(150);
+    await drag(await fieldPoint(315, 441), await fieldPoint(285, 473), true);
+    await until('document.querySelector("#stamina").value < 100');
+    await until('document.querySelector("#stamina").value === 100');
+    await click('Return to camp');
+    await delay(110);
     await jump(physics.create(levels.hush), -45, -49, true);
     await until('!document.querySelector("#passage").hidden');
-    assert.ok(await evaluate('document.querySelector("#stamina").value < 100'));
     await click('Enter Root Gallery');
     await label('Root Gallery');
     await delay(100);
