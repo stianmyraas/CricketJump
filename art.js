@@ -283,11 +283,39 @@
     ctx.restore();
   }
 
+  function updraft(ctx, draft, time, active) {
+    const { x, y, w, h } = draft;
+    const center = x + w / 2;
+    const plume = ctx.createLinearGradient(0, y, 0, y + h);
+    plume.addColorStop(0, '#d0eddd00');
+    plume.addColorStop(0.26, active ? '#c4ebd35a' : '#c4ebd32f');
+    plume.addColorStop(0.75, '#d0eddd26');
+    plume.addColorStop(1, '#d0eddd08');
+    ctx.fillStyle = plume;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + w, y);
+    ctx.lineTo(x + w * 0.88, y + h);
+    ctx.lineTo(x + w * 0.12, y + h);
+    ctx.closePath();
+    ctx.fill();
+    for (let i = 0; i < 13; i++) {
+      const travel = (time * (0.085 + (i % 3) * 0.035) + i * 37) % h;
+      const px = x + 10 + ((i * 29) % (w - 20)) + Math.sin(travel / 22 + i) * 4;
+      const py = y + h - travel;
+      line(ctx, i % 3 ? '#d9f4e47a' : '#f6e9be9e', 1.6, [[px - 2, py + 10], [px, py + 4], [px + 2, py]]);
+    }
+    for (const offset of [64, 132]) {
+      line(ctx, '#e8f6d8d2', 2, [[center - 7, y + offset + 6], [center, y + offset], [center + 7, y + offset + 6]]);
+    }
+  }
+
   function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit) {
     const theme = palettes[id];
     scenery(ctx, camera, id, time);
     ctx.save();
     ctx.translate(-camera, 0);
+    if (state.level.updraft) updraft(ctx, state.level.updraft, time, state.inUpdraft);
     for (const box of state.level.terrain) {
       if (state.broken.has(box)) continue;
       if (box.kind === 'barrier') {
@@ -349,13 +377,18 @@
             line(ctx, '#c9ffe2', 2, [[px - 4, py + 2], [px, py - 3], [px + 4, py + 2]]);
             return;
           }
+          if (marker === 'updraft') {
+            ellipse(ctx, px, py, 8, 8, '#41686b');
+            line(ctx, '#d8fbee', 2, [[px - 3, py + 2], [px, py - 3], [px + 3, py + 2]]);
+            return;
+          }
           if (marker === 'fracture') {
             ellipse(ctx, px, py, 8, 8, '#654941');
             line(ctx, '#ffdc94', 2, [[px - 5, py], [px + 1, py], [px - 1, py - 4], [px + 5, py]]);
             return;
           }
           const radius = Math.max(2, 4 - i * 0.12);
-          ellipse(ctx, px, py, radius, radius, '#f6e8bf');
+          ellipse(ctx, px, py, radius, radius, marker === 'airflow' ? '#b7efe2' : '#f6e8bf');
         });
       }
       const pose = aim ? 'aim' : state.player.still && state.player.still < CricketPhysics.settings.settleTime ? 'land'

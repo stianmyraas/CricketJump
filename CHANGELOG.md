@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 — Daybreak Shaft playtest
+
+- Added a visible updraft and a high-shelf route alongside the stone staircase.
+- Added a wind cue to the jump preview and a direct Daybreak Shaft playtest with replay at the surface.
+
 ## 0.5.0 — Crystal Vault playtest
 
 - Added two momentum-sensitive crystal barriers on a lower route and preserved an upper route to Daybreak Shaft.

@@ -22,7 +22,7 @@ The player starts in **Hush Grotto** and exits through the final opening in **Da
 | Root Gallery | Rising root shelves, a low overhang, and narrow ledges above spikes. Passages to Hush Grotto and Crystal Vault. |
 | Spore Well | Food-lined islands provide a safe crossing of the spore pool. A bounce mushroom provides a shortcut and access to a hidden upper passage into Crystal Vault. The lower passages to Hush Grotto, Crystal Vault, and Daybreak Shaft remain. |
 | Crystal Vault | Upper crystal ledges bypass two breakable barriers along a lower route across spike trenches. Passages to Root Gallery, Spore Well, and Daybreak Shaft. |
-| Daybreak Shaft | A steep, broken staircase above spikes leads to the final opening. Passages to Crystal Vault and Spore Well, plus the opening to the surface. |
+| Daybreak Shaft | A broken staircase and an updraft to a higher shelf offer two approaches to the final opening. Passages to Crystal Vault and Spore Well, plus the opening to the surface. |
 
 The Root Gallery and Crystal Vault form a higher route. Spore Well offers a shorter route to Daybreak Shaft and a cross-link into Crystal Vault. The map records visited chambers and passages traveled. The prototype saves the current chamber, discoveries, completion, and sound setting locally. Continuing after reload starts at that chamber's camp with full stamina.
 
@@ -37,6 +37,12 @@ The main menu offers a direct Spore Well playtest. After crossing, the player ca
 The upper shelves provide a route to Daybreak Shaft that leaves the crystal barriers intact. The lower route crosses the broken floor and rejoins the upper shelves near the same exit. A fast side hit breaks cracked amber crystal and preserves some forward momentum. Small jumps and glancing hits leave it intact. The preview marks the impact using the same collision rules as live play; looking at the prediction cannot alter the chamber. The barriers reset with the chamber.
 
 A direct playtest opens Crystal Vault from the main menu and offers immediate replay after reaching the Daybreak Shaft arch. Its progress is separate from the main expedition.
+
+## Daybreak Shaft playtest
+
+The staircase provides a route out of the cave without touching the wind. A visible updraft lifts the cricket and nudges it right toward a higher shelf with food. The airflow consumes no additional stamina. The jump preview shows where the cricket enters the current and how the wind changes the trajectory.
+
+The Daybreak Shaft playtest starts at the base of the climb and offers an immediate replay from camp after reaching the surface. Expedition progress is saved separately.
 
 ## Technical direction and acceptance
 

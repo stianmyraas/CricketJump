@@ -55,13 +55,15 @@
     },
     gate: {
       name: 'Daybreak Shaft', width: 1990, camp: [300, 441],
-      hint: 'Climb the broken staircase. Use small jumps when a landing is narrow.',
+      hint: 'Climb the stone steps or jump into the rising air to reach the high shelf.',
       terrain: [rock(0, 460, 510), rock(510, 390, 177, 240), rock(687, 316, 155, 320),
-        ledge(934, 249, 152), ledge(1195, 187, 126), ledge(1430, 142, 158), rock(1690, 112, 300, 510)],
+        ledge(934, 249, 152), ledge(1195, 187, 126), ledge(1430, 142, 158), rock(1690, 112, 300, 510),
+        ledge(981, 128, 124)],
+      updraft: { x: 844, y: 230, w: 90, h: 214, lift: 4600, drift: 155, maxRise: 720 },
       exits: [exit('crystal', 125, 441, 205), exit('well', 432, 441, 352), exit('surface', 1860, 93, 1780)],
       hazards: [spikes(840, 470, 853)],
       checkpoint: [1013, 230],
-      food: [[229, 435], [396, 435], [596, 363], [760, 289], [1013, 223], [1256, 160], [1507, 116], [1740, 88]]
+      food: [[229, 435], [396, 435], [596, 363], [760, 289], [1013, 223], [1050, 101], [1256, 160], [1507, 116], [1740, 88]]
     }
   };
   for (const chamber of Object.values(chambers)) {

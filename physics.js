@@ -35,6 +35,7 @@
     Object.assign(state.player, { vx, vy, still: 0 });
     state.stamina = Math.max(0, state.stamina - cost);
     state.springUsed = false;
+    state.updraftUsed = false;
     return true;
   }
 
@@ -58,7 +59,16 @@
     const player = state.player;
     const previousX = player.x;
     const previousFoot = player.y + settings.radius;
-    player.vy += gravity * dt;
+    const draft = state.level.updraft;
+    state.inUpdraft = Boolean(draft && player.x >= draft.x && player.x < draft.x + draft.w &&
+      player.y >= draft.y && player.y < draft.y + draft.h);
+    if (state.inUpdraft) {
+      state.updraftUsed = true;
+      player.vy = Math.max(-draft.maxRise, player.vy + (gravity - draft.lift) * dt);
+      player.vx += draft.drift * dt;
+    } else {
+      player.vy += gravity * dt;
+    }
     player.x += player.vx * dt;
     player.y += player.vy * dt;
     let onGround = false;
@@ -153,6 +163,7 @@
     for (let frame = 1; frame <= 360 && preview.status === 'playing'; frame++) {
       const hadBounce = preview.springUsed;
       const brokenBefore = preview.broken.size;
+      const inUpdraft = preview.inUpdraft;
       step(preview);
       if (preview.status === 'lost') {
         points.push([preview.player.x, preview.player.y, true]);
@@ -160,8 +171,12 @@
         points.push([preview.player.x, preview.player.y, 'bounce']);
       } else if (preview.broken.size > brokenBefore) {
         points.push([preview.fracture.x, preview.fracture.y, 'fracture']);
+      } else if (!inUpdraft && preview.inUpdraft) {
+        points.push([preview.player.x, preview.player.y, 'updraft']);
       } else if (frame % 8 === 0) {
-        points.push([preview.player.x, preview.player.y]);
+        const point = [preview.player.x, preview.player.y];
+        if (preview.inUpdraft) point.push('airflow');
+        points.push(point);
       }
       if (ready(preview)) break;
     }

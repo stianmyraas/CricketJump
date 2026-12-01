@@ -28,6 +28,12 @@ Choose **Crystal Vault playtest** from the main menu. Take the upper shelves aro
 
 The barriers stay open until you reset or leave the chamber. **Try another route** restarts the vault at camp after you reach the far arch. As with Spore Well, this playtest keeps its own map and progress.
 
+## Try the Daybreak Shaft playtest
+
+Choose **Daybreak Shaft playtest** to start at the base of the final climb. Follow the stone staircase, or aim into the rising dust to ride an updraft onto a high shelf. Mint dots in the prediction show where the air lifts the cricket. The current carries you to the right without using extra stamina.
+
+Reach the surface and choose **Try another route** to return to the base. This playtest keeps its own progress.
+
 ## Test on an iPhone
 
 With your Mac and iPhone on the same Wi-Fi network, run this from the project folder with an available Python 3 installation:
@@ -71,7 +77,7 @@ In a second terminal, substitute the port from Chrome's **DevTools listening** l
 node tests/browser.cjs PORT
 ```
 
-The test uses the first page in that Chrome instance and resets the game's save there. The simulation covers all 15 directed passages including the surface opening, and three continuous expeditions including reverse passages. Browser coverage includes desktop play to the surface, hazard and camp recovery, map and save behavior, and mobile-sized touch emulation. The simulation also covers hazard prediction, checkpoint recovery, all three Spore Well routes, both Crystal Vault routes, and matching predicted bounces and fractures to actual movement. Physical iPhone and Mobile Safari play remain unverified.
+The test uses the first page in that Chrome instance and resets the game's save there. The simulation covers all 15 directed passages including the surface opening, and three continuous expeditions including reverse passages. Browser coverage includes desktop play to the surface, hazard and camp recovery, map and save behavior, and mobile-sized touch emulation. The simulation also covers hazard prediction, checkpoint recovery, all three Spore Well routes, both Crystal Vault and Daybreak Shaft routes, and matching predicted bounces, fractures, and wind entry to actual movement. Physical iPhone and Mobile Safari play remain unverified.
 
 ## Earlier prototype
 

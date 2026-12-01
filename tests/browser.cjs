@@ -5,7 +5,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const { CricketPhysics: physics } = require('../physics.js');
 const { CricketLevels: levels } = require('../levels.js');
 const { CricketProgress: progress } = require('../progress.js');
-const { tours, sporeWell, crystalVault } = require('./routes.cjs');
+const { tours, sporeWell, crystalVault, daybreakShaft } = require('./routes.cjs');
 
 async function main() {
   const port = Number(process.argv[2]);
@@ -79,12 +79,13 @@ async function main() {
     }
   }
 
-  async function jump(state, dx, dy, touch = false) {
+  async function jump(state, dx, dy, touch = false, onLaunch) {
     const { x, y } = state.player;
     const camera = Math.max(0, Math.min(state.level.width - 960, x - 400));
     const start = await fieldPoint(x - camera, y);
     const end = await fieldPoint(x - camera - dx, y - dy);
     await drag(start, end, touch);
+    if (onLaunch) await onLaunch();
     assert.ok(physics.launch(state, dx, dy));
     let frames = 0;
     while (!physics.ready(state) && state.status === 'playing' && frames < 420) {
@@ -105,6 +106,25 @@ async function main() {
     await clearSave();
     await reload();
     await heading('Cricket Jump');
+    await click('Daybreak Shaft playtest');
+    await label('Daybreak Shaft');
+    await delay(120);
+    const daybreak = physics.create(levels.gate);
+    await jump(daybreak, ...daybreakShaft.updraft[0]);
+    await jump(daybreak, ...daybreakShaft.updraft[1], false,
+      () => until('document.querySelector("#hint").textContent === "Updraft carrying you."'));
+    assert.equal(daybreak.player.y, 109);
+    await jump(daybreak, ...daybreakShaft.updraft[2]);
+    await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === "Reach the surface"');
+    await click('Reach the surface');
+    await heading('You reached the surface');
+    await click('Try another route');
+    await label('Daybreak Shaft');
+    await evaluate('document.querySelector("#pause").click()');
+    await click('Main menu');
+    assert.equal(await evaluate('localStorage.getItem("cricket-jump-expedition-v1")'), null);
+    console.log('Desktop Chrome: Daybreak updraft, surface arrival, replay and isolated save');
+
     await click('Crystal Vault playtest');
     await label('Crystal Vault');
     await delay(120);

@@ -3,7 +3,7 @@ const test = require('node:test');
 const { CricketPhysics: physics } = require('../physics.js');
 const { CricketLevels: levels } = require('../levels.js');
 const { CricketProgress: progress } = require('../progress.js');
-const { fromCamp, tours, sporeWell, crystalVault } = require('./routes.cjs');
+const { fromCamp, tours, sporeWell, crystalVault, daybreakShaft } = require('./routes.cjs');
 
 function finishJump(state, dx, dy) {
   assert.equal(physics.launch(state, dx, dy), true);
@@ -225,6 +225,50 @@ test('only a strong side hit breaks crystal, and the aim preview marks the same 
   assert.equal(strong.broken.size, 1);
   assert.deepEqual(predicted, [strong.fracture.x, strong.fracture.y, 'fracture']);
   assert.ok(strong.player.x > 381);
+});
+
+test('Daybreak Shaft reaches the surface via stairs or via the updraft shelf', () => {
+  const stairs = physics.create(levels.gate);
+  for (const pull of daybreakShaft.stairs) {
+    finishJump(stairs, ...pull);
+    assert.equal(stairs.updraftUsed, false);
+  }
+  assert.equal(physics.nearbyExit(stairs)?.to, 'surface');
+
+  const wind = physics.create(levels.gate);
+  finishJump(wind, ...daybreakShaft.updraft[0]);
+  finishJump(wind, ...daybreakShaft.updraft[1]);
+  assert.equal(wind.updraftUsed, true);
+  assert.equal(wind.player.y, 128 - physics.settings.radius);
+  finishJump(wind, ...daybreakShaft.updraft[2]);
+  assert.equal(physics.nearbyExit(wind)?.to, 'surface');
+});
+
+test('updraft preview matches the entry and the current does not spend stamina or trap a stationary cricket', () => {
+  const state = physics.create(levels.gate);
+  finishJump(state, ...daybreakShaft.updraft[0]);
+  state.food = [];
+  const [dx, dy] = daybreakShaft.updraft[1];
+  const points = physics.trajectory(state, dx, dy);
+  const entry = points.find(point => point[2] === 'updraft');
+  assert.ok(entry);
+  assert.ok(points.some(point => point[2] === 'airflow'));
+  assert.equal(state.updraftUsed, false);
+  assert.ok(physics.launch(state, dx, dy));
+  const charged = state.stamina;
+  for (let i = 0; i < 360 && !state.inUpdraft; i++) physics.step(state);
+  assert.deepEqual(entry, [state.player.x, state.player.y, 'updraft']);
+  for (let i = 0; i < 360 && state.inUpdraft; i++) physics.step(state);
+  assert.equal(state.inUpdraft, false);
+  assert.equal(state.stamina, charged);
+
+  const draft = levels.gate.updraft;
+  const stalled = physics.create(levels.gate, [draft.x + draft.w / 2, draft.y + 60]);
+  stalled.player.still = 0;
+  for (let i = 0; i < 600 && stalled.status === 'playing' && !physics.ready(stalled); i++) physics.step(stalled);
+  assert.ok(physics.ready(stalled) || stalled.status === 'lost');
+  assert.equal(stalled.inUpdraft, false);
+  assert.ok(stalled.player.x < draft.x || stalled.player.x >= draft.x + draft.w);
 });
 
 for (const [name, tour] of Object.entries(tours)) {
