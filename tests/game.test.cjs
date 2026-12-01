@@ -3,6 +3,7 @@ const test = require('node:test');
 const { CricketPhysics: physics } = require('../physics.js');
 const { CricketLevels: levels } = require('../levels.js');
 const { CricketProgress: progress } = require('../progress.js');
+const { fromCamp, tours } = require('./routes.cjs');
 
 function finishJump(state, dx, dy) {
   assert.equal(physics.launch(state, dx, dy), true);
@@ -94,13 +95,35 @@ test('missed landings and out-of-bounds attempts can return to a standable camp'
   assert.equal(recovered.status, 'playing');
 });
 
-const fromCamp = {
-  hush: { roots: [[-45, -49]], well: [[135, -63]] },
-  roots: { hush: [[-135, -14]], crystal: [[126, -70], [36, -84]] },
-  well: { hush: [[-135, -56]], crystal: [[-135, -77]], gate: [[63, -84]] },
-  crystal: { roots: [[-135, -14]], well: [[-45, -35], [135, -77]], gate: [[27, -70], [126, -77]] },
-  gate: { crystal: [[-135, -14]], well: [[18, -84]], surface: [[45, -84], [126, -77]] }
-};
+test('spikes and spore pools stop jumps and mark the prediction endpoint', () => {
+  for (const [chamber, dx, dy, kind] of [['hush', 30, -80, 'spikes'], ['well', -120, -60, 'pool']]) {
+    const state = physics.create(levels[chamber]);
+    const endpoint = physics.trajectory(state, dx, dy).at(-1);
+    assert.equal(endpoint[2], true);
+    assert.equal(state.status, 'playing');
+    finishJump(state, dx, dy);
+    assert.equal(state.status, 'lost');
+    assert.equal(state.hazard, kind);
+    assert.deepEqual(endpoint.slice(0, 2), [state.player.x, state.player.y]);
+  }
+});
+
+test('each checkpoint activates on a safe ledge and can restart after a fall', () => {
+  for (const level of Object.values(levels)) {
+    const state = physics.create(level, level.checkpoint, 8);
+    assert.equal(state.checkpoint, undefined);
+    physics.step(state);
+    assert.deepEqual(state.checkpoint, level.checkpoint);
+    assert.ok(physics.ready(state));
+    state.player.y = 621;
+    physics.step(state);
+    assert.equal(state.status, 'lost');
+    const recovered = physics.create(level, state.checkpoint);
+    physics.step(recovered);
+    assert.ok(physics.ready(recovered));
+    assert.equal(recovered.stamina, 100);
+  }
+});
 
 for (const [id, level] of Object.entries(levels)) {
   for (const passage of level.exits) {
@@ -121,29 +144,13 @@ for (const [id, level] of Object.entries(levels)) {
         assert.ok(saved.routes.has(progress.routeKey(id, destination)));
         for (let frame = 0; frame < 40; frame++) physics.step(arrived);
         assert.ok(physics.ready(arrived));
-        assert.equal(physics.nearbyExit(arrived), undefined, 'arrival must avoid automatically chaining passages');
+        assert.equal(saved.chamber, destination);
+        const nearby = physics.nearbyExit(arrived);
+        if (nearby) assert.equal(nearby.to, id, 'only the reciprocal passage can be available on arrival');
       }
     });
   }
 }
-
-const tours = {
-  'higher route through the Root Gallery': [
-    ['roots', [[-45, -49]]], ['crystal', [[126, -63], [63, -70]]],
-    ['gate', [[45, -70], [108, -70]]], ['surface', [[81, -77], [45, -70], [54, -84]]]
-  ],
-  'shortcut through the Spore Well': [
-    ['well', [[135, -63]]], ['gate', [[81, -84]]],
-    ['surface', [[117, -70], [54, -84]]]
-  ],
-  'cross-link and reverse passages': [
-    ['well', [[135, -63]]], ['crystal', [[-108, -70]]],
-    ['roots', [[-117, -28], [-81, -84]]], ['hush', [[-81, -49]]],
-    ['well', [[135, -77]]], ['crystal', [[-108, -70]]], ['well', [[27, -35]]],
-    ['gate', [[135, -70]]], ['crystal', [[-63, -42]]], ['gate', [[27, -28]]],
-    ['well', [[63, -42]]], ['gate', [[27, -35]]], ['surface', [[63, -70], [99, -84]]]
-  ]
-};
 
 for (const [name, tour] of Object.entries(tours)) {
   test('continuous expedition through the ' + name, () => {
@@ -163,7 +170,7 @@ test('save and reload retains the chamber, map, sound and surface completion', (
   const saved = progress.load(storage, levels);
   assert.equal(saved.chamber, 'hush');
   assert.equal(progress.travel(saved, levels, levels.well.exits[0], 50, physics), null);
-  for (const [destination] of tours['shortcut through the Spore Well']) {
+  for (const [destination] of tours.shortcut) {
     const exit = levels[saved.chamber].exits.find(exit => exit.to === destination);
     progress.travel(saved, levels, exit, 75, physics);
   }

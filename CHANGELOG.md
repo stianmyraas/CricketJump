@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 — Cavern traversal
+
+- Expanded the five connected chambers with longer platforming routes, precise landings, and rock obstacles.
+- Added red crystal spikes and spore pools, danger markers in the jump preview, and a retry beacon in each chamber.
+
 ## 0.2.0 — Underground expedition
 
 - Replaced the outdoor level sequence with five interconnected underground chambers and multiple routes to daylight.

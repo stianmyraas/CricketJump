@@ -9,7 +9,8 @@ Double-click **index.html** in Finder, or run `open index.html` from the project
 1. Press the cricket and pull away from your target. Pull down to aim up, and release to jump. The dots preview the path. Wait for the cricket to settle between jumps.
 2. Land near a glowing arch and choose **Enter** to follow its passage. The **Map** records the connections you've traveled. You can take another route or return through a passage.
 3. Watch the stamina meter. Bigger jumps cost more. Collect glowing amber food to regain 45 stamina. Resting at a camp lantern restores 1 stamina per second. Choose **Return to camp** if you run out or get stuck. It preserves your map.
-4. Climb Daybreak Shaft to reach the surface.
+4. Cross narrow ledges and gaps, clear rock obstacles, and avoid red spikes and green spore pools. A red cross at the end of the aiming dots marks a predicted failure. Land near a blue beacon to set a checkpoint. After a fall, choose **Retry from checkpoint** or **Return to camp**.
+5. Climb Daybreak Shaft to reach the surface.
 
 Keyboard shortcuts include **E** for passages, **M** for the map, **R** for return to camp, and **Esc** for pause or back. Use **♪** to toggle sound. Landscape gives touch players the largest play area.
 
@@ -56,7 +57,7 @@ In a second terminal, substitute the port from Chrome's **DevTools listening** l
 node tests/browser.cjs PORT
 ```
 
-The test uses the first page in that Chrome instance and resets the game's save there. The simulation covers all 13 directed passages including the surface opening, and three continuous expeditions including reverse passages. Browser coverage includes desktop play to the surface, map and save behavior, camp recovery, and mobile-sized touch emulation. Physical iPhone and Mobile Safari play remain unverified.
+The test uses the first page in that Chrome instance and resets the game's save there. The simulation covers all 13 directed passages including the surface opening, and three continuous expeditions including reverse passages. Browser coverage includes desktop play to the surface, hazard and camp recovery, map and save behavior, and mobile-sized touch emulation. The simulation also covers hazard prediction and checkpoint recovery in each chamber. Physical iPhone and Mobile Safari play remain unverified.
 
 ## Earlier prototype
 

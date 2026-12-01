@@ -86,6 +86,16 @@
       state.status = 'lost';
       return;
     }
+    const hazard = state.level.hazards?.find(box => circleContact(player, box));
+    if (hazard) {
+      state.status = 'lost';
+      state.hazard = hazard.kind;
+      return;
+    }
+    const checkpoint = state.level.checkpoint;
+    if (checkpoint && ready(state) && Math.hypot(player.x - checkpoint[0], player.y - checkpoint[1]) < 48) {
+      state.checkpoint = checkpoint;
+    }
     const [campX, campY] = state.level.camp;
     if (ready(state) && Math.hypot(player.x - campX, player.y - campY) < 58) {
       state.stamina = Math.min(settings.maxStamina, state.stamina + settings.restRate * dt);
@@ -109,9 +119,13 @@
     const preview = { ...state, player: { ...state.player }, food: state.food.map(food => ({ ...food })) };
     if (!launch(preview, dx, dy)) return [];
     const points = [];
-    for (let frame = 1; frame <= 180 && preview.status === 'playing'; frame++) {
+    for (let frame = 1; frame <= 300 && preview.status === 'playing'; frame++) {
       step(preview);
-      if (frame % 8 === 0) points.push([preview.player.x, preview.player.y]);
+      if (preview.status === 'lost') {
+        points.push([preview.player.x, preview.player.y, true]);
+      } else if (frame % 8 === 0) {
+        points.push([preview.player.x, preview.player.y]);
+      }
       if (ready(preview)) break;
     }
     return points;

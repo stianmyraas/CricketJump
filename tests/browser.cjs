@@ -5,6 +5,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const { CricketPhysics: physics } = require('../physics.js');
 const { CricketLevels: levels } = require('../levels.js');
 const { CricketProgress: progress } = require('../progress.js');
+const { tours } = require('./routes.cjs');
 
 async function main() {
   const port = Number(process.argv[2]);
@@ -108,12 +109,26 @@ async function main() {
     await label('Hush Grotto');
     await delay(110);
 
+    await jump(physics.create(levels.hush), 30, -80);
+    await heading('Lost in the dark');
+    assert.match(await evaluate('document.querySelector(".subtitle").textContent'), /Sharp crystals/);
+    await click('Return to camp');
+    await label('Hush Grotto');
+    await delay(110);
+
+    const checkpointRun = physics.create(levels.hush);
+    await jump(checkpointRun, 56, -88);
+    assert.deepEqual(checkpointRun.checkpoint, levels.hush.checkpoint);
+    await jump(checkpointRun, 42, -45);
+    await heading('Lost in the dark');
+    await click('Retry from checkpoint');
+    await until('!document.querySelector("#hud").hidden && document.querySelector("#stamina").value === 100');
+    await click('Return to camp');
+    await delay(110);
+
     const expedition = progress.load(undefined, levels);
     let state = physics.create(levels.hush);
-    for (const [destination, pulls] of [
-      ['well', [[135, -63]]], ['gate', [[81, -84]]],
-      ['surface', [[117, -70], [54, -84]]]
-    ]) {
+    for (const [destination, pulls] of tours.shortcut) {
       for (const pull of pulls) await jump(state, ...pull);
       const text = destination === 'surface' ? 'Reach the surface' : 'Enter ' + levels[destination].name;
       await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === ' + JSON.stringify(text));
@@ -146,7 +161,7 @@ async function main() {
     await label('Daybreak Shaft');
     await click('Map');
     assert.match(await evaluate('document.querySelector(".map-paths").textContent'), /Surface/);
-    console.log('Desktop Chrome: expedition to the surface, stamina, map, camp recovery, pause and saved discovery');
+    console.log('Desktop Chrome: expedition to the surface, spike collision, checkpoint retry, map, stamina, pause and saved discovery');
 
     await clearSave();
     await metrics(844, 390, true);

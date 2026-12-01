@@ -1,43 +1,62 @@
 (function (root) {
-  const rock = (x, y, w, h = 160) => ({ x, y, w, h });
+  const rock = (x, y, w, h = 180) => ({ x, y, w, h });
   const ledge = (x, y, w) => ({ x, y, w, h: 24, kind: 'ledge' });
   const exit = (to, x, y, arrivalX) => ({ to, x, y, arrival: [arrivalX, y] });
+  const spikes = (x, y, w) => ({ x, y, w, h: 19, kind: 'spikes' });
+  const pool = (x, y, w) => ({ x, y, w, h: 100, kind: 'pool' });
 
   const chambers = {
     hush: {
-      name: 'Hush Grotto', width: 1120, camp: [315, 441],
-      hint: 'Pull down and away from your target. Collect glowing amber food to refill stamina.',
-      terrain: [rock(0, 460, 515), rock(575, 440, 545)],
-      exits: [exit('roots', 130, 441, 207), exit('well', 935, 421, 858)],
-      food: [[242, 436], [395, 437], [452, 437], [730, 417], [985, 417]]
+      name: 'Hush Grotto', width: 2255, camp: [315, 441],
+      hint: 'Cross the broken floor. Glowing amber food restores stamina.',
+      terrain: [rock(0, 460, 515), rock(575, 440, 256), ledge(975, 408, 146),
+        ledge(1410, 342, 131), rock(1810, 428, 445), rock(1965, 368, 49, 60)],
+      exits: [exit('roots', 130, 441, 207), exit('well', 2135, 409, 2067)],
+      hazards: [spikes(508, 505, 72), spikes(828, 491, 985)],
+      checkpoint: [720, 421],
+      food: [[242, 436], [395, 437], [452, 437], [730, 417], [1041, 381], [1475, 315], [1843, 401], [2080, 402]]
     },
     roots: {
-      name: 'Root Gallery', width: 1180, camp: [325, 441],
-      hint: 'Jump from shelf to shelf to follow the roots upward.',
-      terrain: [rock(0, 460, 875, 180), ledge(485, 390, 160), ledge(676, 318, 175), rock(875, 247, 305, 393)],
-      exits: [exit('hush', 145, 441, 225), exit('crystal', 1020, 228, 940)],
-      food: [[253, 436], [553, 363], [758, 289], [979, 223]]
+      name: 'Root Gallery', width: 1930, camp: [325, 441],
+      hint: 'Climb the root shelves. Shorten the pull beneath low overhangs.',
+      terrain: [rock(0, 460, 565), ledge(490, 387, 143), ledge(681, 318, 156),
+        ledge(882, 250, 182), rock(1090, 153, 156, 23), ledge(1115, 313, 139),
+        ledge(1354, 250, 128), rock(1572, 205, 358, 380)],
+      exits: [exit('hush', 145, 441, 225), exit('crystal', 1800, 186, 1720)],
+      hazards: [spikes(560, 463, 1014)],
+      checkpoint: [967, 231],
+      food: [[253, 436], [550, 362], [756, 292], [959, 225], [1200, 286], [1418, 223], [1650, 178]]
     },
     well: {
-      name: 'Spore Well', width: 1180, camp: [630, 446],
-      hint: 'Collect amber food to recharge. Resting at the lantern is slow.',
-      terrain: [rock(0, 395, 340), rock(415, 465, 343), rock(758, 404, 422)],
-      exits: [exit('hush', 490, 446, 565), exit('crystal', 175, 376, 252), exit('gate', 1030, 385, 952)],
-      food: [[233, 370], [320, 369], [571, 439], [720, 439], [870, 378]]
+      name: 'Spore Well', width: 1940, camp: [630, 446],
+      hint: 'Jump over the bubbling pools. Land on solid islands to recharge.',
+      terrain: [rock(0, 395, 340), rock(415, 465, 343), rock(758, 404, 257),
+        rock(1133, 437, 128), ledge(1360, 359, 155), rock(1633, 389, 307)],
+      exits: [exit('hush', 490, 446, 565), exit('crystal', 175, 376, 252), exit('gate', 1810, 370, 1728)],
+      hazards: [pool(337, 496, 80), pool(1011, 483, 626)],
+      checkpoint: [920, 385],
+      food: [[233, 370], [320, 369], [571, 439], [720, 439], [902, 378], [1197, 410], [1430, 334], [1695, 362]]
     },
     crystal: {
-      name: 'Crystal Vault', width: 1140, camp: [285, 436],
-      hint: 'The high arch leads up. The lower tunnels lead back into the cavern network.',
-      terrain: [rock(0, 455, 1140), ledge(340, 378, 145), ledge(510, 307, 145), ledge(675, 236, 165)],
-      exits: [exit('roots', 140, 436, 220), exit('well', 1010, 436, 930), exit('gate', 765, 217, 690)],
-      food: [[216, 430], [415, 348], [574, 278], [760, 208], [896, 429]]
+      name: 'Crystal Vault', width: 1850, camp: [285, 436],
+      hint: 'Use the upper crystal ledges or cross the lower broken floor. Red crystals are sharp.',
+      terrain: [rock(0, 455, 504), rock(654, 466, 218), rock(1031, 449, 242), rock(1446, 440, 404),
+        ledge(340, 378, 145), ledge(536, 303, 128), ledge(735, 234, 159),
+        ledge(1002, 208, 149), ledge(1240, 183, 150)],
+      exits: [exit('roots', 140, 436, 220), exit('well', 1690, 421, 1608), exit('gate', 1320, 164, 1270)],
+      hazards: [spikes(497, 497, 163), spikes(867, 495, 170), spikes(1267, 485, 186), spikes(1080, 430, 58)],
+      checkpoint: [804, 215],
+      food: [[216, 430], [415, 348], [599, 277], [804, 208], [1072, 182], [1280, 157], [745, 439], [1197, 423], [1518, 414]]
     },
     gate: {
-      name: 'Daybreak Shaft', width: 1200, camp: [300, 441],
-      hint: 'Climb toward the light. The final opening leads to the surface.',
-      terrain: [rock(0, 460, 510, 190), rock(510, 390, 177, 260), rock(687, 316, 165, 334), rock(852, 242, 348, 408)],
-      exits: [exit('crystal', 125, 441, 205), exit('well', 432, 441, 352), exit('surface', 1030, 223, 950)],
-      food: [[229, 435], [396, 435], [596, 363], [760, 289], [947, 215]]
+      name: 'Daybreak Shaft', width: 1990, camp: [300, 441],
+      hint: 'Climb the broken staircase. Use small jumps when a landing is narrow.',
+      terrain: [rock(0, 460, 510), rock(510, 390, 177, 240), rock(687, 316, 155, 320),
+        ledge(934, 249, 152), ledge(1195, 187, 126), ledge(1430, 142, 158), rock(1690, 112, 300, 510)],
+      exits: [exit('crystal', 125, 441, 205), exit('well', 432, 441, 352), exit('surface', 1860, 93, 1780)],
+      hazards: [spikes(840, 470, 853)],
+      checkpoint: [1013, 230],
+      food: [[229, 435], [396, 435], [596, 363], [760, 289], [1013, 223], [1256, 160], [1507, 116], [1740, 88]]
     }
   };
   for (const chamber of Object.values(chambers)) {

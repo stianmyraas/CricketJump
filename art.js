@@ -189,6 +189,48 @@
     ctx.restore();
   }
 
+  function hazard(ctx, box, time, camera) {
+    const { x, y, w, h, kind } = box;
+    if (kind === 'spikes') {
+      ctx.fillStyle = '#782f45';
+      ctx.fillRect(x, y + h - 4, w, 9);
+      const count = Math.ceil(w / 17);
+      for (let i = 0; i < count; i++) {
+        const left = x + i * w / count;
+        if (left < camera - 20 || left > camera + 960) continue;
+        const right = left + w / count;
+        ctx.beginPath();
+        ctx.moveTo(left, y + h);
+        ctx.lineTo(left + (right - left) * 0.62, y);
+        ctx.lineTo(right, y + h);
+        ctx.fillStyle = i % 2 ? '#eaa195' : '#d67b89';
+        ctx.fill();
+      }
+      return;
+    }
+    const liquid = ctx.createLinearGradient(0, y, 0, y + h);
+    liquid.addColorStop(0, '#9ab86b');
+    liquid.addColorStop(0.15, '#506440');
+    liquid.addColorStop(1, '#192732');
+    ctx.fillStyle = liquid;
+    ctx.fillRect(x, y, w, h);
+    for (let offset = 10; offset < w - 5; offset += 22) {
+      const pulse = (time / 60 + offset) % 19;
+      ellipse(ctx, x + offset, y - pulse, 2 + pulse * 0.12, 2, '#d5e9a256');
+    }
+  }
+
+  function checkpointMarker(ctx, state, time) {
+    if (!state.level.checkpoint) return;
+    const [x, y] = state.level.checkpoint;
+    const active = Boolean(state.checkpoint);
+    const color = active ? '#aef7ed' : '#578f9e';
+    glow(ctx, x, y - 5, active ? 49 + Math.sin(time / 330) * 3 : 28, color + '56');
+    line(ctx, '#35454d', 4, [[x, y + 18], [x, y - 17]]);
+    ellipse(ctx, x, y - 15, 6, 8, color);
+    ellipse(ctx, x, y - 17, 2, 3, '#eafffb');
+  }
+
   function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit) {
     const theme = palettes[id];
     scenery(ctx, camera, id, time);
@@ -207,6 +249,8 @@
       }
     }
 
+    for (const box of state.level.hazards || []) hazard(ctx, box, time, camera);
+    checkpointMarker(ctx, state, time);
     lantern(ctx, ...state.level.camp, time);
     for (const exit of state.level.exits) {
       portal(ctx, exit, time, exit === activeExit, CricketLevels[exit.to]?.name || 'Surface');
@@ -234,7 +278,12 @@
         const { x, y } = state.player;
         const vector = CricketPhysics.velocity(aim.dx, aim.dy, state.stamina);
         if (vector) line(ctx, '#e1d7a4bc', 3, [[x, y], [x - vector.vx / CricketPhysics.settings.power, y - vector.vy / CricketPhysics.settings.power]]);
-        dots.forEach(([px, py], i) => {
+        dots.forEach(([px, py, danger], i) => {
+          if (danger) {
+            line(ctx, '#ff8e88', 3, [[px - 6, py - 6], [px + 6, py + 6]]);
+            line(ctx, '#ff8e88', 3, [[px - 6, py + 6], [px + 6, py - 6]]);
+            return;
+          }
           const radius = Math.max(2, 4 - i * 0.12);
           ellipse(ctx, px, py, radius, radius, '#f6e8bf');
         });

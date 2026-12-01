@@ -135,8 +135,11 @@
       add('Return to camp', recover);
       add('Main menu', () => renderScreen('menu'));
     } else if (screen === 'lost') {
-      describe('The camp lantern is still burning.');
-      add('Return to camp', recover, true);
+      const reason = state.hazard === 'spikes' ? 'Sharp crystals caught the cricket.'
+        : state.hazard === 'pool' ? 'The cricket fell into a spore pool.' : 'The cricket missed a landing.';
+      describe(reason);
+      if (state.checkpoint) add('Retry from checkpoint', retry, true);
+      add('Return to camp', recover, !state.checkpoint);
     } else {
       describe(progress.visited.size + ' of ' + Object.keys(levels).length + ' chambers explored.');
       add('Keep exploring', recover, true);
@@ -161,6 +164,13 @@
 
   function recover() {
     loadState(physics.create(levels[progress.chamber]));
+  }
+
+  function retry() {
+    const { level, checkpoint } = state;
+    const next = physics.create(level, checkpoint);
+    next.checkpoint = checkpoint;
+    loadState(next);
   }
 
   function traverse() {
