@@ -147,6 +147,7 @@
     ctx.lineWidth = 3;
     ctx.stroke();
     ellipse(ctx, x, y - 27 + Math.sin(time / 650) * 2, 3, 6, color);
+    if (exit.link && !active) return;
     ctx.font = 'bold 15px system-ui';
     ctx.textAlign = 'center';
     const labelWidth = ctx.measureText(title).width + 18;
@@ -231,6 +232,20 @@
     ellipse(ctx, x, y - 17, 2, 3, '#eafffb');
   }
 
+  function springMushroom(ctx, spring, flash, time) {
+    const { x, y, w } = spring;
+    const middle = x + w / 2;
+    const squash = flash > 0.18 ? 6 : 0;
+    const capY = y + squash;
+    glow(ctx, middle, y - 4, 91 + Math.sin(time / 440) * 7, flash > 0 ? '#bfffd8b5' : '#9bf0be61');
+    line(ctx, '#c2b78e', 13, [[middle - 5, y + 47], [middle + 5, y + 27], [middle, capY + 9]]);
+    ellipse(ctx, middle, capY + 6, w / 2, 12, flash > 0 ? '#d0ffe2' : '#83d6ae');
+    ellipse(ctx, middle, capY + 12, w * 0.43, 5, '#426c60');
+    for (const offset of [-25, -13, 5, 22]) {
+      ellipse(ctx, middle + offset, capY + 2 + Math.abs(offset) * 0.08, 3, 2, '#f0fff1');
+    }
+  }
+
   function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit) {
     const theme = palettes[id];
     scenery(ctx, camera, id, time);
@@ -250,10 +265,12 @@
     }
 
     for (const box of state.level.hazards || []) hazard(ctx, box, time, camera);
+    if (state.level.spring) springMushroom(ctx, state.level.spring, state.springFlash, time);
     checkpointMarker(ctx, state, time);
     lantern(ctx, ...state.level.camp, time);
     for (const exit of state.level.exits) {
-      portal(ctx, exit, time, exit === activeExit, CricketLevels[exit.to]?.name || 'Surface');
+      const title = exit.link ? 'Upper passage' : CricketLevels[exit.to]?.name || 'Surface';
+      portal(ctx, exit, time, exit === activeExit, title);
     }
     for (const food of state.food) {
       if (food.eaten) continue;
@@ -278,10 +295,15 @@
         const { x, y } = state.player;
         const vector = CricketPhysics.velocity(aim.dx, aim.dy, state.stamina);
         if (vector) line(ctx, '#e1d7a4bc', 3, [[x, y], [x - vector.vx / CricketPhysics.settings.power, y - vector.vy / CricketPhysics.settings.power]]);
-        dots.forEach(([px, py, danger], i) => {
-          if (danger) {
+        dots.forEach(([px, py, marker], i) => {
+          if (marker === true) {
             line(ctx, '#ff8e88', 3, [[px - 6, py - 6], [px + 6, py + 6]]);
             line(ctx, '#ff8e88', 3, [[px - 6, py + 6], [px + 6, py - 6]]);
+            return;
+          }
+          if (marker === 'bounce') {
+            ellipse(ctx, px, py, 9, 9, '#416b60');
+            line(ctx, '#c9ffe2', 2, [[px - 4, py + 2], [px, py - 3], [px + 4, py + 2]]);
             return;
           }
           const radius = Math.max(2, 4 - i * 0.12);

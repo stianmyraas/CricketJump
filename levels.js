@@ -1,7 +1,7 @@
 (function (root) {
   const rock = (x, y, w, h = 180) => ({ x, y, w, h });
   const ledge = (x, y, w) => ({ x, y, w, h: 24, kind: 'ledge' });
-  const exit = (to, x, y, arrivalX) => ({ to, x, y, arrival: [arrivalX, y] });
+  const exit = (to, x, y, arrivalX, link) => ({ to, x, y, arrival: [arrivalX, y], link });
   const spikes = (x, y, w) => ({ x, y, w, h: 19, kind: 'spikes' });
   const pool = (x, y, w) => ({ x, y, w, h: 100, kind: 'pool' });
 
@@ -29,13 +29,15 @@
     },
     well: {
       name: 'Spore Well', width: 1940, camp: [630, 446],
-      hint: 'Jump over the bubbling pools. Land on solid islands to recharge.',
+      hint: 'Follow the amber food across the islands, or land on the bright mushroom cap.',
       terrain: [rock(0, 395, 340), rock(415, 465, 343), rock(758, 404, 257),
-        rock(1133, 437, 128), ledge(1360, 359, 155), rock(1633, 389, 307)],
-      exits: [exit('hush', 490, 446, 565), exit('crystal', 175, 376, 252), exit('gate', 1810, 370, 1728)],
+        rock(1133, 437, 128), ledge(1360, 359, 155), rock(1633, 389, 307), ledge(1370, 118, 200)],
+      exits: [exit('hush', 490, 446, 565), exit('crystal', 175, 376, 252),
+        exit('gate', 1810, 370, 1728), exit('crystal', 1492, 99, 1414, 'canopy')],
+      spring: { x: 1035, y: 440, w: 78, speed: 880 },
       hazards: [pool(337, 496, 80), pool(1011, 483, 626)],
       checkpoint: [920, 385],
-      food: [[233, 370], [320, 369], [571, 439], [720, 439], [902, 378], [1197, 410], [1430, 334], [1695, 362]]
+      food: [[233, 370], [320, 369], [571, 439], [720, 439], [902, 378], [1197, 410], [1430, 334], [1695, 362], [1540, 92]]
     },
     crystal: {
       name: 'Crystal Vault', width: 1850, camp: [285, 436],
@@ -43,7 +45,7 @@
       terrain: [rock(0, 455, 504), rock(654, 466, 218), rock(1031, 449, 242), rock(1446, 440, 404),
         ledge(340, 378, 145), ledge(536, 303, 128), ledge(735, 234, 159),
         ledge(1002, 208, 149), ledge(1240, 183, 150)],
-      exits: [exit('roots', 140, 436, 220), exit('well', 1690, 421, 1608), exit('gate', 1320, 164, 1270)],
+      exits: [exit('roots', 140, 436, 220), exit('well', 1690, 421, 1608), exit('gate', 1320, 164, 1270), exit('well', 1085, 189, 1018, 'canopy')],
       hazards: [spikes(497, 497, 163), spikes(867, 495, 170), spikes(1267, 485, 186), spikes(1080, 430, 58)],
       checkpoint: [804, 215],
       food: [[216, 430], [415, 348], [599, 277], [804, 208], [1072, 182], [1280, 157], [745, 439], [1197, 423], [1518, 414]]

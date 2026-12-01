@@ -14,6 +14,14 @@ Double-click **index.html** in Finder, or run `open index.html` from the project
 
 Keyboard shortcuts include **E** for passages, **M** for the map, **R** for return to camp, and **Esc** for pause or back. Use **♪** to toggle sound. Landscape gives touch players the largest play area.
 
+## Try the Spore Well playtest
+
+Choose **Spore Well playtest** on the main menu to start beside the well. Follow amber food across the broad islands, or land on the bright mushroom cap for a shortcut. A mint arrow in the jump preview marks a bounce. The mushroom reuses your incoming direction and supplies the boost without spending more stamina.
+
+After reaching the far arch, **Try another route** puts you back at camp. Look above the pool for another way out. Routes discovered in the playtest stay in that session and your expedition keeps its saved position and map.
+
+For a first-time playtest, let the player explore without coaching. Watch whether they notice the cap and understand the preview, retry a near miss, or choose another route after crossing.
+
 ## Test on an iPhone
 
 With your Mac and iPhone on the same Wi-Fi network, run this from the project folder with an available Python 3 installation:
@@ -57,7 +65,7 @@ In a second terminal, substitute the port from Chrome's **DevTools listening** l
 node tests/browser.cjs PORT
 ```
 
-The test uses the first page in that Chrome instance and resets the game's save there. The simulation covers all 13 directed passages including the surface opening, and three continuous expeditions including reverse passages. Browser coverage includes desktop play to the surface, hazard and camp recovery, map and save behavior, and mobile-sized touch emulation. The simulation also covers hazard prediction and checkpoint recovery in each chamber. Physical iPhone and Mobile Safari play remain unverified.
+The test uses the first page in that Chrome instance and resets the game's save there. The simulation covers all 15 directed passages including the surface opening, and three continuous expeditions including reverse passages. Browser coverage includes desktop play to the surface, hazard and camp recovery, map and save behavior, and mobile-sized touch emulation. The simulation also covers hazard prediction, checkpoint recovery, all three Spore Well routes, and matching the bounce preview to actual movement. Physical iPhone and Mobile Safari play remain unverified.
 
 ## Earlier prototype
 

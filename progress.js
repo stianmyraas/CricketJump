@@ -1,7 +1,7 @@
 (function (root) {
   const key = 'cricket-jump-expedition-v1';
   const start = 'hush';
-  const routeKey = (a, b) => [a, b].sort().join(':');
+  const routeKey = (a, b, link) => [...[a, b].sort(), ...(link ? [link] : [])].join(':');
 
   function load(storage, levels) {
     let saved;
@@ -15,7 +15,7 @@
     const visited = new Set([start, chamber, ...(Array.isArray(saved?.visited) ? saved.visited.filter(known) : [])]);
     const validRoutes = new Set(Object.entries(levels).flatMap(([id, level]) =>
       level.exits.filter(exit => known(exit.to) && visited.has(id) && visited.has(exit.to))
-        .map(exit => routeKey(id, exit.to))));
+        .map(exit => routeKey(id, exit.to, exit.link))));
     const routes = new Set(Array.isArray(saved?.routes) ? saved.routes.filter(route => validRoutes.has(route)) : []);
     return { chamber, visited, routes, finished: saved?.finished === true, sound: saved?.sound === true };
   }
@@ -37,8 +37,8 @@
       return null;
     }
     const destination = levels[exit.to];
-    const entrance = destination.exits.find(candidate => candidate.to === progress.chamber);
-    progress.routes.add(routeKey(progress.chamber, exit.to));
+    const entrance = destination.exits.find(candidate => candidate.to === progress.chamber && candidate.link === exit.link);
+    progress.routes.add(routeKey(progress.chamber, exit.to, exit.link));
     progress.chamber = exit.to;
     progress.visited.add(exit.to);
     return physics.create(destination, entrance.arrival, stamina);

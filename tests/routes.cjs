@@ -1,8 +1,8 @@
 const fromCamp = {
   hush: { roots: [[-136, -16]], well: [[16, -88], [136, -88], [120, -88], [24, -88]] },
   roots: { hush: [[-96, -22]], crystal: [[112, -70], [64, -82], [96, -82]] },
-  well: { hush: [[-40, -40]], crystal: [[-96, -76]], gate: [[80, -64], [112, -88]] },
-  crystal: { roots: [[-104, -16]], well: [[24, -70], [136, -76], [80, -88]], gate: [[24, -70], [136, -76], [136, -64]] },
+  well: { hush: [[-40, -40]], crystal: [[-96, -76]], gate: [[80, -64], [112, -88]], canopy: [[80, -64], [68, -34]] },
+  crystal: { roots: [[-104, -16]], well: [[24, -70], [136, -76], [80, -88]], gate: [[24, -70], [136, -76], [136, -64]], canopy: [[24, -70], [136, -76], [26, -92]] },
   gate: { crystal: [[-128, -16]], well: [[56, -28]], surface: [[112, -64], [120, -76], [112, -82]] },
 };
 
@@ -35,4 +35,10 @@ const tours = {
   ],
 };
 
-module.exports = { fromCamp, tours };
+const sporeWell = {
+  islands: [[80, -64], [58, -56], [60, -70], [62, -60]],
+  bounce: [[80, -64], [80, -30]],
+  canopy: fromCamp.well.canopy,
+};
+
+module.exports = { fromCamp, tours, sporeWell };

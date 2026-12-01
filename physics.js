@@ -34,6 +34,7 @@
     const { vx, vy, cost } = vector;
     Object.assign(state.player, { vx, vy, still: 0 });
     state.stamina = Math.max(0, state.stamina - cost);
+    state.springUsed = false;
     return true;
   }
 
@@ -55,10 +56,32 @@
     if (state.status !== 'playing') return;
     const { dt, gravity, bounce, floorFriction } = settings;
     const player = state.player;
+    const previousX = player.x;
+    const previousFoot = player.y + settings.radius;
     player.vy += gravity * dt;
     player.x += player.vx * dt;
     player.y += player.vy * dt;
     let onGround = false;
+    const spring = state.level.spring;
+    const foot = player.y + settings.radius;
+    if (spring && player.vy > 0 && previousFoot <= spring.y && foot >= spring.y) {
+      const fraction = (spring.y - previousFoot) / (foot - previousFoot);
+      const crossingX = previousX + (player.x - previousX) * fraction;
+      if (crossingX >= spring.x && crossingX <= spring.x + spring.w) {
+        player.y = spring.y - settings.radius;
+        if (state.springUsed) {
+          player.vy = 0;
+          player.vx *= floorFriction;
+          onGround = true;
+        } else {
+          player.vy = -spring.speed;
+          player.vx *= 0.88;
+          state.springUsed = true;
+          state.springFlash = 0.28;
+        }
+      }
+    }
+    if (state.springFlash > 0) state.springFlash -= dt;
     for (const box of state.level.terrain) {
       const contact = circleContact(player, box);
       if (!contact) continue;
@@ -119,10 +142,13 @@
     const preview = { ...state, player: { ...state.player }, food: state.food.map(food => ({ ...food })) };
     if (!launch(preview, dx, dy)) return [];
     const points = [];
-    for (let frame = 1; frame <= 300 && preview.status === 'playing'; frame++) {
+    for (let frame = 1; frame <= 360 && preview.status === 'playing'; frame++) {
+      const hadBounce = preview.springUsed;
       step(preview);
       if (preview.status === 'lost') {
         points.push([preview.player.x, preview.player.y, true]);
+      } else if (!hadBounce && preview.springUsed) {
+        points.push([preview.player.x, preview.player.y, 'bounce']);
       } else if (frame % 8 === 0) {
         points.push([preview.player.x, preview.player.y]);
       }

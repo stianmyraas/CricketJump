@@ -20,11 +20,17 @@ The player starts in **Hush Grotto** and exits through the final opening in **Da
 | --- | --- |
 | Hush Grotto | Broken floor, a long spike trench with isolated ledges, and a rock obstacle before the far arch. Passages to Root Gallery and Spore Well. |
 | Root Gallery | Rising root shelves, a low overhang, and narrow ledges above spikes. Passages to Hush Grotto and Crystal Vault. |
-| Spore Well | Fungal terraces around a central basin and isolated islands above spore pools. Passages to Hush Grotto, Crystal Vault, and Daybreak Shaft. |
+| Spore Well | Food-lined islands provide a safe crossing of the spore pool. A bounce mushroom provides a shortcut and access to a hidden upper passage into Crystal Vault. The lower passages to Hush Grotto, Crystal Vault, and Daybreak Shaft remain. |
 | Crystal Vault | Upper crystal ledges and a separate lower route across spike trenches. Passages to Root Gallery, Spore Well, and Daybreak Shaft. |
 | Daybreak Shaft | A steep, broken staircase above spikes leads to the final opening. Passages to Crystal Vault and Spore Well, plus the opening to the surface. |
 
 The Root Gallery and Crystal Vault form a higher route. Spore Well offers a shorter route to Daybreak Shaft and a cross-link into Crystal Vault. The map records visited chambers and passages traveled. The prototype saves the current chamber, discoveries, completion, and sound setting locally. Continuing after reload starts at that chamber's camp with full stamina.
+
+## Spore Well playtest
+
+A downward landing on the mint-green mushroom gives one additional upward boost per jump and keeps most horizontal momentum. The boost costs no stamina. A second landing on the same cap lets the cricket settle. The preview marks the exact bounce point and shows the arc after it. The upper passage is two-way and appears separately on the map once traveled.
+
+The main menu offers a direct Spore Well playtest. After crossing, the player can repeat the crossing or continue into Daybreak Shaft. This playtest uses a session-only map, so the main expedition save is available when returning to the main menu.
 
 ## Technical direction and acceptance
 

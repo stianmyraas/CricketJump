@@ -5,7 +5,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const { CricketPhysics: physics } = require('../physics.js');
 const { CricketLevels: levels } = require('../levels.js');
 const { CricketProgress: progress } = require('../progress.js');
-const { tours } = require('./routes.cjs');
+const { tours, sporeWell } = require('./routes.cjs');
 
 async function main() {
   const port = Number(process.argv[2]);
@@ -105,6 +105,33 @@ async function main() {
     await clearSave();
     await reload();
     await heading('Cricket Jump');
+    await click('Spore Well playtest');
+    await label('Spore Well');
+    await delay(120);
+    const practice = physics.create(levels.well);
+    for (const pull of sporeWell.bounce) await jump(practice, ...pull);
+    assert.ok(practice.springUsed);
+    await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === "Enter Daybreak Shaft"');
+    await click('Enter Daybreak Shaft');
+    await heading('You crossed Spore Well');
+    await click('Try another route');
+    await label('Spore Well');
+    await delay(120);
+    const upper = physics.create(levels.well);
+    for (const pull of sporeWell.canopy) await jump(upper, ...pull);
+    await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === "Enter upper passage"');
+    await click('Enter upper passage');
+    await label('Crystal Vault');
+    await click('Map');
+    await heading('Cavern map');
+    assert.match(await evaluate('document.querySelector(".map-paths").textContent'), /upper passage/);
+    await click('Back to chamber');
+    await evaluate('document.querySelector("#pause").click()');
+    await click('Main menu');
+    await heading('Cricket Jump');
+    assert.equal(await evaluate('localStorage.getItem("cricket-jump-expedition-v1")'), null);
+    console.log('Desktop Chrome: bounce shortcut, immediate replay, upper passage discovery, and isolated playtest progress');
+
     await click('Start exploring');
     await label('Hush Grotto');
     await delay(110);

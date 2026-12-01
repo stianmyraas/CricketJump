@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 — Spore Well playtest
+
+- Added a food-lined island route, a momentum-based mushroom shortcut, and a hidden two-way upper passage.
+- Added bounce markers to the predicted path and a direct playtest mode with immediate replay and session-only progress.
+
 ## 0.3.0 — Cavern traversal
 
 - Expanded the five connected chambers with longer platforming routes, precise landings, and rock obstacles.

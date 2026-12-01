@@ -3,7 +3,7 @@ const test = require('node:test');
 const { CricketPhysics: physics } = require('../physics.js');
 const { CricketLevels: levels } = require('../levels.js');
 const { CricketProgress: progress } = require('../progress.js');
-const { fromCamp, tours } = require('./routes.cjs');
+const { fromCamp, tours, sporeWell } = require('./routes.cjs');
 
 function finishJump(state, dx, dy) {
   assert.equal(physics.launch(state, dx, dy), true);
@@ -128,9 +128,10 @@ test('each checkpoint activates on a safe ledge and can restart after a fall', (
 for (const [id, level] of Object.entries(levels)) {
   for (const passage of level.exits) {
     const destination = passage.to;
-    test(level.name + ' → ' + (levels[destination]?.name || 'Surface'), () => {
+    test(level.name + ' → ' + (levels[destination]?.name || 'Surface') + (passage.link ? ' via upper passage' : ''), () => {
       const state = physics.create(level);
-      const exit = reach(state, destination, fromCamp[id][destination]);
+      const exit = reach(state, destination, fromCamp[id][passage.link || destination]);
+      assert.equal(exit, passage);
       const saved = progress.load(undefined, levels);
       saved.chamber = id;
       const arrived = progress.travel(saved, levels, exit, state.stamina, physics);
@@ -139,9 +140,9 @@ for (const [id, level] of Object.entries(levels)) {
         assert.equal(arrived, null);
       } else {
         assert.equal(saved.chamber, destination);
-        assert.deepEqual([arrived.player.x, arrived.player.y], levels[destination].exits.find(next => next.to === id).arrival);
+        assert.deepEqual([arrived.player.x, arrived.player.y], levels[destination].exits.find(next => next.to === id && next.link === passage.link).arrival);
         assert.equal(arrived.stamina, state.stamina);
-        assert.ok(saved.routes.has(progress.routeKey(id, destination)));
+        assert.ok(saved.routes.has(progress.routeKey(id, destination, passage.link)));
         for (let frame = 0; frame < 40; frame++) physics.step(arrived);
         assert.ok(physics.ready(arrived));
         assert.equal(saved.chamber, destination);
@@ -151,6 +152,52 @@ for (const [id, level] of Object.entries(levels)) {
     });
   }
 }
+
+test('Spore Well has a food-lined island route and a shorter single-bounce crossing', () => {
+  const safe = physics.create(levels.well);
+  const landings = [];
+  for (const [dx, dy] of sporeWell.islands) {
+    finishJump(safe, dx, dy);
+    assert.equal(safe.springUsed, false);
+    landings.push(safe.player.y);
+  }
+  assert.deepEqual(landings, [385, 418, 340, 370]);
+  assert.equal(physics.nearbyExit(safe)?.to, 'gate');
+  assert.ok(safe.food.some(food => food.eaten));
+
+  const fast = physics.create(levels.well);
+  assert.equal(reach(fast, 'gate', sporeWell.bounce).link, undefined);
+  assert.equal(fast.springUsed, true);
+  assert.ok(sporeWell.bounce.length < sporeWell.islands.length);
+});
+
+test('prediction marks the actual mushroom rebound and the bounce spends no stamina', () => {
+  const state = physics.create(levels.well);
+  finishJump(state, ...sporeWell.canopy[0]);
+  state.food = [];
+  const [dx, dy] = sporeWell.canopy[1];
+  const points = physics.trajectory(state, dx, dy);
+  const predicted = points.find(point => point[2] === 'bounce');
+  assert.ok(predicted);
+  assert.equal(state.springUsed, false);
+  assert.ok(physics.launch(state, dx, dy));
+  const charged = state.stamina;
+  for (let frame = 0; frame < 420 && !state.springUsed; frame++) physics.step(state);
+  assert.deepEqual(predicted, [state.player.x, state.player.y, 'bounce']);
+  assert.equal(state.stamina, charged);
+  assert.ok(state.player.vy < 0);
+  for (let frame = 0; frame < 420 && !physics.ready(state); frame++) physics.step(state);
+  assert.equal(physics.nearbyExit(state)?.link, 'canopy');
+});
+
+test('a vertical mushroom rebound can settle on the cap rather than looping forever', () => {
+  const { x, w, y } = levels.well.spring;
+  const state = physics.create(levels.well, [x + w / 2, y - physics.settings.radius]);
+  finishJump(state, 0, -40);
+  assert.equal(state.springUsed, true);
+  assert.equal(state.player.y, y - physics.settings.radius);
+  assert.ok(physics.ready(state));
+});
 
 for (const [name, tour] of Object.entries(tours)) {
   test('continuous expedition through the ' + name, () => {
@@ -174,6 +221,9 @@ test('save and reload retains the chamber, map, sound and surface completion', (
     const exit = levels[saved.chamber].exits.find(exit => exit.to === destination);
     progress.travel(saved, levels, exit, 75, physics);
   }
+  saved.visited.add('crystal');
+  saved.routes.add(progress.routeKey('crystal', 'well'));
+  saved.routes.add(progress.routeKey('crystal', 'well', 'canopy'));
   saved.sound = true;
   progress.save(storage, saved);
   assert.deepEqual(progress.load(storage, levels), saved);

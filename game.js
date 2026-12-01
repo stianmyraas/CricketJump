@@ -15,7 +15,8 @@
   const currentLevel = document.querySelector('#current-level');
   let storage;
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
-  const progress = progressRules.load(storage, levels);
+  const expedition = progressRules.load(storage, levels);
+  let progress = expedition;
   let screen = 'menu';
   let state = physics.create(levels[progress.chamber]);
   let camera = 0;
@@ -84,8 +85,11 @@
     card.append(list);
     const paths = document.createElement('p');
     paths.className = 'map-paths';
-    const discovered = [...progress.routes].map(route =>
-      route.split(':').map(id => levels[id].name).join(' ↔ '));
+    const discovered = [...progress.routes].map(route => {
+      const [first, second, link] = route.split(':');
+      const name = levels[first].name + ' ↔ ' + levels[second].name;
+      return link ? name + ' (upper passage)' : name;
+    });
     if (progress.finished) discovered.push(levels.gate.name + ' → Surface');
     paths.textContent = discovered.length ? discovered.join(' · ') : 'Passages appear here as you travel through them.';
     card.append(paths);
@@ -93,6 +97,7 @@
 
   function renderScreen(next, focus = true) {
     screen = next;
+    if (screen === 'menu') progress = expedition;
     clearAim();
     overlay.replaceChildren();
     const playing = screen === 'playing';
@@ -110,7 +115,7 @@
     const heading = document.createElement(screen === 'menu' ? 'h1' : 'h2');
     heading.textContent = {
       menu: 'Cricket Jump', map: 'Cavern map', paused: 'Paused',
-      lost: 'Lost in the dark', won: 'You reached the surface'
+      lost: 'Lost in the dark', crossed: 'You crossed Spore Well', won: 'You reached the surface'
     }[screen];
     card.append(heading);
 
@@ -126,6 +131,15 @@
     if (screen === 'menu') {
       describe('Deep beneath the roots, find your way to daylight.');
       add(progress.visited.size > 1 || progress.finished ? 'Continue' : 'Start exploring', recover, true);
+      add('Spore Well playtest', startPlaytest);
+    } else if (screen === 'crossed') {
+      describe('Try another way across the pool.');
+      add('Try another route', startPlaytest, true);
+      add('Continue to Daybreak Shaft', () => {
+        renderScreen('playing');
+        traverse(true);
+      });
+      add('Main menu', () => renderScreen('menu'));
     } else if (screen === 'map') {
       renderMap(card);
       add('Back to chamber', () => renderScreen('playing'), true);
@@ -162,6 +176,14 @@
     renderScreen('playing');
   }
 
+  function startPlaytest() {
+    if (progress === expedition) progress = progressRules.load(undefined, levels);
+    progress.chamber = 'well';
+    progress.visited.add('well');
+    progress.sound = expedition.sound;
+    recover();
+  }
+
   function recover() {
     loadState(physics.create(levels[progress.chamber]));
   }
@@ -173,12 +195,16 @@
     loadState(next);
   }
 
-  function traverse() {
+  function traverse(continueFromPlaytest = false) {
     if (screen !== 'playing' || aim) return;
     const exit = physics.nearbyExit(state);
     if (!exit) return;
+    if (progress !== expedition && progress.chamber === 'well' && exit.to === 'gate' && !continueFromPlaytest) {
+      renderScreen('crossed');
+      return;
+    }
     const next = progressRules.travel(progress, levels, exit, state.stamina, physics);
-    progressRules.save(storage, progress);
+    if (progress === expedition) progressRules.save(storage, expedition);
     if (exit.to === 'surface') {
       tone(330, 820, 0.45);
       renderScreen('won');
@@ -203,7 +229,10 @@
     if (exit !== activeExit || (exit && passage.hidden)) {
       activeExit = exit;
       passage.hidden = !exit;
-      if (exit) passage.textContent = exit.to === 'surface' ? 'Reach the surface' : 'Enter ' + levels[exit.to].name;
+      if (exit) {
+        passage.textContent = exit.to === 'surface' ? 'Reach the surface'
+          : exit.link ? 'Enter upper passage' : 'Enter ' + levels[exit.to].name;
+      }
     }
     const message = !physics.velocity(0, -20, state.stamina)
       ? 'Stamina depleted. Rest at a lantern or return to camp.'
@@ -248,13 +277,14 @@
   }
 
   mute.addEventListener('click', () => {
-    progress.sound = !progress.sound;
-    progressRules.save(storage, progress);
+    expedition.sound = !expedition.sound;
+    progress.sound = expedition.sound;
+    progressRules.save(storage, expedition);
     syncSound();
     tone(370, 630, 0.13);
   });
   camp.addEventListener('click', recover);
-  passage.addEventListener('click', traverse);
+  passage.addEventListener('click', () => traverse());
   document.querySelector('#map').addEventListener('click', () => renderScreen('map'));
   document.querySelector('#pause').addEventListener('click', () => renderScreen('paused'));
   window.addEventListener('keydown', event => {
@@ -275,7 +305,9 @@
     if (screen === 'playing') {
       elapsed += Math.min(0.05, (now - previous) / 1000);
       while (elapsed >= physics.settings.dt) {
+        const bounced = state.springUsed;
         physics.step(state);
+        if (!bounced && state.springUsed) tone(215, 690, 0.22);
         elapsed -= physics.settings.dt;
       }
       if (!aim) {
