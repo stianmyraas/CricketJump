@@ -139,11 +139,11 @@
       if (aim) {
         const { x, y } = state.player;
         const length = Math.hypot(aim.dx, aim.dy) || 1;
-        const scale = Math.min(1, 145 / length);
+        const scale = Math.min(1, CricketPhysics.settings.maxPull / length);
         line(ctx, '#fff1b4bd', 3, [[x, y], [x - aim.dx * scale, y - aim.dy * scale]]);
         dots.forEach(([px, py], index) => ellipse(ctx, px, py, Math.max(2, 4 - index * 0.12), Math.max(2, 4 - index * 0.12), '#fff7cf'));
       }
-      const pose = aim ? 'aim' : state.player.still && state.player.still < 0.09 ? 'land'
+      const pose = aim ? 'aim' : state.player.still && state.player.still < CricketPhysics.settings.settleTime ? 'land'
         : Math.abs(state.player.vy) > 32 ? 'air' : 'idle';
       cricket(ctx, state.player, pose);
     }
