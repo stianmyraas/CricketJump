@@ -14,9 +14,15 @@ Double-click **index.html** in Finder, or run `open index.html` from the project
 
 Keyboard shortcuts include **E** for passages, **M** for the map, **R** for return to camp, and **Esc** for pause or back. Use **♪** to toggle sound. Landscape gives touch players the largest play area.
 
+## Try the Root Gallery playtest
+
+Choose **Playtests → Root Gallery playtest**. Follow the stone shelves or aim through the glowing rings on hanging roots. The aim preview ends on a green grip marker when a jump will catch. Once hanging, pull back again to launch toward another root or a shelf. Grabbing costs no extra stamina, and the cricket recovers slowly while hanging.
+
+Reach the Crystal Vault arch, then choose **Try another route** to restart from camp. This playtest keeps its own progress.
+
 ## Try the Spore Well playtest
 
-Choose **Spore Well playtest** on the main menu to start beside the well. Follow amber food across the broad islands, or land on the bright mushroom cap for a shortcut. A mint arrow in the jump preview marks a bounce. The mushroom reuses your incoming direction and supplies the boost without spending more stamina.
+Choose **Playtests → Spore Well playtest** from the main menu to start beside the well. Follow amber food across the broad islands, or land on the bright mushroom cap for a shortcut. A mint arrow in the jump preview marks a bounce. The mushroom reuses your incoming direction and supplies the boost without spending more stamina.
 
 After reaching the far arch, **Try another route** puts you back at camp. Look above the pool for another way out. Routes discovered in the playtest stay in that session and your expedition keeps its saved position and map.
 
@@ -24,13 +30,13 @@ For a first-time playtest, let the player explore without coaching. Watch whethe
 
 ## Try the Crystal Vault playtest
 
-Choose **Crystal Vault playtest** from the main menu. Take the upper shelves around the cracked amber crystal, or break through two barriers on the lower route and climb back up to the Daybreak Shaft arch. From camp, try a long, nearly horizontal pull to the left to break the first barrier. Look for an amber impact marker in the preview. A weaker hit bounces back.
+Choose **Playtests → Crystal Vault playtest** from the main menu. Take the upper shelves around the cracked amber crystal, or break through two barriers on the lower route and climb back up to the Daybreak Shaft arch. From camp, try a long, nearly horizontal pull to the left to break the first barrier. Look for an amber impact marker in the preview. A weaker hit bounces back.
 
 The barriers stay open until you reset or leave the chamber. **Try another route** restarts the vault at camp after you reach the far arch. As with Spore Well, this playtest keeps its own map and progress.
 
 ## Try the Daybreak Shaft playtest
 
-Choose **Daybreak Shaft playtest** to start at the base of the final climb. Follow the stone staircase, or aim into the rising dust to ride an updraft onto a high shelf. Mint dots in the prediction show where the air lifts the cricket. The current carries you to the right without using extra stamina.
+Choose **Playtests → Daybreak Shaft playtest** to start at the base of the final climb. Follow the stone staircase, or aim into the rising dust to ride an updraft onto a high shelf. Mint dots in the prediction show where the air lifts the cricket. The current carries you to the right without using extra stamina.
 
 Reach the surface and choose **Try another route** to return to the base. This playtest keeps its own progress.
 
@@ -77,7 +83,7 @@ In a second terminal, substitute the port from Chrome's **DevTools listening** l
 node tests/browser.cjs PORT
 ```
 
-The test uses the first page in that Chrome instance and resets the game's save there. The simulation covers all 15 directed passages including the surface opening, and three continuous expeditions including reverse passages. Browser coverage includes desktop play to the surface, hazard and camp recovery, map and save behavior, and mobile-sized touch emulation. The simulation also covers hazard prediction, checkpoint recovery, all three Spore Well routes, both Crystal Vault and Daybreak Shaft routes, and matching predicted bounces, fractures, and wind entry to actual movement. Physical iPhone and Mobile Safari play remain unverified.
+The test uses the first page in that Chrome instance and resets the game's save there. The simulation covers all 15 directed passages including the surface opening, and three continuous expeditions including reverse passages. Browser coverage includes desktop play to the surface, hazard and camp recovery, map and save behavior, and mobile-sized touch emulation. The simulation also covers hazard prediction, checkpoint recovery, all three Spore Well routes, both routes through Crystal Vault, Daybreak Shaft, and Root Gallery, and matching movement previews to live play. Physical iPhone and Mobile Safari play remain unverified.
 
 ## Earlier prototype
 

@@ -33,6 +33,8 @@
     if (!ready(state) || !vector) return false;
     const { vx, vy, cost } = vector;
     Object.assign(state.player, { vx, vy, still: 0 });
+    state.releasedGrip = state.grip;
+    state.grip = undefined;
     state.stamina = Math.max(0, state.stamina - cost);
     state.springUsed = false;
     state.updraftUsed = false;
@@ -57,6 +59,10 @@
     if (state.status !== 'playing') return;
     const { dt, gravity, bounce, floorFriction } = settings;
     const player = state.player;
+    if (state.grip) {
+      state.stamina = Math.min(settings.maxStamina, state.stamina + settings.restRate * dt);
+      return;
+    }
     const previousX = player.x;
     const previousFoot = player.y + settings.radius;
     const draft = state.level.updraft;
@@ -117,6 +123,19 @@
         player.vx *= floorFriction;
       }
     }
+    const released = state.releasedGrip;
+    if (released && Math.hypot(player.x - released.x, player.y - released.y) > released.radius) {
+      state.releasedGrip = undefined;
+    }
+    if (!onGround) {
+      const grip = state.level.grips?.find(candidate => candidate !== released &&
+        Math.hypot(player.x - candidate.x, player.y - candidate.y) <= candidate.radius);
+      if (grip) {
+        state.grip = grip;
+        Object.assign(player, { x: grip.x, y: grip.y, vx: 0, vy: 0, still: settings.settleTime });
+        onGround = true;
+      }
+    }
     if (onGround && Math.hypot(player.vx, player.vy) < 18) {
       player.still += dt;
       if (ready(state)) player.vx = 0;
@@ -167,6 +186,8 @@
       step(preview);
       if (preview.status === 'lost') {
         points.push([preview.player.x, preview.player.y, true]);
+      } else if (preview.grip) {
+        points.push([preview.player.x, preview.player.y, 'grip']);
       } else if (!hadBounce && preview.springUsed) {
         points.push([preview.player.x, preview.player.y, 'bounce']);
       } else if (preview.broken.size > brokenBefore) {

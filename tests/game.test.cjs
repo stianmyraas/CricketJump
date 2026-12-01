@@ -3,7 +3,7 @@ const test = require('node:test');
 const { CricketPhysics: physics } = require('../physics.js');
 const { CricketLevels: levels } = require('../levels.js');
 const { CricketProgress: progress } = require('../progress.js');
-const { fromCamp, tours, sporeWell, crystalVault, daybreakShaft } = require('./routes.cjs');
+const { fromCamp, tours, sporeWell, crystalVault, daybreakShaft, rootGallery } = require('./routes.cjs');
 
 function finishJump(state, dx, dy) {
   assert.equal(physics.launch(state, dx, dy), true);
@@ -269,6 +269,48 @@ test('updraft preview matches the entry and the current does not spend stamina o
   assert.ok(physics.ready(stalled) || stalled.status === 'lost');
   assert.equal(stalled.inUpdraft, false);
   assert.ok(stalled.player.x < draft.x || stalled.player.x >= draft.x + draft.w);
+});
+
+test('Root Gallery offers a stone route and a chain across all three hanging roots', () => {
+  const stone = physics.create(levels.roots);
+  for (const pull of rootGallery.shelves) {
+    finishJump(stone, ...pull);
+    assert.equal(stone.grip, undefined);
+  }
+  assert.equal(physics.nearbyExit(stone)?.to, 'crystal');
+
+  const vine = physics.create(levels.roots);
+  for (const [index, pull] of rootGallery.grips.entries()) {
+    finishJump(vine, ...pull);
+    assert.equal(vine.grip, levels.roots.grips[index]);
+  }
+  assert.equal(physics.nearbyExit(vine)?.to, 'crystal');
+});
+
+test('a root catch ends the preview at the grip, safely holds, and allows relaunch', () => {
+  const state = physics.create(levels.roots);
+  state.food = [];
+  const [dx, dy] = rootGallery.grips[0];
+  const predicted = physics.trajectory(state, dx, dy).at(-1);
+  assert.equal(predicted[2], 'grip');
+  assert.equal(state.grip, undefined);
+  assert.ok(physics.launch(state, dx, dy));
+  const paid = state.stamina;
+  for (let i = 0; i < 420 && !state.grip; i++) physics.step(state);
+  assert.equal(state.stamina, paid);
+  assert.deepEqual(predicted, [state.player.x, state.player.y, 'grip']);
+
+  state.stamina = 0;
+  assert.equal(physics.launch(state, 100, -88), false);
+  assert.equal(state.grip, levels.roots.grips[0]);
+  for (let i = 0; i < 360; i++) physics.step(state);
+  assert.ok(state.stamina > 2 && state.stamina < 4);
+  assert.deepEqual(predicted, [state.player.x, state.player.y, 'grip']);
+
+  state.stamina = 100;
+  assert.ok(physics.launch(state, ...rootGallery.grips[1]));
+  for (let i = 0; i < 420 && !physics.ready(state); i++) physics.step(state);
+  assert.equal(state.grip, levels.roots.grips[1]);
 });
 
 for (const [name, tour] of Object.entries(tours)) {

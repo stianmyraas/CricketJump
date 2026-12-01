@@ -1,6 +1,6 @@
 const fromCamp = {
   hush: { roots: [[-136, -16]], well: [[16, -88], [136, -88], [120, -88], [24, -88]] },
-  roots: { hush: [[-96, -22]], crystal: [[112, -70], [64, -82], [96, -82]] },
+  roots: { hush: [[-96, -22]], crystal: [[124, -72], [48, -88], [124, -76]] },
   well: { hush: [[-40, -40]], crystal: [[-96, -76]], gate: [[80, -64], [112, -88]], canopy: [[80, -64], [68, -34]] },
   crystal: { roots: [[-104, -16]], well: [[24, -70], [136, -76], [56, -82]], gate: [[24, -70], [136, -76], [136, -64]], canopy: [[24, -70], [136, -76], [26, -92]] },
   gate: { crystal: [[-128, -16]], well: [[56, -28]], surface: [[52, -78], [108, -86], [132, -90]] },
@@ -9,7 +9,7 @@ const fromCamp = {
 const tours = {
   high: [
     ['roots', [[-136, -16]]],
-    ['crystal', [[120, -64], [120, -70], [104, -52]]],
+    ['crystal', [[116, -64], [100, -88], [108, -76]]],
     ['gate', [[120, -88], [128, -82]]],
     ['surface', [[100, -70], [116, -86], [120, -82]]],
   ],
@@ -22,7 +22,7 @@ const tours = {
     ['well', [[16, -88], [136, -88], [120, -88], [24, -88]]],
     ['crystal', [[-72, -82]]],
     ['roots', [[-128, -76], [-136, -46], [-104, -70]]],
-    ['hush', [[-104, -88]]],
+    ['hush', [[-124, -88], [-88, -88]]],
     ['well', [[32, -82], [136, -82], [120, -76], [40, -76]]],
     ['crystal', [[-72, -82]]],
     ['well', [[24, -40]]],
@@ -51,4 +51,9 @@ const daybreakShaft = {
   updraft: [[52, -78], [64, -78], [136, -34]],
 };
 
-module.exports = { fromCamp, tours, sporeWell, crystalVault, daybreakShaft };
+const rootGallery = {
+  shelves: fromCamp.roots.crystal,
+  grips: [[104, -68], [100, -88], [76, -72], [90, -31]],
+};
+
+module.exports = { fromCamp, tours, sporeWell, crystalVault, daybreakShaft, rootGallery };

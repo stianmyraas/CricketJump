@@ -5,7 +5,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const { CricketPhysics: physics } = require('../physics.js');
 const { CricketLevels: levels } = require('../levels.js');
 const { CricketProgress: progress } = require('../progress.js');
-const { tours, sporeWell, crystalVault, daybreakShaft } = require('./routes.cjs');
+const { tours, sporeWell, crystalVault, daybreakShaft, rootGallery } = require('./routes.cjs');
 
 async function main() {
   const port = Number(process.argv[2]);
@@ -98,6 +98,14 @@ async function main() {
   const label = name => until('document.querySelector("#current-level").textContent === ' + JSON.stringify(name));
   const clearSave = () => evaluate('localStorage.removeItem("cricket-jump-expedition-v1")');
 
+  async function openPlaytest(name) {
+    await click('Playtests');
+    await heading('Choose a playtest');
+    await click(name + ' playtest');
+    await label(name);
+    await delay(120);
+  }
+
   try {
     await send('Runtime.enable');
     await metrics(1280, 800, false);
@@ -106,9 +114,23 @@ async function main() {
     await clearSave();
     await reload();
     await heading('Cricket Jump');
-    await click('Daybreak Shaft playtest');
-    await label('Daybreak Shaft');
-    await delay(120);
+    await openPlaytest('Root Gallery');
+    const roots = physics.create(levels.roots);
+    for (const [index, pull] of rootGallery.grips.entries()) {
+      await jump(roots, ...pull);
+      if (index < 3) await until('document.querySelector("#hint").textContent === "Root caught. Pull back to jump again."');
+    }
+    await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === "Enter Crystal Vault"');
+    await click('Enter Crystal Vault');
+    await heading('You crossed Root Gallery');
+    await click('Try another route');
+    await label('Root Gallery');
+    await evaluate('document.querySelector("#pause").click()');
+    await click('Main menu');
+    assert.equal(await evaluate('localStorage.getItem("cricket-jump-expedition-v1")'), null);
+    console.log('Desktop Chrome: chained three root catches to Crystal Vault, replay and isolated save');
+
+    await openPlaytest('Daybreak Shaft');
     const daybreak = physics.create(levels.gate);
     await jump(daybreak, ...daybreakShaft.updraft[0]);
     await jump(daybreak, ...daybreakShaft.updraft[1], false,
@@ -125,9 +147,7 @@ async function main() {
     assert.equal(await evaluate('localStorage.getItem("cricket-jump-expedition-v1")'), null);
     console.log('Desktop Chrome: Daybreak updraft, surface arrival, replay and isolated save');
 
-    await click('Crystal Vault playtest');
-    await label('Crystal Vault');
-    await delay(120);
+    await openPlaytest('Crystal Vault');
     await drag(await fieldPoint(285, 436), await fieldPoint(185, 451), false);
     await until('document.querySelector("#hint").textContent === "Crystal shattered."');
     await click('Return to camp');
@@ -144,9 +164,7 @@ async function main() {
     assert.equal(await evaluate('localStorage.getItem("cricket-jump-expedition-v1")'), null);
     console.log('Desktop Chrome: Crystal Vault shatter feedback, upper bypass, replay and isolated save');
 
-    await click('Spore Well playtest');
-    await label('Spore Well');
-    await delay(120);
+    await openPlaytest('Spore Well');
     const practice = physics.create(levels.well);
     for (const pull of sporeWell.bounce) await jump(practice, ...pull);
     assert.ok(practice.springUsed);

@@ -19,14 +19,15 @@
     },
     roots: {
       name: 'Root Gallery', width: 1930, camp: [325, 441],
-      hint: 'Climb the root shelves. Shorten the pull beneath low overhangs.',
+      hint: 'Climb the stone shelves or aim through glowing root tips to catch them.',
       terrain: [rock(0, 460, 565), ledge(490, 387, 143), ledge(681, 318, 156),
         ledge(882, 250, 182), rock(1090, 153, 156, 23), ledge(1115, 313, 139),
         ledge(1354, 250, 128), rock(1572, 205, 358, 380)],
       exits: [exit('hush', 145, 441, 225), exit('crystal', 1800, 186, 1720)],
       hazards: [spikes(560, 463, 1014)],
+      grips: [{ x: 600, y: 272, radius: 23 }, { x: 990, y: 139, radius: 23 }, { x: 1328, y: 103, radius: 23 }],
       checkpoint: [967, 231],
-      food: [[253, 436], [550, 362], [756, 292], [959, 225], [1200, 286], [1418, 223], [1650, 178]]
+      food: [[253, 436], [550, 362], [600, 272], [756, 292], [959, 225], [1200, 286], [1328, 103], [1418, 223], [1650, 178]]
     },
     well: {
       name: 'Spore Well', width: 1940, camp: [630, 446],

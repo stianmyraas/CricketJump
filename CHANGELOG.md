@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 — Root Gallery playtest
+
+- Added three hanging root grips that let the cricket catch, rest, and jump again above the spike trench.
+- Added grip markers to the aim preview and a direct Root Gallery playtest with replay at the Crystal Vault arch.
+- Grouped chamber practice in a Playtests menu.
+
 ## 0.6.0 — Daybreak Shaft playtest
 
 - Added a visible updraft and a high-shelf route alongside the stone staircase.

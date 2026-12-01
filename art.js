@@ -177,7 +177,8 @@
     ctx.rotate(airborne ? Math.max(-0.5, Math.min(0.5, player.vy / 1100)) * facing : 0);
     ctx.scale(facing, squash);
     line(ctx, '#284b2e', 5, [[-10, 4], [-20, airborne ? 7 : -2], [-11, 15], [-24, 17]]);
-    line(ctx, '#284b2e', 4, [[5, 8], [9, 16], [17, 16]]);
+    if (pose === 'grip') line(ctx, '#284b2e', 4, [[5, 7], [19, -2], [12, -14]]);
+    else line(ctx, '#284b2e', 4, [[5, 8], [9, 16], [17, 16]]);
     ellipse(ctx, -4, 0, 19, 12, '#315a34', -0.12);
     ellipse(ctx, -6, -2, 17, 9, '#75a744', -0.18);
     ellipse(ctx, -9, -2, 12, 5, '#aaca58', -0.25);
@@ -310,6 +311,33 @@
     }
   }
 
+  function hangingRoot(ctx, grip, active, time) {
+    const { x, y, radius } = grip;
+    const seed = noise(x);
+    ctx.strokeStyle = '#603d38';
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - 46 * seed, 18);
+    ctx.bezierCurveTo(x + 46, y * 0.25, x - 39, y - 49, x, y - 7);
+    ctx.stroke();
+    ctx.strokeStyle = '#ad795b';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x - 46 * seed + 3, 23);
+    ctx.bezierCurveTo(x + 47, y * 0.27, x - 34, y - 50, x + 1, y - 7);
+    ctx.stroke();
+    const pulse = Math.sin(time / 570 + seed * 4) * 2;
+    glow(ctx, x, y, active ? 58 : 37 + pulse, active ? '#daf8a787' : '#c9f28c58');
+    ctx.strokeStyle = active ? '#f0ffbfb9' : '#d3eea27d';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ellipse(ctx, x, y - 8, 9, 4, '#d9eca0', -0.45);
+    ellipse(ctx, x + 3, y - 9, 4, 2, '#f5ffcb', -0.45);
+  }
+
   function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit) {
     const theme = palettes[id];
     scenery(ctx, camera, id, time);
@@ -337,6 +365,7 @@
     for (const box of state.level.hazards || []) hazard(ctx, box, time, camera);
     if (state.level.spring) springMushroom(ctx, state.level.spring, state.springFlash, time);
     crystalFragments(ctx, state.fracture);
+    for (const grip of state.level.grips || []) hangingRoot(ctx, grip, state.grip === grip, time);
     checkpointMarker(ctx, state, time);
     lantern(ctx, ...state.level.camp, time);
     for (const exit of state.level.exits) {
@@ -382,6 +411,12 @@
             line(ctx, '#d8fbee', 2, [[px - 3, py + 2], [px, py - 3], [px + 3, py + 2]]);
             return;
           }
+          if (marker === 'grip') {
+            ellipse(ctx, px, py, 9, 9, '#536a42');
+            line(ctx, '#ecffba', 2, [[px - 4, py - 3], [px - 4, py + 2], [px, py + 5],
+              [px + 4, py + 2], [px + 4, py - 3]]);
+            return;
+          }
           if (marker === 'fracture') {
             ellipse(ctx, px, py, 8, 8, '#654941');
             line(ctx, '#ffdc94', 2, [[px - 5, py], [px + 1, py], [px - 1, py - 4], [px + 5, py]]);
@@ -391,7 +426,7 @@
           ellipse(ctx, px, py, radius, radius, marker === 'airflow' ? '#b7efe2' : '#f6e8bf');
         });
       }
-      const pose = aim ? 'aim' : state.player.still && state.player.still < CricketPhysics.settings.settleTime ? 'land'
+      const pose = state.grip ? 'grip' : aim ? 'aim' : state.player.still && state.player.still < CricketPhysics.settings.settleTime ? 'land'
         : Math.abs(state.player.vy) > 32 ? 'air' : 'idle';
       cricket(ctx, state.player, pose);
     }

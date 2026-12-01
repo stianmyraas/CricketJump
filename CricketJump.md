@@ -19,12 +19,18 @@ The player starts in **Hush Grotto** and exits through the final opening in **Da
 | Chamber | Layout and connections |
 | --- | --- |
 | Hush Grotto | Broken floor, a long spike trench with isolated ledges, and a rock obstacle before the far arch. Passages to Root Gallery and Spore Well. |
-| Root Gallery | Rising root shelves, a low overhang, and narrow ledges above spikes. Passages to Hush Grotto and Crystal Vault. |
+| Root Gallery | Rising stone shelves and three hanging root grips offer routes past the low overhang and spike trench. Passages to Hush Grotto and Crystal Vault. |
 | Spore Well | Food-lined islands provide a safe crossing of the spore pool. A bounce mushroom provides a shortcut and access to a hidden upper passage into Crystal Vault. The lower passages to Hush Grotto, Crystal Vault, and Daybreak Shaft remain. |
 | Crystal Vault | Upper crystal ledges bypass two breakable barriers along a lower route across spike trenches. Passages to Root Gallery, Spore Well, and Daybreak Shaft. |
 | Daybreak Shaft | A broken staircase and an updraft to a higher shelf offer two approaches to the final opening. Passages to Crystal Vault and Spore Well, plus the opening to the surface. |
 
 The Root Gallery and Crystal Vault form a higher route. Spore Well offers a shorter route to Daybreak Shaft and a cross-link into Crystal Vault. The map records visited chambers and passages traveled. The prototype saves the current chamber, discoveries, completion, and sound setting locally. Continuing after reload starts at that chamber's camp with full stamina.
+
+## Root Gallery playtest
+
+The stone shelves and the hanging roots offer two ways to Crystal Vault. Jumping within a glowing root ring catches the cricket and stops its momentum. The player can aim again from the grip using the same drag controls. Grabbing costs no stamina and hanging recovers one stamina per second. The jump preview marks the catch and shows where the cricket will stop. Food is available at two of the grips.
+
+The Playtests menu opens Root Gallery directly, with a replay option after reaching the Crystal Vault arch. The playtest uses separate session progress.
 
 ## Spore Well playtest
 
