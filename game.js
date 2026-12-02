@@ -33,6 +33,7 @@
   let audio;
   let activeExit;
   let shownStamina;
+  let wrapNotice = 0;
 
   function tone(frequency, end, duration) {
     if (!progress.sound || !window.AudioContext) return;
@@ -211,6 +212,7 @@
     state = next;
     state.combat = NinjaCombat.create(state.level);
     camera = cameraTarget();
+    wrapNotice = 0;
     elapsed = 0;
     currentLevel.textContent = state.level.name;
     renderScreen('playing');
@@ -288,7 +290,8 @@
     const clash = state.combat?.clash;
     const closeToClash = clash && Math.abs(state.player.x - clash.guard.x) < 540 &&
       Math.abs(state.player.y - clash.guard.y) < 220;
-    const message = closeToClash ? 'The predators are tangled. Get past while they’re distracted.'
+    const message = wrapNotice > 0 ? 'Wrapped to the opposite edge.'
+      : closeToClash ? 'The predators are tangled. Get past while they’re distracted.'
       : state.combat?.flash && state.combat.result === 'cut' ? 'Web cut. Move before the spider reaches the strand.'
       : canStrike && NinjaCombat.reachableWeb(state) ? 'Strand in reach. Use the sword to cut it.'
       : predator?.mode === 'investigate' ? 'The web spider is checking the strand.'
@@ -398,7 +401,10 @@
 
   function frame(now) {
     if (screen === 'playing') {
-      elapsed += Math.min(0.05, (now - previous) / 1000);
+      const delta = Math.min(0.05, (now - previous) / 1000);
+      elapsed += delta;
+      wrapNotice = Math.max(0, wrapNotice - delta);
+      const wraps = state.wraps;
       while (elapsed >= physics.settings.dt) {
         const bounced = state.springUsed;
         const brokenBefore = state.broken.size;
@@ -413,6 +419,11 @@
         if (!inUpdraft && state.inUpdraft) tone(180, 390, 0.3);
         if (!heldRoot && state.grip) tone(330, 240, 0.12);
         elapsed -= physics.settings.dt;
+      }
+      if (state.wraps !== wraps) {
+        camera = cameraTarget();
+        wrapNotice = 0.9;
+        clearAim();
       }
       if (aim && !physics.ready(state)) clearAim();
       if (!aim) {

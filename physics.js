@@ -64,6 +64,32 @@
     ].sort((a, b) => a[2] - b[2]).map(([nx, ny, depth]) => [nx, ny, depth + settings.radius])[0];
   }
 
+  function wrapAcross(state) {
+    const { player, level } = state;
+    if (player.x >= 0 && player.x < level.width) return false;
+    const enteringFromRight = player.x < 0;
+    player.x = ((player.x % level.width) + level.width) % level.width;
+    state.wraps = (state.wraps || 0) + 1;
+
+    const solids = level.terrain.filter(box => !state.broken.has(box));
+    const embedded = solids.filter(box => player.y >= box.y && circleContact(player, box));
+    if (!embedded.length) return true;
+
+    const { x, y } = player;
+    const radius = settings.radius;
+    const openings = embedded.flatMap(box => [
+      { x, y: box.y - radius },
+      { x: enteringFromRight ? box.x - radius : box.x + box.w + radius, y }
+    ]).filter(point => point.x >= 0 && point.x < level.width &&
+      !solids.some(box => circleContact(point, box)) &&
+      !level.hazards?.some(box => circleContact(point, box)));
+    const above = openings.filter(point => point.x === x).sort((a, b) => b.y - a.y);
+    const safe = above[0] || openings.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+    if (safe) Object.assign(player, safe);
+    else [player.x, player.y] = level.camp;
+    return true;
+  }
+
   function step(state, walk = 0) {
     if (state.status !== 'playing') return;
     const { dt, gravity, bounce, floorFriction } = settings;
@@ -90,10 +116,12 @@
     }
     player.x += player.vx * dt;
     player.y += player.vy * dt;
+    const wrapped = wrapAcross(state);
+    if (wrapped) wall = undefined;
     let onGround = false;
     const spring = state.level.spring;
     const foot = player.y + settings.radius;
-    if (spring && player.vy > 0 && previousFoot <= spring.y && foot >= spring.y) {
+    if (!wrapped && spring && player.vy > 0 && previousFoot <= spring.y && foot >= spring.y) {
       const fraction = (spring.y - previousFoot) / (foot - previousFoot);
       const crossingX = previousX + (player.x - previousX) * fraction;
       if (crossingX >= spring.x && crossingX <= spring.x + spring.w) {
@@ -174,7 +202,7 @@
     } else {
       player.still = 0;
     }
-    if (player.y > (state.level.height || 540) + 80 || player.y < -400 || player.x < -75 || player.x > state.level.width + 75) {
+    if (player.y > (state.level.height || 540) + 80 || player.y < -400) {
       state.status = 'lost';
       return;
     }
@@ -213,11 +241,17 @@
     const points = [];
     for (let frame = 1; frame <= 360 && preview.status === 'playing'; frame++) {
       const hadBounce = preview.springUsed;
+      const wraps = preview.wraps;
+      const beforeX = preview.player.x;
+      const beforeY = preview.player.y;
       const brokenBefore = preview.broken.size;
       const inUpdraft = preview.inUpdraft;
       step(preview);
       if (preview.status === 'lost') {
         points.push([preview.player.x, preview.player.y, true]);
+      } else if (preview.wraps !== wraps) {
+        const edge = beforeX < preview.level.width / 2 ? 1 : preview.level.width - 1;
+        points.push([edge, beforeY, 'wrap'], [preview.player.x, preview.player.y, 'wrap']);
       } else if (preview.wall) {
         points.push([preview.player.x, preview.player.y, 'wall']);
       } else if (preview.grip) {

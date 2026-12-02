@@ -46,10 +46,11 @@ Watch for dust and the tangle prompt when the centipede reaches the spider. Jump
 Double-click **index.html** in Finder, or run `open index.html` from the project folder. Choose **Start exploring**.
 
 1. Press the cricket and pull away from your target. Pull down to aim up, and release to jump. The dots preview the path. Wait for the cricket to settle between jumps.
-2. Land near a glowing arch and choose **Enter** to follow its passage. The **Map** records the connections you've traveled. You can take another route or return through a passage.
-3. Watch the stamina meter. Bigger jumps cost more. Collect glowing amber food to regain 45 stamina. Resting at a camp lantern restores 1 stamina per second. Choose **Return to camp** if you run out or get stuck. It preserves your map.
-4. Cross narrow ledges and gaps, clear rock obstacles, and avoid red spikes and green spore pools. A red cross at the end of the aiming dots marks a predicted failure. Land near a blue beacon to set a checkpoint. After a fall, choose **Retry from checkpoint** or **Return to camp**.
-5. Climb Daybreak Shaft to reach the surface.
+2. Walk or jump past either outer edge to come back on the opposite side. In a scrolling chamber, keep going to the end of the cavern.
+3. Land near a glowing arch and choose **Enter** to follow its passage. The **Map** records the connections you've traveled. You can take another route or return through a passage.
+4. Watch the stamina meter. Bigger jumps cost more. Collect glowing amber food to regain 45 stamina. Resting at a camp lantern restores 1 stamina per second. Choose **Return to camp** if you run out or get stuck. It preserves your map.
+5. Cross narrow ledges and gaps, clear rock obstacles, and avoid red spikes and green spore pools. A red cross at the end of the aiming dots marks a predicted failure. Land near a blue beacon to set a checkpoint. After a fall, choose **Retry from checkpoint** or **Return to camp**.
+6. Climb Daybreak Shaft to reach the surface.
 
 Keyboard shortcuts include **E** for passages, **M** for the map, **R** for return to camp, and **Esc** for pause or back. Use **♪** to toggle sound. Landscape gives touch players the largest play area.
 

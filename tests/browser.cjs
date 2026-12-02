@@ -115,6 +115,16 @@ async function main() {
     await clearSave();
     await reload();
     await heading('Ninja Cricket');
+    await click('Start exploring');
+    await label('Hush Grotto');
+    await delay(120);
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'a', code: 'KeyA' });
+    await until('document.querySelector("#hint").textContent === "Wrapped to the opposite edge."');
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA' });
+    await evaluate('document.querySelector("#pause").click()');
+    await click('Main menu');
+    console.log('Desktop Chrome: walking off the left boundary wraps to the far side');
+
     await click('Predator trials');
     await click('Crossing Grotto');
     await label('Crossing Grotto');
@@ -355,6 +365,11 @@ async function main() {
     await click('Start exploring');
     await label('Hush Grotto');
     await delay(150);
+    await drag(await fieldPoint(315, 441), await fieldPoint(415, 511), true);
+    await until('document.querySelector("#hint").textContent === "Wrapped to the opposite edge."');
+    await click('Return to camp');
+    await delay(120);
+    console.log('Mobile-sized Chrome: a touch jump wraps across the chamber boundary');
     await drag(await fieldPoint(315, 441), await fieldPoint(285, 473), true);
     await until('document.querySelector("#stamina").value < 100');
     await until('document.querySelector("#stamina").value === 100');

@@ -385,3 +385,42 @@ test('wet stone rejects attachment and grounded walking costs no stamina', () =>
   }
   assert.ok(wet.player.vx < 0);
 });
+
+test('airborne horizontal wrapping keeps velocity and lands on the opposite side', () => {
+  const level = { width: 960, camp: [480, 400], terrain: [], exits: [], food: [] };
+  for (const [x, vx, expected] of [[958, 600, 3], [2, -600, 957]]) {
+    const state = physics.create(level, [x, 300]);
+    Object.assign(state.player, { vx, vy: -120, still: 0 });
+    physics.step(state);
+    assert.equal(state.player.x, expected);
+    assert.equal(state.player.vx, vx);
+    assert.equal(state.player.vy, -120 + physics.settings.gravity * physics.settings.dt);
+    assert.equal(state.wraps, 1);
+    assert.equal(state.status, 'playing');
+  }
+});
+
+test('wrapping onto a taller receiving floor puts the cricket above solid rock', () => {
+  const state = physics.create(levels.gate, [2, 428]);
+  Object.assign(state.player, { vx: -600, vy: 0, still: 0 });
+  physics.step(state);
+  assert.equal(state.wraps, 1);
+  assert.equal(state.player.x, levels.gate.width - 3);
+  assert.equal(state.player.y, 112 - physics.settings.radius);
+  assert.equal(state.player.vx, -600);
+  assert.equal(state.status, 'playing');
+});
+
+test('grounded walking can wrap and the aim preview marks both edges', () => {
+  const state = physics.create(levels.hush, [1, 441]);
+  for (let i = 0; i < 4 && !state.wraps; i++) physics.step(state, -1);
+  assert.equal(state.wraps, 1);
+  assert.ok(state.player.x > state.level.width - 7);
+
+  const aimed = physics.create(levels.hush, [100, 441]);
+  const marks = physics.trajectory(aimed, -90, -64).filter(point => point[2] === 'wrap');
+  assert.equal(marks.length, 2);
+  assert.equal(marks[0][0], 1);
+  assert.ok(marks[1][0] > aimed.level.width - 10);
+  assert.equal(aimed.wraps, undefined);
+});

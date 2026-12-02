@@ -525,6 +525,12 @@
             line(ctx, '#ff8e88', 3, [[px - 6, py + 6], [px + 6, py - 6]]);
             return;
           }
+          if (marker === 'wrap') {
+            const inward = px < state.level.width / 2 ? 1 : -1;
+            line(ctx, '#e8da9e', 2, [[px + inward * 9, py - 5], [px + inward * 3, py],
+              [px + inward * 9, py + 5]]);
+            return;
+          }
           if (marker === 'bounce') {
             ellipse(ctx, px, py, 9, 9, '#416b60');
             line(ctx, '#c9ffe2', 2, [[px - 4, py + 2], [px, py - 3], [px + 4, py + 2]]);

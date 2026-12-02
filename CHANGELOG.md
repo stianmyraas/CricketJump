@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0 — Horizontal wrapping
+
+- Added left-to-right and right-to-left wrapping in every chamber and trial, with momentum preserved across clear edges.
+- Added wrap cues to the aim preview and made the scrolling camera follow the cricket to the opposite side.
+
 ## 0.12.0 — Crossing Grotto
 
 - Added a cavern linking Web Hollow and Crystal Vault, with a lower patrol floor and an overhead route.
