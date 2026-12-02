@@ -274,6 +274,21 @@
     }
   }
 
+  function openingHint() {
+    if (state.level !== levels.hush || progress.visited.size !== 1) return state.level.hint;
+    const { x } = state.player;
+    if (x < 343) return 'Hold the ground to the right to walk. You can also use the arrow keys.';
+    if (x < 422) return 'Try a short pull to hop the crack. On a keyboard, press ↑ while walking.';
+    if (x < 515) {
+      const food = state.food.find(pickup => pickup.x === 445);
+      if (food?.eaten) return 'Amber food restored stamina. Pull farther down and left to clear the wider gap.';
+      if (state.stamina < 95) return 'Touch the glowing amber food to refill your stamina.';
+    }
+    if (x < 575) return 'Pull farther down and left, then release to jump the wider gap.';
+    if (x < 832) return 'Choose an arch: Root Gallery climbs upward. Flooded Tunnels drops into water.';
+    return state.level.hint;
+  }
+
   function updateHud() {
     const percent = Math.ceil(state.stamina);
     if (percent !== shownStamina) {
@@ -320,7 +335,7 @@
       : state.wall ? state.wall.material.name + ' · Pull into the wall to jump away.'
       : state.grip ? 'Root caught. Pull back to jump again.'
       : !physics.velocity(0, -20, state.stamina) ? 'Stamina depleted. Rest at a lantern or return to camp.'
-      : state.level.hint;
+      : openingHint();
     if (hint.textContent !== message) hint.textContent = message;
   }
 

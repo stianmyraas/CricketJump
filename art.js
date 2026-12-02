@@ -161,6 +161,11 @@
     ctx.fill();
     ctx.fillStyle = color;
     ctx.fillText(title, x, y - 60);
+    if (exit.note) {
+      ctx.font = '12px system-ui';
+      ctx.fillStyle = '#f0ddaf';
+      ctx.fillText(exit.note, x, y - 83);
+    }
   }
 
   function lantern(ctx, x, y, time) {

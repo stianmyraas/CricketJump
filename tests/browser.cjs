@@ -79,20 +79,20 @@ async function main() {
     }
   }
 
-  async function holdWalkToRootArch(touch) {
-    const point = await fieldPoint(130, 410);
+  async function holdWalkToCrack(touch) {
+    const point = await fieldPoint(360, 404);
     if (touch) {
       await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
     } else {
       await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', buttons: 1, clickCount: 1 });
     }
-    await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === "Enter Root Gallery"');
+    await until('document.querySelector("#hint").textContent.startsWith("Try a short pull")');
+    await delay(350);
     if (touch) {
       await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     } else {
       await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 });
     }
-    await click('Return to camp');
     await delay(120);
   }
 
@@ -147,8 +147,19 @@ async function main() {
     await click('Start exploring');
     await label('Hush Grotto');
     await delay(120);
-    await holdWalkToRootArch(false);
-    console.log('Desktop Chrome: click and hold walks to the target arch and stops');
+    await holdWalkToCrack(false);
+    const opening = physics.create(levels.hush, [355, 441]);
+    for (const vector of [[27, -38], [62, -48]]) await jump(opening, ...vector);
+    await until('document.querySelector("#hint").textContent.startsWith("Choose an arch")');
+    await click('Enter Root Gallery');
+    await label('Root Gallery');
+    await clearSave();
+    await reload();
+    await heading('Ninja Cricket');
+    await click('Start exploring');
+    await label('Hush Grotto');
+    await delay(120);
+    console.log('Desktop Chrome: opening walk, short hop, food, main jump and fork into Root Gallery');
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'a', code: 'KeyA' });
     await until('document.querySelector("#hint").textContent === "Wrapped to the opposite edge."');
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA' });
@@ -434,19 +445,21 @@ async function main() {
     await click('Start exploring');
     await label('Hush Grotto');
     await delay(150);
-    await holdWalkToRootArch(true);
-    console.log('Mobile-sized Chrome: touch and hold walks to the target arch and stops');
+    await holdWalkToCrack(true);
+    console.log('Mobile-sized Chrome: touch and hold walks toward the first crack');
+    await click('Return to camp');
+    await delay(120);
     await drag(await fieldPoint(315, 441), await fieldPoint(415, 511), true);
     await until('document.querySelector("#hint").textContent === "Wrapped to the opposite edge."');
     await click('Return to camp');
     await delay(120);
     console.log('Mobile-sized Chrome: a touch jump wraps across the chamber boundary');
-    await drag(await fieldPoint(315, 441), await fieldPoint(285, 473), true);
+    await drag(await fieldPoint(315, 441), await fieldPoint(283, 488), true);
     await until('document.querySelector("#stamina").value < 100');
     await until('document.querySelector("#stamina").value === 100');
     await click('Return to camp');
     await delay(110);
-    await jump(physics.create(levels.hush), -45, -49, true);
+    await jump(physics.create(levels.hush), ...fromCamp.hush.roots[0], true);
     await until('!document.querySelector("#passage").hidden');
     await click('Enter Root Gallery');
     await label('Root Gallery');
@@ -477,7 +490,7 @@ async function main() {
     await delay(110);
     const start = await fieldPoint(315, 441);
     assert.equal(await evaluate(`document.elementFromPoint(${start.x}, ${start.y}).id`), 'field');
-    await jump(physics.create(levels.hush), -45, -49, true);
+    await jump(physics.create(levels.hush), ...fromCamp.hush.roots[0], true);
     await until('!document.querySelector("#passage").hidden');
     assert.deepEqual(failures, []);
     console.log('Mobile-sized Chrome portrait: map controls fit at 390px and 320px; touch jump works at 320px');

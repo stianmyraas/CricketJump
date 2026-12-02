@@ -1,8 +1,14 @@
 # Ninja Cricket
 
+[Play Ninja Cricket in your browser](https://stianmyraas.github.io/CricketJump/).
+
 An original underground exploration game. Guide a cricket from Hush Grotto to the surface through eight interconnected chambers. See the [design document](CricketJump.md) for the chamber network and movement rules.
 
 The current design brief is [NinjaCricket.md](NinjaCricket.md). [CricketJump.md](CricketJump.md) describes the earlier five-chamber proof of concept, preserved at the local Git tag `ninja-cricket-proof-of-concept`. This milestone uses Canvas 2D and fixed-step physics so it runs from disk with no build step. See the [roadmap](ROADMAP.md) for the engine decision and development phases.
+
+## First-time playtest
+
+Choose **Start exploring**. Hush Grotto introduces walking, a short hop, food, and a longer jump before the first route choice. Share the browser link and let a new player try without coaching. Ask what each arch seemed to lead to, and whether they picked a route deliberately.
 
 ## Try the Movement Dojo
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.0 — Hush Grotto opening
+
+- Added a short crack, a food pickup, and a wider jump to teach the core controls in the expedition.
+- Placed the Root Gallery and Flooded Tunnels arches at the same fork, with labels that preview each route.
+
 ## 0.15.0 — Flooded Tunnels
 
 - Added a one-way wet shaft, a crawl-only drain to Spore Well, and a dry climb that opens a return passage in Root Gallery.

@@ -9,13 +9,15 @@
   const chambers = {
     hush: {
       name: 'Hush Grotto', width: 2255, camp: [315, 441],
-      hint: 'Hold the ground to walk. Pull back from the cricket to jump.',
-      terrain: [rock(0, 460, 515), rock(575, 440, 256), ledge(975, 408, 146),
+      hint: 'The fork leads to Root Gallery or Flooded Tunnels. Spore Well lies farther east.',
+      terrain: [rock(0, 460, 375), rock(375, 492, 47), rock(422, 460, 93), rock(575, 440, 256), ledge(975, 408, 146),
         ledge(1410, 342, 131), rock(1810, 428, 445), rock(1965, 368, 49, 60)],
-      exits: [exit('roots', 130, 441, 207), exit('well', 2135, 409, 2067), exit('flood', 744, 421, 657)],
+      exits: [{ ...exit('roots', 635, 421, 702), note: 'Climb through the roots' },
+        exit('well', 2135, 409, 2067),
+        { ...exit('flood', 791, 421, 725), note: 'Descend the wet shaft' }],
       hazards: [spikes(508, 505, 72), spikes(828, 491, 985)],
       checkpoint: [720, 421],
-      food: [[242, 436], [395, 437], [452, 437], [730, 417], [1041, 381], [1475, 315], [1843, 401], [2080, 402]]
+      food: [[242, 436], [445, 437], [730, 417], [1041, 381], [1475, 315], [1843, 401], [2080, 402]]
     },
     roots: {
       name: 'Root Gallery', width: 1930, camp: [325, 441],

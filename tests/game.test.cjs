@@ -74,10 +74,10 @@ test('low stamina caps launch and preview; exhausted cricket can recover at any 
 });
 
 test('food restores stamina once per chamber visit and recovery restores a full attempt', () => {
-  const state = physics.create(levels.hush, [452, 441], 25);
+  const state = physics.create(levels.hush, [445, 441], 25);
   physics.step(state);
   assert.equal(state.stamina, 70);
-  assert.equal(state.food.find(food => food.x === 452).eaten, true);
+  assert.equal(state.food.find(food => food.x === 445).eaten, true);
   physics.step(state);
   assert.equal(state.stamina, 70);
   const recovered = physics.create(levels.hush);
@@ -88,7 +88,7 @@ test('food restores stamina once per chamber visit and recovery restores a full 
 
 test('a short jump from the starting lantern can collect food and restore jump power', () => {
   const state = physics.create(levels.hush, levels.hush.camp, 20);
-  finishJump(state, 30, -32);
+  finishJump(state, 32, -47);
   assert.ok(state.food.some(food => food.eaten));
   assert.ok(state.stamina >= physics.settings.maxJumpCost);
   assert.equal(physics.velocity(145, 0, state.stamina).cost, physics.settings.maxJumpCost);
@@ -519,4 +519,25 @@ test('the dry climb unlocks the return route in Root Gallery across save and rel
   const restored = progress.load(storage, levels);
   assert.equal(progress.isOpen(restored, rootExit), true);
   assert.ok(progress.travel(restored, levels, rootExit, 100, physics));
+});
+
+
+test('Hush Grotto teaches a short hop, rewards it with food, and offers two routes at one fork', () => {
+  const level = levels.hush;
+  const state = physics.create(level);
+  for (let step = 0; step < 48; step++) physics.step(state, 1);
+  for (let step = 0; step < 20; step++) physics.step(state);
+  assert.ok(state.player.x > 343 && state.player.x < 375);
+  finishJump(state, 27, -38);
+  assert.ok(state.food.find(food => food.x === 445).eaten);
+  assert.equal(state.stamina, 100);
+  finishJump(state, 68, -54);
+  assert.ok(state.player.x > 694 && state.player.x < 733);
+  assert.equal(state.player.y, 421);
+  for (const [direction, destination] of [[-1, 'roots'], [1, 'flood']]) {
+    const branch = { ...state, player: { ...state.player }, food: state.food.map(food => ({ ...food })) };
+    for (let step = 0; step < 65; step++) physics.step(branch, direction);
+    for (let step = 0; step < 25; step++) physics.step(branch);
+    assert.equal(physics.nearbyExit(branch)?.to, destination);
+  }
 });
