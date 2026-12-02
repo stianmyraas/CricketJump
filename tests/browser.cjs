@@ -454,7 +454,7 @@ async function main() {
     await click('Return to camp');
     await delay(120);
     console.log('Mobile-sized Chrome: a touch jump wraps across the chamber boundary');
-    await drag(await fieldPoint(315, 441), await fieldPoint(283, 488), true);
+    await drag(await fieldPoint(315, 441), await fieldPoint(277, 488), true);
     await until('document.querySelector("#stamina").value < 100');
     await until('document.querySelector("#stamina").value === 100');
     await click('Return to camp');
