@@ -14,7 +14,17 @@ function finishJump(state, dx, dy) {
 }
 
 function reach(state, destination, route) {
-  for (const vector of route) finishJump(state, ...vector);
+  for (const [dx, dy] of route) {
+    if (dx === 'crawl') {
+      const direction = Math.sign(dy - state.player.x);
+      for (let frame = 0; frame < 2400 && (dy - state.player.x) * direction > 1; frame++) {
+        physics.step(state, direction, true);
+      }
+      for (let frame = 0; frame < 80 && !physics.ready(state); frame++) physics.step(state, 0, true);
+    } else {
+      finishJump(state, dx, dy);
+    }
+  }
   const exit = physics.nearbyExit(state);
   assert.equal(exit?.to, destination);
   return exit;
@@ -134,6 +144,7 @@ for (const [id, level] of Object.entries(levels)) {
       assert.equal(exit, passage);
       const saved = progress.load(undefined, levels);
       saved.chamber = id;
+      if (passage.unlockFrom) saved.routes.add(progress.routeKey(id, passage.unlockFrom, passage.link));
       const arrived = progress.travel(saved, levels, exit, state.stamina, physics);
       if (destination === 'surface') {
         assert.equal(saved.finished, true);
@@ -463,4 +474,49 @@ test('crouching keeps the feet planted and crawling clears the dojo overhang', (
   assert.ok(crawler.player.x > 438 + physics.settings.radius);
   assert.equal(crawler.player.crouched, false);
   assert.equal(crawler.player.y + physics.settings.radius, startFoot);
+});
+
+
+test('Flooded Tunnels has a one-way drop and a crouch-only drain', () => {
+  const state = physics.create(levels.flood);
+  assert.ok(state.player.y < 260);
+  finishJump(state, ...fromCamp.flood.roots[0]);
+  assert.equal(state.player.y, 1031);
+  assert.ok(physics.launch(state, 0, -145));
+  let highest = state.player.y;
+  for (let frame = 0; frame < 420 && !physics.ready(state); frame++) {
+    physics.step(state);
+    highest = Math.min(highest, state.player.y);
+    assert.equal(state.wall, undefined);
+  }
+  assert.ok(highest > 620);
+  for (let frame = 0; frame < 650; frame++) physics.step(state, -1);
+  assert.ok(state.player.x >= 600, 'standing cannot pass the drain roof');
+  const exit = reach(state, 'well', [['crawl', 225]]);
+  assert.equal(exit.to, 'well');
+  assert.ok(state.player.crouched);
+});
+
+test('the dry climb unlocks the return route in Root Gallery across save and reload', () => {
+  const rootExit = levels.roots.exits.find(exit => exit.to === 'flood');
+  const saved = progress.load(undefined, levels);
+  saved.chamber = 'roots';
+  assert.equal(progress.isOpen(saved, rootExit), false);
+  assert.equal(progress.travel(saved, levels, rootExit, 100, physics), null);
+  const atGate = physics.create(levels.roots, [rootExit.x, rootExit.y]);
+  atGate.closedExits = new Set([rootExit]);
+  assert.equal(physics.nearbyExit(atGate), undefined);
+
+  saved.chamber = 'flood';
+  saved.visited.add('flood');
+  const climbed = physics.create(levels.flood);
+  const arch = reach(climbed, 'roots', fromCamp.flood.roots);
+  assert.ok(progress.travel(saved, levels, arch, climbed.stamina, physics));
+  assert.equal(progress.isOpen(saved, rootExit), true);
+  let payload;
+  const storage = { setItem: (_key, data) => { payload = data; }, getItem: () => payload };
+  progress.save(storage, saved);
+  const restored = progress.load(storage, levels);
+  assert.equal(progress.isOpen(restored, rootExit), true);
+  assert.ok(progress.travel(restored, levels, rootExit, 100, physics));
 });

@@ -12,7 +12,7 @@
       hint: 'Hold the ground to walk. Pull back from the cricket to jump.',
       terrain: [rock(0, 460, 515), rock(575, 440, 256), ledge(975, 408, 146),
         ledge(1410, 342, 131), rock(1810, 428, 445), rock(1965, 368, 49, 60)],
-      exits: [exit('roots', 130, 441, 207), exit('well', 2135, 409, 2067)],
+      exits: [exit('roots', 130, 441, 207), exit('well', 2135, 409, 2067), exit('flood', 744, 421, 657)],
       hazards: [spikes(508, 505, 72), spikes(828, 491, 985)],
       checkpoint: [720, 421],
       food: [[242, 436], [395, 437], [452, 437], [730, 417], [1041, 381], [1475, 315], [1843, 401], [2080, 402]]
@@ -23,7 +23,7 @@
       terrain: [rock(0, 460, 565), ledge(490, 387, 143), ledge(681, 318, 156),
         ledge(882, 250, 182), rock(1090, 153, 156, 23), ledge(1115, 313, 139),
         ledge(1354, 250, 128), rock(1572, 205, 358, 380)],
-      exits: [exit('hush', 145, 441, 225), exit('crystal', 1800, 186, 1720), exit('web', 405, 441, 475)],
+      exits: [exit('hush', 145, 441, 225), exit('crystal', 1800, 186, 1720), exit('web', 405, 441, 475), { ...exit('flood', 1900, 186, 1870), unlockFrom: 'flood' }],
       hazards: [spikes(560, 463, 1014)],
       grips: [{ x: 600, y: 272, radius: 23 }, { x: 990, y: 139, radius: 23 }, { x: 1328, y: 103, radius: 23 }],
       checkpoint: [967, 231],
@@ -35,7 +35,7 @@
       terrain: [rock(0, 395, 340), rock(415, 465, 343), rock(758, 404, 257),
         rock(1133, 437, 128), ledge(1360, 359, 155), rock(1633, 389, 307), ledge(1370, 118, 200)],
       exits: [exit('hush', 490, 446, 565), exit('crystal', 175, 376, 252),
-        exit('gate', 1810, 370, 1728), exit('crystal', 1492, 99, 1414, 'canopy'), exit('web', 310, 376, 244)],
+        exit('gate', 1810, 370, 1728), exit('crystal', 1492, 99, 1414, 'canopy'), exit('web', 310, 376, 244), exit('flood', 65, 376, 102)],
       spring: { x: 1035, y: 440, w: 78, speed: 880 },
       hazards: [pool(337, 496, 80), pool(1011, 483, 626)],
       checkpoint: [920, 385],
@@ -137,6 +137,24 @@
       { kind: 'centipede', x: 1060, y: 879, min: 1000, max: 2040,
         direction: 1, speed: 125, halfWidth: 76 }
     ]
+  };
+  chambers.flood = {
+    name: 'Flooded Tunnels', width: 2220, height: 1220, camp: [280, 241],
+    hint: 'The blue shaft walls are slick. After the drop, crawl left or climb the dry route to the right.',
+    terrain: [
+      rock(0, 260, 520, 29), wall(445, 289, 75, 549, 'wet'),
+      wall(878, 170, 84, 655, 'wet'), rock(340, 600, 260, 421),
+      rock(0, 1050, 1360, 250), rock(1470, 1050, 750, 250),
+      ledge(980, 960, 174), ledge(1185, 865, 166), ledge(1415, 760, 182),
+      ledge(1638, 655, 300), wall(1510, 730, 87, 25, 'rough')
+    ],
+    waterColumns: [{ x: 539, y: 289, w: 46, h: 724 }, { x: 846, y: 205, w: 26, h: 694 }],
+    grips: [{ x: 1395, y: 728, radius: 25 }],
+    exits: [exit('hush', 140, 241, 214), exit('well', 225, 1031, 295), exit('roots', 1815, 636, 1740)],
+    hazards: [{ x: 1354, y: 1090, w: 123, h: 120, kind: 'water' }],
+    checkpoint: [460, 241],
+    food: [[355, 232], [485, 235], [707, 1025], [256, 1029], [1017, 932],
+      [1271, 835], [1395, 728], [1480, 728], [1742, 626]]
   };
   for (const chamber of [...Object.values(chambers), training, patrol, spiderHollow]) {
     chamber.terrain.unshift(rock(0, -90, chamber.width, 112));

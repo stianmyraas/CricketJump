@@ -1,6 +1,6 @@
 # Ninja Cricket
 
-An original underground exploration game. Guide a cricket from Hush Grotto to the surface through seven interconnected chambers. See the [design document](CricketJump.md) for the chamber network and movement rules.
+An original underground exploration game. Guide a cricket from Hush Grotto to the surface through eight interconnected chambers. See the [design document](CricketJump.md) for the chamber network and movement rules.
 
 The current design brief is [NinjaCricket.md](NinjaCricket.md). [CricketJump.md](CricketJump.md) describes the earlier five-chamber proof of concept, preserved at the local Git tag `ninja-cricket-proof-of-concept`. This milestone uses Canvas 2D and fixed-step physics so it runs from disk with no build step. See the [roadmap](ROADMAP.md) for the engine decision and development phases.
 
@@ -40,6 +40,15 @@ The territorial spider responds to a touched or cut strand and guards a defined 
 Enter from **Web Hollow** or **Crystal Vault** during an expedition, or start directly via **Predator trials → Crossing Grotto**. The cavern spans nearly four screen widths and has an upper route above the patrol floor.
 
 Watch for dust and the tangle prompt when the centipede reaches the spider. Jump past while both are distracted, or take the overhead shelves and cross above the encounter. The clash happens even when you stay back. After it breaks up, the centipede reverses its patrol and the spider can guard the tunnel again.
+
+## Try Flooded Tunnels
+
+Choose **Playtests → Flooded Tunnels playtest**, or enter from Hush Grotto beside the blue checkpoint. Drop down the wet shaft. The starting ledge is above jump range and the wet walls won't take a grip.
+
+- **Drainage route:** At the bottom, go left. Hold **↓** and a direction, or tap **Crouch** and then hold the cave floor to crawl. The drain opens into Spore Well.
+- **Dry climb:** Go right and use the stone ledges and exposed root. Reaching Root Gallery through this route unlocks the return passage there. Expedition discoveries persist across reloads.
+
+Stand beside the blue beacon before dropping to activate the checkpoint. The playtest keeps its own route discoveries.
 
 ## Play on a Mac
 
@@ -124,7 +133,7 @@ In a second terminal, substitute the port from Chrome's **DevTools listening** l
 node tests/browser.cjs PORT
 ```
 
-The test uses the first page in that Chrome instance and resets the game's save there. The simulation covers all 23 directed passages including the surface opening, and three continuous expeditions including reverse passages. Browser coverage includes desktop play to the surface, hazard and camp recovery, map and save behavior, and mobile-sized touch emulation. The simulation also covers hazard prediction, checkpoint recovery, all three Spore Well routes, both routes through Crystal Vault, Daybreak Shaft, and Root Gallery, and matching movement previews to live play. Physical iPhone and Mobile Safari play remain unverified.
+The test uses the first page in that Chrome instance and resets the game's save there. The simulation covers all 29 directed passages including the surface opening, and three continuous expeditions including reverse passages. Browser coverage includes desktop play to the surface, hazard and camp recovery, map and save behavior, and mobile-sized touch emulation. The simulation also covers hazard prediction, checkpoint recovery, all three Spore Well routes, both routes through Crystal Vault, Daybreak Shaft, and Root Gallery, and matching movement previews to live play. Physical iPhone and Mobile Safari play remain unverified.
 
 ## Earlier prototype
 

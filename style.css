@@ -65,3 +65,8 @@ meter::-webkit-meter-suboptimum-value, meter::-webkit-meter-even-less-good-value
 @media (orientation: portrait) {
   #walk-controls { top: auto; bottom: calc(100% + 8px); }
 }
+
+#crouch[aria-pressed="true"] { background: #d7c48a; color: #221c23; }
+@media (orientation: portrait) {
+  .playtest-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

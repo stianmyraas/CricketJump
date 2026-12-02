@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.0 — Flooded Tunnels
+
+- Added a one-way wet shaft, a crawl-only drain to Spore Well, and a dry climb that opens a return passage in Root Gallery.
+- Added a touch crouch toggle and connected the top of the shaft to Hush Grotto.
+
 ## 0.14.0 — Ground movement
 
 - Animated walking and crawling with alternating strides.

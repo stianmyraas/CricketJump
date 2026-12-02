@@ -5,6 +5,8 @@
   const field = document.querySelector('#field');
   const ctx = field.getContext('2d');
   const overlay = document.querySelector('#overlay');
+  const crouchButton = document.querySelector('#crouch');
+  let touchCrouch = false;
   const sword = document.querySelector('#sword');
   const hud = document.querySelector('#hud');
   const hint = document.querySelector('#hint');
@@ -19,7 +21,8 @@
   const expedition = progressRules.load(storage, CricketLevels);
   let progress = expedition;
   let playtestRoom;
-  const playtestTargets = { dojo: 'finish', patrol: 'finish', spiders: 'finish', web: 'well', crossing: 'crystal', roots: 'crystal', well: 'gate', crystal: 'gate', gate: 'surface' };
+  let trialExit;
+  const playtestTargets = { dojo: 'finish', patrol: 'finish', spiders: 'finish', web: 'well', crossing: 'crystal', flood: 'roots', roots: 'crystal', well: 'gate', crystal: 'gate', gate: 'surface' };
   let screen = 'menu';
   let state = physics.create(levels[progress.chamber]);
   let camera = { x: 0, y: 0 };
@@ -116,6 +119,7 @@
     overlay.replaceChildren();
     const playing = screen === 'playing';
     hud.hidden = !playing;
+    crouchButton.hidden = !playing || !['dojo', 'flood'].includes(progress.chamber);
     walkControls.hidden = !playing || !(progress.chamber === 'dojo' || state.combat);
     sword.hidden = !playing || !state.combat;
     hint.hidden = !playing;
@@ -168,7 +172,7 @@
     } else if (screen === 'crossed') {
       describe('Try another way through the chamber.');
       add('Try another route', () => startPlaytest(playtestRoom), true);
-      const destination = playtestTargets[playtestRoom];
+      const destination = trialExit || playtestTargets[playtestRoom];
       if (destination !== 'surface' && destination !== 'finish') {
         add('Continue to ' + levels[destination].name, () => {
           renderScreen('playing');
@@ -189,6 +193,7 @@
         : state.hazard === 'spider' ? 'The hunting spider caught you.'
         : state.hazard === 'centipede' ? 'The centipede caught you.'
         : state.hazard === 'spikes' ? 'Sharp crystals caught the cricket.'
+        : state.hazard === 'water' ? 'The current swept the cricket away.'
         : state.hazard === 'pool' ? 'The cricket fell into a spore pool.' : 'The cricket missed a landing.';
       describe(reason);
       if (state.checkpoint) add('Retry from checkpoint', retry, true);
@@ -213,6 +218,9 @@
   function loadState(next) {
     state = next;
     state.combat = NinjaCombat.create(state.level);
+    state.closedExits = new Set(state.level.exits.filter(exit => !progressRules.isOpen(progress, exit)));
+    touchCrouch = false;
+    crouchButton.setAttribute('aria-pressed', 'false');
     camera = cameraTarget();
     wrapNotice = 0;
     elapsed = 0;
@@ -223,6 +231,7 @@
   function startPlaytest(chamber) {
     if (progress === expedition) progress = progressRules.load(undefined, levels);
     playtestRoom = chamber;
+    trialExit = undefined;
     progress.chamber = chamber;
     progress.visited.add(chamber);
     progress.sound = expedition.sound;
@@ -248,7 +257,9 @@
       renderScreen('crossed');
       return;
     }
-    if (playtestRoom && progress.chamber === playtestRoom && exit.to !== 'surface' && exit.to === playtestTargets[playtestRoom] && !continueFromPlaytest) {
+    if (playtestRoom && progress.chamber === playtestRoom && exit.to !== 'surface' && !continueFromPlaytest &&
+        (exit.to === playtestTargets[playtestRoom] || (playtestRoom === 'flood' && exit.to === 'well'))) {
+      trialExit = exit.to;
       renderScreen('crossed');
       return;
     }
@@ -305,7 +316,7 @@
       : predator?.mode === 'return' ? 'The spider lost sight of you.'
       : state.fracture?.life > 0 ? 'Crystal shattered.'
       : state.inUpdraft ? 'Updraft carrying you.'
-      : state.player.crouched ? 'Crouched. Hold a direction to crawl.'
+      : state.player.crouched ? 'Crouched. Hold a direction or touch the ground to crawl.'
       : state.wall ? state.wall.material.name + ' · Pull into the wall to jump away.'
       : state.grip ? 'Root caught. Pull back to jump again.'
       : !physics.velocity(0, -20, state.stamina) ? 'Stamina depleted. Rest at a lantern or return to camp.'
@@ -393,6 +404,10 @@
     }
   }
 
+  crouchButton.addEventListener('click', () => {
+    touchCrouch = !touchCrouch;
+    crouchButton.setAttribute('aria-pressed', String(touchCrouch));
+  });
   sword.addEventListener('click', swingSword);
   mute.addEventListener('click', () => {
     expedition.sound = !expedition.sound;
@@ -414,7 +429,7 @@
     }
     if (screen === 'playing' && key === 'arrowup') {
       event.preventDefault();
-      if (!event.repeat && !aim && !walkKeys.has('arrowdown') && physics.hop(state)) tone(165, 235, 0.12);
+      if (!event.repeat && !aim && !touchCrouch && !walkKeys.has('arrowdown') && physics.hop(state)) tone(165, 235, 0.12);
       return;
     }
     if (event.repeat) return;
@@ -452,7 +467,7 @@
         const brokenBefore = state.broken.size;
         const inUpdraft = state.inUpdraft;
         const heldRoot = state.grip;
-        physics.step(state, walkInput(), walkKeys.has('arrowdown'));
+        physics.step(state, walkInput(), touchCrouch || walkKeys.has('arrowdown'));
         NinjaCombat.step(state, physics.settings.dt);
         if (!bounced && state.springUsed) tone(215, 690, 0.22);
         if (state.broken.size > brokenBefore) tone(570, 135, 0.17);

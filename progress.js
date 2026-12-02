@@ -29,9 +29,13 @@
     }
   }
 
+  function isOpen(progress, exit) {
+    return !exit.unlockFrom || progress.routes.has(routeKey(progress.chamber, exit.unlockFrom, exit.link));
+  }
+
   function travel(progress, levels, exit, stamina, physics) {
     const here = levels[progress.chamber];
-    if (!here.exits.includes(exit)) return null;
+    if (!here.exits.includes(exit) || !isOpen(progress, exit)) return null;
     if (exit.to === 'surface') {
       progress.finished = true;
       return null;
@@ -44,5 +48,5 @@
     return physics.create(destination, entrance.arrival, stamina);
   }
 
-  root.CricketProgress = { load, save, travel, routeKey };
+  root.CricketProgress = { load, save, travel, routeKey, isOpen };
 })(typeof module === 'object' ? module.exports : globalThis);

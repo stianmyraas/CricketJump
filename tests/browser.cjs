@@ -40,8 +40,8 @@ async function main() {
     if (value.exceptionDetails) throw new Error(value.exceptionDetails.exception?.description || expression);
     return value.result.value;
   }
-  async function until(expression) {
-    for (let attempt = 0; attempt < 80; attempt++) {
+  async function until(expression, attempts = 80) {
+    for (let attempt = 0; attempt < attempts; attempt++) {
       if (await evaluate(expression)) return;
       await delay(50);
     }
@@ -132,6 +132,18 @@ async function main() {
     await clearSave();
     await reload();
     await heading('Ninja Cricket');
+    await openPlaytest('Flooded Tunnels');
+    const flood = physics.create(levels.flood);
+    for (const vector of fromCamp.flood.roots) await jump(flood, ...vector);
+    await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === "Enter Root Gallery"');
+    await click('Enter Root Gallery');
+    await heading('You crossed Flooded Tunnels');
+    await click('Continue to Root Gallery');
+    await label('Root Gallery');
+    await evaluate('document.querySelector("#pause").click()');
+    await click('Main menu');
+    console.log('Desktop Chrome: wet shaft drop, dry ledge climb, and Root Gallery shortcut');
+
     await click('Start exploring');
     await label('Hush Grotto');
     await delay(120);
@@ -387,6 +399,29 @@ async function main() {
     await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await reload();
     await heading('Ninja Cricket');
+    await openPlaytest('Flooded Tunnels');
+    await jump(physics.create(levels.flood), ...fromCamp.flood.roots[0], true);
+    const crouch = await evaluate('document.querySelector("#crouch").getBoundingClientRect().toJSON()');
+    await send('Input.dispatchTouchEvent', {
+      type: 'touchStart', touchPoints: [{ x: crouch.x + crouch.width / 2, y: crouch.y + crouch.height / 2 }]
+    });
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await until('document.querySelector("#crouch").getAttribute("aria-pressed") === "true"');
+    await until('document.querySelector("#hint").textContent.startsWith("Crouched")');
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [await fieldPoint(240, 351)] });
+    await delay(4300);
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [await fieldPoint(65, 351)] });
+    await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === "Enter Spore Well"', 210);
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await click('Enter Spore Well');
+    await heading('You crossed Flooded Tunnels');
+    await click('Continue to Spore Well');
+    await label('Spore Well');
+    await evaluate('document.querySelector("#pause").click()');
+    await click('Main menu');
+    console.log('Mobile-sized Chrome: touch crouch and walking through the drain to Spore Well');
+
     await click('Movement Dojo');
     await label('Movement Dojo');
     await delay(120);

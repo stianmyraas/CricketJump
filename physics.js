@@ -262,7 +262,7 @@
   function nearbyExit(state) {
     if (!ready(state)) return undefined;
     const { x, y } = state.player;
-    return state.level.exits.find(exit => Math.hypot(x - exit.x, y - exit.y) < 57);
+    return state.level.exits.find(exit => !state.closedExits?.has(exit) && Math.hypot(x - exit.x, y - exit.y) < 57);
   }
 
   function trajectory(state, dx, dy) {

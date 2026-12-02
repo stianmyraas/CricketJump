@@ -4,12 +4,13 @@
     roots: ['#231c26', '#483438', '#574448', '#af8b6d'],
     well: ['#17192e', '#302745', '#4b3b62', '#a495c7'],
     crystal: ['#121b35', '#233454', '#385077', '#8bbadb'],
+    flood: ['#0e212e', '#224657', '#345c6a', '#92c3cb'],
     crossing: ['#211724', '#48303b', '#5d414a', '#bb9880'],
     web: ['#171a2a', '#363247', '#4b435b', '#9f92b2'],
     gate: ['#222c30', '#414945', '#576357', '#b0b69a']
   };
   const portalColors = {
-    hush: '#a6cbc5', roots: '#efbd8d', well: '#d1a9f0', crystal: '#a3dcea', gate: '#d0dfac', web: '#e4c9ee', crossing: '#ffd6a2', surface: '#ffe5a1'
+    hush: '#a6cbc5', roots: '#efbd8d', well: '#d1a9f0', crystal: '#a3dcea', gate: '#d0dfac', web: '#e4c9ee', crossing: '#ffd6a2', flood: '#a8e9fb', surface: '#ffe5a1'
   };
   const fract = value => value - Math.floor(value);
   const noise = seed => fract(Math.sin(seed * 78.233 + 9.03) * 43758.5453);
@@ -233,8 +234,8 @@
       return;
     }
     const liquid = ctx.createLinearGradient(0, y, 0, y + h);
-    liquid.addColorStop(0, '#9ab86b');
-    liquid.addColorStop(0.15, '#506440');
+    liquid.addColorStop(0, kind === 'water' ? '#75cada' : '#9ab86b');
+    liquid.addColorStop(0.15, kind === 'water' ? '#315f74' : '#506440');
     liquid.addColorStop(1, '#192732');
     ctx.fillStyle = liquid;
     ctx.fillRect(x, y, w, h);
@@ -452,11 +453,28 @@
     }
   }
 
+  function waterfall(ctx, column, time, cameraY) {
+    const { x, y, w, h } = column;
+    const wash = ctx.createLinearGradient(x, 0, x + w, 0);
+    wash.addColorStop(0, '#97dbed05');
+    wash.addColorStop(0.38, '#a1e5ef55');
+    wash.addColorStop(1, '#92cbe215');
+    ctx.fillStyle = wash;
+    ctx.fillRect(x, y, w, h);
+    for (let i = 0; i < 20; i++) {
+      const drop = y + ((time * (0.19 + i % 3 * 0.09) + i * 73) % h);
+      if (drop < cameraY - 24 || drop > cameraY + 560) continue;
+      const side = x + 3 + ((i * 13) % (w - 6));
+      line(ctx, '#b7edfc72', 1.2, [[side, drop], [side - 1.5, Math.min(y + h, drop + 19)]]);
+    }
+  }
+
   function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit, cameraY = 0, walkTarget) {
     const theme = palettes[id] || palettes.hush;
     scenery(ctx, camera, palettes[id] ? id : 'hush', time, cameraY);
     ctx.save();
     ctx.translate(-camera, -cameraY);
+    for (const column of state.level.waterColumns || []) waterfall(ctx, column, time, cameraY);
     if (state.level.updraft) updraft(ctx, state.level.updraft, time, state.inUpdraft);
     for (const box of state.level.terrain) {
       if (state.broken.has(box)) continue;
@@ -506,6 +524,7 @@
     checkpointMarker(ctx, state, time);
     lantern(ctx, ...state.level.camp, time);
     for (const exit of state.level.exits) {
+      if (state.closedExits?.has(exit)) continue;
       const title = exit.to === 'finish' ? 'Training exit' : exit.link ? 'Upper passage' : CricketLevels[exit.to]?.name || 'Surface';
       portal(ctx, exit, time, exit === activeExit, title);
     }
