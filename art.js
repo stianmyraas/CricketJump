@@ -4,10 +4,11 @@
     roots: ['#231c26', '#483438', '#574448', '#af8b6d'],
     well: ['#17192e', '#302745', '#4b3b62', '#a495c7'],
     crystal: ['#121b35', '#233454', '#385077', '#8bbadb'],
+    web: ['#171a2a', '#363247', '#4b435b', '#9f92b2'],
     gate: ['#222c30', '#414945', '#576357', '#b0b69a']
   };
   const portalColors = {
-    hush: '#a6cbc5', roots: '#efbd8d', well: '#d1a9f0', crystal: '#a3dcea', gate: '#d0dfac', surface: '#ffe5a1'
+    hush: '#a6cbc5', roots: '#efbd8d', well: '#d1a9f0', crystal: '#a3dcea', gate: '#d0dfac', web: '#e4c9ee', surface: '#ffe5a1'
   };
   const fract = value => value - Math.floor(value);
   const noise = seed => fract(Math.sin(seed * 78.233 + 9.03) * 43758.5453);
@@ -36,7 +37,7 @@
     ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
 
-  function scenery(ctx, camera, id, time) {
+  function scenery(ctx, camera, id, time, cameraY) {
     const [dark, wall, rock, trim] = palettes[id];
     const backdrop = ctx.createLinearGradient(0, 0, 0, 540);
     backdrop.addColorStop(0, dark);
@@ -61,9 +62,10 @@
       ctx.fill();
     }
 
-    for (let i = 0; i < 27; i++) {
+    const firstDetail = Math.floor(camera * 0.45 / 54);
+    for (let i = firstDetail; i < firstDetail + 20; i++) {
       const x = i * 54 - camera * 0.45;
-      const y = 110 + noise(i * 4) * 290;
+      const y = 110 + (noise(i * 4) * 440 - cameraY * 0.32 + 440) % 440;
       line(ctx, rock + '70', 1 + noise(i) * 2, [[x, y], [x - 18, y + 40], [x + 8, y + 87]]);
       if (i % 3 === 0) {
         const drift = Math.sin(time / 1700 + i) * 11;
@@ -375,7 +377,7 @@
 
   function drawSpider(ctx, spider, time) {
     const { x, y, angle, direction, mode, stagger } = spider;
-    const alert = mode === 'alert' || mode === 'chase';
+    const alert = ['alert', 'chase', 'guard', 'investigate'].includes(mode);
     if (alert || stagger) glow(ctx, x, y, 49, stagger ? '#ffe0a25e' : '#ff645b56');
     ctx.save();
     ctx.translate(x, y);
@@ -412,14 +414,29 @@
     ctx.restore();
   }
 
-  function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit) {
+  function webCurtain(ctx, box) {
+    const x = box.x + box.w / 2;
+    const bottom = box.y + box.h;
+    line(ctx, '#e1d2ee', 2, [[x, box.y], [x, bottom]]);
+    for (let y = box.y + 12; y < bottom; y += 25) {
+      const width = 14 + noise(y) * 23;
+      line(ctx, '#c7b7d478', 1.3, [[x - width, y - 19], [x, y], [x + width, y - 12]]);
+      line(ctx, '#f1daf9a1', 1, [[x - width / 2, y - 10], [x, y + 6], [x + width / 2, y - 6]]);
+    }
+  }
+
+  function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit, cameraY = 0) {
     const theme = palettes[id] || palettes.hush;
-    scenery(ctx, camera, palettes[id] ? id : 'hush', time);
+    scenery(ctx, camera, palettes[id] ? id : 'hush', time, cameraY);
     ctx.save();
-    ctx.translate(-camera, 0);
+    ctx.translate(-camera, -cameraY);
     if (state.level.updraft) updraft(ctx, state.level.updraft, time, state.inUpdraft);
     for (const box of state.level.terrain) {
       if (state.broken.has(box)) continue;
+      if (box.kind === 'web') {
+        webCurtain(ctx, box);
+        continue;
+      }
       if (box.kind === 'barrier') {
         crystalBarrier(ctx, box);
         continue;
@@ -452,7 +469,7 @@
     if (state.level.spring) springMushroom(ctx, state.level.spring, state.springFlash, time);
     if (state.combat) {
       for (const creature of state.combat.creatures) {
-        if (creature.kind === 'spider') drawSpider(ctx, creature, time);
+        if (creature.kind === 'spider' || creature.kind === 'weaver') drawSpider(ctx, { angle: 0, ...creature }, time);
         else drawCentipede(ctx, creature, time);
       }
     }

@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { NinjaPatrol: level, NinjaSpiderHollow } = require('../levels.js');
+const { NinjaPatrol: level, NinjaSpiderHollow, CricketLevels } = require('../levels.js');
 const { CricketPhysics: physics } = require('../physics.js');
 const { NinjaCombat: combat } = require('../combat.js');
 
@@ -129,4 +129,48 @@ test('the sword can stagger the hunter and a stone shelf blocks attacks through 
   Object.assign(spider, { x: 470, y: 375 });
   state.level = { ...state.level, terrain: [{ x: 442, y: 348, w: 18, h: 16 }] };
   assert.deepEqual(combat.targets(state), []);
+});
+
+
+test('an intact strand stops a low approach and alerts the territorial spider', () => {
+  const level = CricketLevels.web;
+  const state = start(level);
+  const [weaver] = state.combat.creatures;
+  assert.equal(weaver.x, weaver.home);
+  Object.assign(state.player, { x: 1408, y: 760, vx: 600, vy: 0, still: 0 });
+  until(state, () => weaver.mode === 'investigate');
+  assert.ok(state.player.x < 1435);
+  assert.equal(state.broken.size, 0);
+  for (let i = 0; i < 560; i++) combat.step(state, physics.settings.dt);
+  assert.ok(weaver.x >= weaver.min);
+  assert.equal(weaver.x, weaver.home);
+});
+
+test('Web Hollow supports a cut route, a root bypass, and backtracking from the east', () => {
+  const { fromCamp } = require('./routes.cjs');
+  const level = CricketLevels.web;
+
+  const lower = start(level);
+  for (const vector of [[128, -88], [32, -40]]) jump(lower, ...vector);
+  assert.ok(combat.strike(lower));
+  assert.equal(lower.combat.result, 'cut');
+  assert.equal(lower.broken.size, 1);
+  for (const vector of [[88, -88], [120, -56], [96, -80]]) jump(lower, ...vector);
+  assert.equal(physics.nearbyExit(lower)?.to, 'well');
+
+  const upper = start(level);
+  let touchedRoot = false;
+  for (const vector of fromCamp.web.well) {
+    jump(upper, ...vector);
+    touchedRoot ||= Boolean(upper.grip);
+  }
+  assert.ok(touchedRoot);
+  assert.equal(upper.broken.size, 0);
+  assert.equal(physics.nearbyExit(upper)?.to, 'well');
+
+  const back = start(level);
+  const arrival = level.exits.find(exit => exit.to === 'well').arrival;
+  Object.assign(back.player, { x: arrival[0], y: arrival[1] });
+  for (const vector of [[-32, -88], [-80, -72], [-136, -88], [-104, -64]]) jump(back, ...vector);
+  assert.equal(physics.nearbyExit(back)?.to, 'roots');
 });

@@ -115,7 +115,7 @@ test('each checkpoint activates on a safe ledge and can restart after a fall', (
     physics.step(state);
     assert.deepEqual(state.checkpoint, level.checkpoint);
     assert.ok(physics.ready(state));
-    state.player.y = 621;
+    state.player.y = (level.height || 540) + 81;
     physics.step(state);
     assert.equal(state.status, 'lost');
     const recovered = physics.create(level, state.checkpoint);

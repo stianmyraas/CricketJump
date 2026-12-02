@@ -1,6 +1,6 @@
 # Ninja Cricket
 
-An original underground exploration game. Guide a cricket from Hush Grotto to the surface through five interconnected chambers. See the [design document](CricketJump.md) for the chamber network and movement rules.
+An original underground exploration game. Guide a cricket from Hush Grotto to the surface through six interconnected chambers. See the [design document](CricketJump.md) for the chamber network and movement rules.
 
 The current design brief is [NinjaCricket.md](NinjaCricket.md). [CricketJump.md](CricketJump.md) describes the earlier five-chamber proof of concept, preserved at the local Git tag `ninja-cricket-proof-of-concept`. This milestone uses Canvas 2D and fixed-step physics so it runs from disk with no build step. See the [roadmap](ROADMAP.md) for the engine decision and development phases.
 
@@ -25,6 +25,15 @@ You can also watch its pattern and take the overhead shelves. The aiming dots pr
 Choose **Predator trials → Spider Hollow**. A hunting spider pauses when it spots you, then pursues along the floor, walls, and ceiling. Jump behind stone shelves to break line of sight. The spider checks your last visible position briefly before returning to its starting spot.
 
 Use **F** or **Sword** to stagger it if it gets close, or reach the far arch above the hunter. Spider Hollow uses separate session progress.
+
+## Try Web Hollow
+
+Enter from **Root Gallery** or **Spore Well** during an expedition. To start directly, choose **Predator trials → Web Hollow**. The camera follows both the lower tunnel and the higher cavern, across more than three screen widths. The Spore Well exit and Root Gallery entrance both work in either direction.
+
+- **Lower route.** Approach the hanging web, face it, and press **F** or **Sword** when the strand is in reach. The cut opens the tunnel and alerts the spider. Keep moving, or use a second strike once the sword recovers.
+- **Upper route.** Climb the rough stone shelves and aim for a glowing root grip above the curtain. Follow the food and the checkpoint beacon toward the far end.
+
+The territorial spider responds to a touched or cut strand and guards a defined stretch of the lower tunnel. Once you leave that stretch, it returns home. Re-entering the chamber restores the web.
 
 ## Play on a Mac
 
@@ -108,7 +117,7 @@ In a second terminal, substitute the port from Chrome's **DevTools listening** l
 node tests/browser.cjs PORT
 ```
 
-The test uses the first page in that Chrome instance and resets the game's save there. The simulation covers all 15 directed passages including the surface opening, and three continuous expeditions including reverse passages. Browser coverage includes desktop play to the surface, hazard and camp recovery, map and save behavior, and mobile-sized touch emulation. The simulation also covers hazard prediction, checkpoint recovery, all three Spore Well routes, both routes through Crystal Vault, Daybreak Shaft, and Root Gallery, and matching movement previews to live play. Physical iPhone and Mobile Safari play remain unverified.
+The test uses the first page in that Chrome instance and resets the game's save there. The simulation covers all 19 directed passages including the surface opening, and three continuous expeditions including reverse passages. Browser coverage includes desktop play to the surface, hazard and camp recovery, map and save behavior, and mobile-sized touch emulation. The simulation also covers hazard prediction, checkpoint recovery, all three Spore Well routes, both routes through Crystal Vault, Daybreak Shaft, and Root Gallery, and matching movement previews to live play. Physical iPhone and Mobile Safari play remain unverified.
 
 ## Earlier prototype
 

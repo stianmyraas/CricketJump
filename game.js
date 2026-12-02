@@ -19,10 +19,10 @@
   const expedition = progressRules.load(storage, CricketLevels);
   let progress = expedition;
   let playtestRoom;
-  const playtestTargets = { dojo: 'finish', patrol: 'finish', spiders: 'finish', roots: 'crystal', well: 'gate', crystal: 'gate', gate: 'surface' };
+  const playtestTargets = { dojo: 'finish', patrol: 'finish', spiders: 'finish', web: 'well', roots: 'crystal', well: 'gate', crystal: 'gate', gate: 'surface' };
   let screen = 'menu';
   let state = physics.create(levels[progress.chamber]);
-  let camera = 0;
+  let camera = { x: 0, y: 0 };
   const walkControls = document.querySelector('#walk-controls');
   const walkKeys = new Set();
   let walkTouch = 0;
@@ -151,11 +151,12 @@
     } else if (screen === 'predators') {
       add('Patrol Tunnel', () => startPlaytest('patrol'));
       add('Spider Hollow', () => startPlaytest('spiders'));
+      add('Web Hollow', () => startPlaytest('web'));
       add('Main menu', () => renderScreen('menu'));
     } else if (screen === 'playtests') {
       const choices = document.createElement('div');
       choices.className = 'playtest-actions';
-      for (const room of Object.keys(playtestTargets).filter(room => playtestTargets[room] !== 'finish')) {
+      for (const room of Object.keys(playtestTargets).filter(room => room !== 'web' && playtestTargets[room] !== 'finish')) {
         choices.append(button(levels[room].name + ' playtest', () => startPlaytest(room)));
       }
       card.append(choices);
@@ -180,7 +181,8 @@
       add('Return to camp', recover);
       add('Main menu', () => renderScreen('menu'));
     } else if (screen === 'lost') {
-      const reason = state.hazard === 'spider' ? 'The hunting spider caught you.'
+      const reason = state.hazard === 'weaver' ? 'The web spider caught you in its territory.'
+        : state.hazard === 'spider' ? 'The hunting spider caught you.'
         : state.hazard === 'centipede' ? 'The centipede caught you.'
         : state.hazard === 'spikes' ? 'Sharp crystals caught the cricket.'
         : state.hazard === 'pool' ? 'The cricket fell into a spore pool.' : 'The cricket missed a landing.';
@@ -198,7 +200,10 @@
   }
 
   function cameraTarget() {
-    return Math.max(0, Math.min(state.level.width - 960, state.player.x - 400));
+    return {
+      x: Math.max(0, Math.min(state.level.width - 960, state.player.x - 400)),
+      y: Math.max(0, Math.min((state.level.height || 540) - 540, state.player.y - 330))
+    };
   }
 
   function loadState(next) {
@@ -276,8 +281,12 @@
     }
     if (state.combat) sword.disabled = !NinjaCombat.canStrike(state);
     const predator = state.combat?.creatures[0];
-    const name = predator?.kind === 'spider' ? 'Spider' : 'Centipede';
-    const message = predator?.stagger > 0 ? name + ' staggered. Jump past!'
+    const name = predator?.kind === 'weaver' ? 'Web spider' : predator?.kind === 'spider' ? 'Spider' : 'Centipede';
+    const message = state.combat?.flash && state.combat.result === 'cut' ? 'Web cut. Move before the spider reaches the strand.'
+      : predator && NinjaCombat.canStrike(state) && NinjaCombat.reachableWeb(state) ? 'Strand in reach. Use the sword to cut it.'
+      : predator?.mode === 'investigate' ? 'The web spider is checking the strand.'
+      : predator?.mode === 'guard' && !predator.stagger ? 'The spider guards this stretch. Get above it or leave its territory.'
+      : predator?.stagger > 0 ? name + ' staggered. Jump past!'
       : predator && NinjaCombat.canStrike(state) && NinjaCombat.targets(state).length ? name + ' in reach. Strike, then jump past.'
       : predator?.mode === 'alert' ? 'The spider spotted you.'
       : predator?.mode === 'chase' ? 'Spider pursuing. Break its line of sight.'
@@ -293,7 +302,7 @@
 
   function point(event) {
     const bounds = field.getBoundingClientRect();
-    return [(event.clientX - bounds.left) * 960 / bounds.width + camera, (event.clientY - bounds.top) * 540 / bounds.height];
+    return [(event.clientX - bounds.left) * 960 / bounds.width + camera.x, (event.clientY - bounds.top) * 540 / bounds.height + camera.y];
   }
 
   field.addEventListener('pointerdown', event => {
@@ -401,8 +410,10 @@
       if (aim && !physics.ready(state)) clearAim();
       if (!aim) {
         const target = cameraTarget();
-        camera += (target - camera) * 0.12;
-        if (Math.abs(target - camera) < 0.05) camera = target;
+        for (const axis of ['x', 'y']) {
+          camera[axis] += (target[axis] - camera[axis]) * 0.12;
+          if (Math.abs(target[axis] - camera[axis]) < 0.05) camera[axis] = target[axis];
+        }
       }
       if (state.status === 'lost') {
         tone(190, 75, 0.25);
@@ -414,7 +425,7 @@
     previous = now;
     const menu = screen === 'menu';
     CricketArt.draw(ctx, menu ? backdrop : state, menu ? 'hush' : progress.chamber,
-      menu ? 0 : camera, aim, dots, now, menu, activeExit);
+      menu ? 0 : camera.x, aim, dots, now, menu, activeExit, menu ? 0 : camera.y);
     requestAnimationFrame(frame);
   }
 

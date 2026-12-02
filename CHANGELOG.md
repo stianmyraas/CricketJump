@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0 — Web Hollow
+
+- Added a multi-screen cavern with a territorial web spider, a sword-cut lower route, and an upper root route.
+- Connected Web Hollow to Root Gallery and Spore Well and added two-axis camera tracking.
+
 ## 0.10.0 — Spider Hollow
 
 - Added a hunting spider that detects the cricket, pursues along surfaces, loses sight behind cover, and returns home.

@@ -23,7 +23,7 @@
       terrain: [rock(0, 460, 565), ledge(490, 387, 143), ledge(681, 318, 156),
         ledge(882, 250, 182), rock(1090, 153, 156, 23), ledge(1115, 313, 139),
         ledge(1354, 250, 128), rock(1572, 205, 358, 380)],
-      exits: [exit('hush', 145, 441, 225), exit('crystal', 1800, 186, 1720)],
+      exits: [exit('hush', 145, 441, 225), exit('crystal', 1800, 186, 1720), exit('web', 405, 441, 475)],
       hazards: [spikes(560, 463, 1014)],
       grips: [{ x: 600, y: 272, radius: 23 }, { x: 990, y: 139, radius: 23 }, { x: 1328, y: 103, radius: 23 }],
       checkpoint: [967, 231],
@@ -35,7 +35,7 @@
       terrain: [rock(0, 395, 340), rock(415, 465, 343), rock(758, 404, 257),
         rock(1133, 437, 128), ledge(1360, 359, 155), rock(1633, 389, 307), ledge(1370, 118, 200)],
       exits: [exit('hush', 490, 446, 565), exit('crystal', 175, 376, 252),
-        exit('gate', 1810, 370, 1728), exit('crystal', 1492, 99, 1414, 'canopy')],
+        exit('gate', 1810, 370, 1728), exit('crystal', 1492, 99, 1414, 'canopy'), exit('web', 310, 376, 244)],
       spring: { x: 1035, y: 440, w: 78, speed: 880 },
       hazards: [pool(337, 496, 80), pool(1011, 483, 626)],
       checkpoint: [920, 385],
@@ -96,6 +96,26 @@
     checkpoint: [810, 248],
     creatures: [{ kind: 'spider', path: [[405, 435], [994, 435], [994, 52], [385, 52]],
       home: 120, direction: -1, halfWidth: 25, speed: 214, returnSpeed: 140, sight: 268, notice: 0.38, memory: 0.85 }]
+  };
+  chambers.web = {
+    name: 'Web Hollow', width: 3240, height: 950, camp: [290, 811],
+    hint: 'Cut the web for a quick crossing, or climb the rough stone and hanging roots.',
+    terrain: [
+      rock(0, 830, 2225), rock(2380, 783, 246), rock(2760, 715, 480, 295),
+      ledge(530, 742, 235), ledge(830, 650, 190), ledge(1095, 530, 220),
+      ledge(1535, 455, 220), ledge(1820, 518, 180), ledge(2085, 614, 305),
+      ledge(2440, 570, 230), ledge(2705, 600, 160),
+      wall(1020, 570, 62, 166, 'rough'),
+      { x: 1435, y: 510, w: 13, h: 320, kind: 'web' }
+    ],
+    grips: [{ x: 1390, y: 452, radius: 28 }, { x: 1738, y: 400, radius: 26 }],
+    exits: [exit('roots', 135, 811, 220), exit('well', 3050, 696, 2960)],
+    hazards: [pool(2221, 868, 164), spikes(2622, 833, 141)],
+    checkpoint: [2110, 595],
+    food: [[472, 799], [678, 715], [920, 622], [1200, 503], [1390, 452], [1665, 427],
+      [1925, 490], [2155, 587], [2480, 543], [2540, 756], [2840, 687], [2150, 803]],
+    creatures: [{ kind: 'weaver', x: 1710, y: 805, home: 1710, min: 1465, max: 1960,
+      halfWidth: 29, direction: -1, speed: 196 }]
   };
   for (const chamber of [...Object.values(chambers), training, patrol, spiderHollow]) {
     chamber.terrain.unshift(rock(0, -90, chamber.width, 112));

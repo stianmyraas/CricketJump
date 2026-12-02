@@ -5,7 +5,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const { CricketPhysics: physics } = require('../physics.js');
 const { CricketLevels: levels, NinjaPatrol, NinjaSpiderHollow } = require('../levels.js');
 const { CricketProgress: progress } = require('../progress.js');
-const { tours, sporeWell, crystalVault, daybreakShaft, rootGallery } = require('./routes.cjs');
+const { fromCamp, tours, sporeWell, crystalVault, daybreakShaft, rootGallery } = require('./routes.cjs');
 
 async function main() {
   const port = Number(process.argv[2]);
@@ -82,8 +82,9 @@ async function main() {
   async function jump(state, dx, dy, touch = false, onLaunch) {
     const { x, y } = state.player;
     const camera = Math.max(0, Math.min(state.level.width - 960, x - 400));
-    const start = await fieldPoint(x - camera, y);
-    const end = await fieldPoint(x - camera - dx, y - dy);
+    const cameraY = Math.max(0, Math.min((state.level.height || 540) - 540, y - 330));
+    const start = await fieldPoint(x - camera, y - cameraY);
+    const end = await fieldPoint(x - camera - dx, y - cameraY - dy);
     await drag(start, end, touch);
     if (onLaunch) await onLaunch();
     assert.ok(physics.launch(state, dx, dy));
@@ -114,6 +115,28 @@ async function main() {
     await clearSave();
     await reload();
     await heading('Ninja Cricket');
+    await click('Predator trials');
+    await click('Web Hollow');
+    await label('Web Hollow');
+    await delay(120);
+    const lowWeb = physics.create(levels.web);
+    for (const vector of [[128, -88], [32, -40]]) await jump(lowWeb, ...vector);
+    await until('document.querySelector("#hint").textContent.startsWith("Strand in reach")');
+    await click('Sword');
+    await until('document.querySelector("#hint").textContent.startsWith("Web cut")');
+    await click('Return to camp');
+    await delay(120);
+    const highWeb = physics.create(levels.web);
+    for (const vector of fromCamp.web.well) await jump(highWeb, ...vector);
+    await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === "Enter Spore Well"');
+    await click('Enter Spore Well');
+    await heading('You crossed Web Hollow');
+    await click('Continue to Spore Well');
+    await label('Spore Well');
+    await evaluate('document.querySelector("#pause").click()');
+    await click('Main menu');
+    console.log('Desktop Chrome: Web Hollow sword cut, scrolling root route, and Spore Well transition');
+
     await click('Predator trials');
     await click('Spider Hollow');
     await label('Spider Hollow');

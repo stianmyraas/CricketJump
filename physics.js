@@ -118,6 +118,14 @@
       if (!contact) continue;
       const [nx, ny, depth] = contact;
       const impact = -(player.vx * nx + player.vy * ny);
+      if (box.kind === 'web') {
+        state.webTouched = box;
+        player.x += nx * depth;
+        player.y += ny * depth;
+        player.vx *= 0.12;
+        player.vy *= 0.55;
+        continue;
+      }
       const material = materials[box.material];
       if (material?.slide != null && Math.abs(nx) > 0.97 && impact > 0 && !onGround) {
         player.x += nx * depth;
@@ -166,7 +174,7 @@
     } else {
       player.still = 0;
     }
-    if (player.y > 620 || player.y < -400 || player.x < -75 || player.x > state.level.width + 75) {
+    if (player.y > (state.level.height || 540) + 80 || player.y < -400 || player.x < -75 || player.x > state.level.width + 75) {
       state.status = 'lost';
       return;
     }
