@@ -110,10 +110,19 @@ async function main() {
     await send('Runtime.enable');
     await metrics(1280, 800, false);
     await send('Page.navigate', { url: file });
-    await heading('Cricket Jump');
+    await heading('Ninja Cricket');
     await clearSave();
     await reload();
-    await heading('Cricket Jump');
+    await heading('Ninja Cricket');
+    await click('Movement Dojo');
+    await label('Movement Dojo');
+    await delay(120);
+    await drag(await fieldPoint(365, 441), await fieldPoint(425, 533), false);
+    await until('document.querySelector("#hint").textContent.startsWith("Rough stone")');
+    await evaluate('document.querySelector("#pause").click()');
+    await click('Main menu');
+    console.log('Desktop Chrome: Ninja Cricket title, dojo, drag launch and wall attachment');
+
     await openPlaytest('Root Gallery');
     const roots = physics.create(levels.roots);
     for (const [index, pull] of rootGallery.grips.entries()) {
@@ -185,7 +194,7 @@ async function main() {
     await click('Back to chamber');
     await evaluate('document.querySelector("#pause").click()');
     await click('Main menu');
-    await heading('Cricket Jump');
+    await heading('Ninja Cricket');
     assert.equal(await evaluate('localStorage.getItem("cricket-jump-expedition-v1")'), null);
     console.log('Desktop Chrome: bounce shortcut, immediate replay, upper passage discovery, and isolated playtest progress');
 
@@ -239,7 +248,7 @@ async function main() {
     await until('document.querySelector("#stamina").value === 100');
     await evaluate('document.querySelector("#mute").click()');
     await reload();
-    await heading('Cricket Jump');
+    await heading('Ninja Cricket');
     assert.equal(await evaluate('document.querySelector("#mute").getAttribute("aria-pressed")'), 'true');
     await click('Continue');
     await label('Daybreak Shaft');
@@ -251,7 +260,16 @@ async function main() {
     await metrics(844, 390, true);
     await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await reload();
-    await heading('Cricket Jump');
+    await heading('Ninja Cricket');
+    await click('Movement Dojo');
+    await label('Movement Dojo');
+    await delay(120);
+    await drag(await fieldPoint(365, 441), await fieldPoint(425, 533), true);
+    await until('document.querySelector("#hint").textContent.startsWith("Rough stone")');
+    await evaluate('document.querySelector("#pause").click()');
+    await click('Main menu');
+    console.log('Mobile landscape emulation: touch aim and wall attachment');
+
     await click('Start exploring');
     await label('Hush Grotto');
     await delay(150);

@@ -67,8 +67,19 @@
       food: [[229, 435], [396, 435], [596, 363], [760, 289], [1013, 223], [1050, 101], [1256, 160], [1507, 116], [1740, 88]]
     }
   };
-  for (const chamber of Object.values(chambers)) {
+  const wall = (x, y, w, h, material) => ({ x, y, w, h, material });
+  const training = {
+    name: 'Movement Dojo', width: 960, camp: [365, 441],
+    hint: 'Jump into dry or rough stone, then pull toward that wall to jump away.',
+    terrain: [rock(0, 460, 960), wall(90, 130, 154, 330, 'rough'),
+      wall(535, 255, 125, 205, 'wet'), wall(535, 156, 125, 99, 'dry'),
+      rock(660, 380, 110, 80), rock(770, 303, 190)],
+    exits: [{ to: 'finish', x: 604, y: 137 }],
+    food: [[269, 345], [510, 225], [565, 132], [703, 353]]
+  };
+  for (const chamber of [...Object.values(chambers), training]) {
     chamber.terrain.unshift(rock(0, -90, chamber.width, 112));
   }
   root.CricketLevels = chambers;
+  root.NinjaTraining = training;
 })(typeof module === 'object' ? module.exports : globalThis);

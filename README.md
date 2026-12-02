@@ -1,6 +1,18 @@
-# Cricket Jump
+# Ninja Cricket
 
 An original underground exploration game. Guide a cricket from Hush Grotto to the surface through five interconnected chambers. See the [design document](CricketJump.md) for the chamber network and movement rules.
+
+The current design brief is [NinjaCricket.md](NinjaCricket.md). [CricketJump.md](CricketJump.md) describes the earlier five-chamber proof of concept, preserved at the local Git tag `ninja-cricket-proof-of-concept`. This milestone uses Canvas 2D and fixed-step physics so it runs from disk with no build step. See the [roadmap](ROADMAP.md) for the engine decision and development phases.
+
+## Try the Movement Dojo
+
+Choose **Movement Dojo** from the title screen. Use **A/D** or **←/→** to walk, or hold the on-screen arrows in the dojo. Walking costs no stamina. Drag from the cricket and release to jump.
+
+1. Jump left into the rough stone. A green marker in the trajectory shows where a wall catch will occur.
+2. While sliding, pull toward the wall and down, then release to launch up and away. The aim preview follows your slide. Aim high enough to catch dry stone on the opposite side.
+3. Blue wet stone won't hold a grip. Use the higher dry section or find a stable landing. Reach the training arch to finish.
+
+The dojo is separate from the five-chamber expedition save. The sword on the character is visual in this milestone.
 
 ## Play on a Mac
 

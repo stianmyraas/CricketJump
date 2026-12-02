@@ -1,9 +1,11 @@
 (function (root) {
   'use strict';
 
+  const materials = typeof module === 'object' ? require('./materials.js').NinjaMaterials : NinjaMaterials;
   const settings = Object.freeze({
     dt: 1 / 120, gravity: 1120, radius: 19, maxPull: 145, minPull: 9,
     power: 6.1, bounce: 0.24, floorFriction: 0.83, settleTime: 0.09,
+    walkSpeed: 115, wallLaunchMin: 25,
     maxStamina: 100, maxJumpCost: 34, restRate: 1, foodValue: 45
   });
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
@@ -11,7 +13,7 @@
   function create(level, start = level.camp, stamina = settings.maxStamina) {
     return {
       level, player: { x: start[0], y: start[1], vx: 0, vy: 0, still: settings.settleTime },
-      stamina, broken: new Set(), food: level.food.map(([x, y]) => ({ x, y, eaten: false })), status: 'playing'
+      stamina, grounded: true, broken: new Set(), food: level.food.map(([x, y]) => ({ x, y, eaten: false })), status: 'playing'
     };
   }
 
@@ -25,14 +27,21 @@
   }
 
   function ready(state) {
-    return state.status === 'playing' && state.player.still >= settings.settleTime;
+    return state.status === 'playing' && (Boolean(state.wall) || state.player.still >= settings.settleTime);
+  }
+
+  function launchVector(state, dx, dy) {
+    const vector = velocity(dx, dy, state.stamina);
+    return vector && (!state.wall || vector.vx * state.wall.normal >= settings.wallLaunchMin) ? vector : null;
   }
 
   function launch(state, dx, dy) {
-    const vector = velocity(dx, dy, state.stamina);
+    const vector = launchVector(state, dx, dy);
     if (!ready(state) || !vector) return false;
     const { vx, vy, cost } = vector;
     Object.assign(state.player, { vx, vy, still: 0 });
+    state.grounded = false;
+    state.wall = undefined;
     state.releasedGrip = state.grip;
     state.grip = undefined;
     state.stamina = Math.max(0, state.stamina - cost);
@@ -55,7 +64,7 @@
     ].sort((a, b) => a[2] - b[2]).map(([nx, ny, depth]) => [nx, ny, depth + settings.radius])[0];
   }
 
-  function step(state) {
+  function step(state, walk = 0) {
     if (state.status !== 'playing') return;
     const { dt, gravity, bounce, floorFriction } = settings;
     const player = state.player;
@@ -63,6 +72,10 @@
       state.stamina = Math.min(settings.maxStamina, state.stamina + settings.restRate * dt);
       return;
     }
+    const heldWall = state.wall;
+    let wall = heldWall;
+    if (heldWall) player.vy = heldWall.material.slide;
+    if (walk && state.grounded) player.vx = walk * settings.walkSpeed;
     const previousX = player.x;
     const previousFoot = player.y + settings.radius;
     const draft = state.level.updraft;
@@ -73,7 +86,7 @@
       player.vy = Math.max(-draft.maxRise, player.vy + (gravity - draft.lift) * dt);
       player.vx += draft.drift * dt;
     } else {
-      player.vy += gravity * dt;
+      if (!heldWall) player.vy += gravity * dt;
     }
     player.x += player.vx * dt;
     player.y += player.vy * dt;
@@ -105,6 +118,14 @@
       if (!contact) continue;
       const [nx, ny, depth] = contact;
       const impact = -(player.vx * nx + player.vy * ny);
+      const material = materials[box.material];
+      if (material?.slide != null && Math.abs(nx) > 0.97 && impact > 0 && !onGround) {
+        player.x += nx * depth;
+        player.vx = 0;
+        player.vy = material.slide;
+        wall = { box, material, normal: Math.sign(nx) };
+        continue;
+      }
       if (box.kind === 'barrier' && Math.abs(nx) > 0.65 && impact >= box.threshold) {
         state.broken.add(box);
         state.fracture = { x: player.x + nx * -settings.radius, y: player.y, life: 0.34 };
@@ -136,6 +157,9 @@
         onGround = true;
       }
     }
+    state.grounded = onGround && !state.grip;
+    state.wall = !onGround && wall && player.y >= wall.box.y && player.y < wall.box.y + wall.box.h
+      ? wall : undefined;
     if (onGround && Math.hypot(player.vx, player.vy) < 18) {
       player.still += dt;
       if (ready(state)) player.vx = 0;
@@ -186,6 +210,8 @@
       step(preview);
       if (preview.status === 'lost') {
         points.push([preview.player.x, preview.player.y, true]);
+      } else if (preview.wall) {
+        points.push([preview.player.x, preview.player.y, 'wall']);
       } else if (preview.grip) {
         points.push([preview.player.x, preview.player.y, 'grip']);
       } else if (!hadBounce && preview.springUsed) {
@@ -204,5 +230,5 @@
     return points;
   }
 
-  root.CricketPhysics = { settings, create, launch, ready, step, trajectory, velocity, nearbyExit };
+  root.CricketPhysics = { settings, create, launch, ready, step, trajectory, velocity, launchVector, nearbyExit };
 })(typeof module === 'object' ? module.exports : globalThis);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 — Ninja Cricket movement foundation
+
+- Renamed the playable build and redrew the cricket with a headband, dark clothing, and a sheathed sword.
+- Added walking, material-dependent wall sliding, mid-slide aiming, and wall-to-wall jumping.
+- Added Movement Dojo and preserved the existing expedition and playtests.
+
 ## 0.7.0 — Root Gallery playtest
 
 - Added three hanging root grips that let the cricket catch, rest, and jump again above the spike trench.

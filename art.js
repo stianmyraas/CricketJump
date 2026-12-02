@@ -129,7 +129,7 @@
 
   function portal(ctx, exit, time, active, title) {
     const { x, y, to } = exit;
-    const color = portalColors[to];
+    const color = portalColors[to] || '#f4d7a0';
     const surface = to === 'surface';
     glow(ctx, x, y - 9, surface ? 119 : 68, color + (active ? '80' : '39'));
     ctx.beginPath();
@@ -183,11 +183,17 @@
     ellipse(ctx, -6, -2, 17, 9, '#75a744', -0.18);
     ellipse(ctx, -9, -2, 12, 5, '#aaca58', -0.25);
     line(ctx, '#456c37', 1.4, [[-18, 2], [-8, -3], [2, -5]]);
-    ellipse(ctx, 11, -6, 11, 12, '#9fca55');
-    ellipse(ctx, 15, -9, 5.2, 6.1, '#f9f4c7');
-    ellipse(ctx, 17, -9, 2.5, 3.5, '#263c2b');
-    line(ctx, '#315333', 2, [[11, -15], [13, -24], [21, -29]]);
-    line(ctx, '#315333', 2, [[7, -15], [5, -23], [1, -28]]);
+    line(ctx, '#1b2639', 8, [[-20, 4], [3, -11]]);
+    line(ctx, '#d2b18a', 2, [[-20, 4], [-15, 1]]);
+    ellipse(ctx, -5, 3, 14, 8, '#223047', -0.15);
+    ellipse(ctx, 11, -6, 11, 12, '#202d42');
+    ellipse(ctx, 13, -8, 8.5, 4.3, '#a6cb66');
+    ellipse(ctx, 16, -8, 3.5, 3.4, '#fff6cd');
+    ellipse(ctx, 17, -8, 1.7, 2.6, '#202b38');
+    line(ctx, '#bb5156', 4, [[2, -13], [14, -15], [20, -13]]);
+    line(ctx, '#bb5156', 3, [[4, -12], [-9, -15], [-22, -10 + (airborne ? -4 : 0)]]);
+    line(ctx, '#6c8d53', 2, [[11, -16], [13, -24], [21, -29]]);
+    line(ctx, '#6c8d53', 2, [[7, -16], [5, -23], [1, -28]]);
     ctx.restore();
   }
 
@@ -339,8 +345,8 @@
   }
 
   function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit) {
-    const theme = palettes[id];
-    scenery(ctx, camera, id, time);
+    const theme = palettes[id] || palettes.hush;
+    scenery(ctx, camera, palettes[id] ? id : 'hush', time);
     ctx.save();
     ctx.translate(-camera, 0);
     if (state.level.updraft) updraft(ctx, state.level.updraft, time, state.inUpdraft);
@@ -351,6 +357,18 @@
         continue;
       }
       terrain(ctx, box, theme);
+      const wall = NinjaMaterials[box.material];
+      if (wall) {
+        for (const x of [box.x + 3, box.x + box.w - 3]) {
+          line(ctx, wall.color, 4, [[x, box.y + 7], [x, box.y + box.h - 6]]);
+          if (wall.slide === null) {
+            for (let y = box.y + 20; y < box.y + box.h - 8; y += 30) {
+              const offset = Math.sin(time / 310 + y) * 4;
+              ellipse(ctx, x, y + offset, 2, 5, '#9be8ff');
+            }
+          }
+        }
+      }
       for (let offset = 35; offset < box.w - 25; offset += 89) {
         const x = box.x + offset;
         const seed = noise(x + box.y);
@@ -369,7 +387,7 @@
     checkpointMarker(ctx, state, time);
     lantern(ctx, ...state.level.camp, time);
     for (const exit of state.level.exits) {
-      const title = exit.link ? 'Upper passage' : CricketLevels[exit.to]?.name || 'Surface';
+      const title = exit.to === 'finish' ? 'Training exit' : exit.link ? 'Upper passage' : CricketLevels[exit.to]?.name || 'Surface';
       portal(ctx, exit, time, exit === activeExit, title);
     }
     for (const food of state.food) {
@@ -393,7 +411,7 @@
       glow(ctx, state.player.x, state.player.y, 66, '#b8ca9246');
       if (aim) {
         const { x, y } = state.player;
-        const vector = CricketPhysics.velocity(aim.dx, aim.dy, state.stamina);
+        const vector = CricketPhysics.launchVector(state, aim.dx, aim.dy);
         if (vector) line(ctx, '#e1d7a4bc', 3, [[x, y], [x - vector.vx / CricketPhysics.settings.power, y - vector.vy / CricketPhysics.settings.power]]);
         dots.forEach(([px, py, marker], i) => {
           if (marker === true) {
@@ -411,7 +429,7 @@
             line(ctx, '#d8fbee', 2, [[px - 3, py + 2], [px, py - 3], [px + 3, py + 2]]);
             return;
           }
-          if (marker === 'grip') {
+          if (marker === 'grip' || marker === 'wall') {
             ellipse(ctx, px, py, 9, 9, '#536a42');
             line(ctx, '#ecffba', 2, [[px - 4, py - 3], [px - 4, py + 2], [px, py + 5],
               [px + 4, py + 2], [px + 4, py - 3]]);
@@ -426,7 +444,7 @@
           ellipse(ctx, px, py, radius, radius, marker === 'airflow' ? '#b7efe2' : '#f6e8bf');
         });
       }
-      const pose = state.grip ? 'grip' : aim ? 'aim' : state.player.still && state.player.still < CricketPhysics.settings.settleTime ? 'land'
+      const pose = state.wall || state.grip ? 'grip' : aim ? 'aim' : state.player.still && state.player.still < CricketPhysics.settings.settleTime ? 'land'
         : Math.abs(state.player.vy) > 32 ? 'air' : 'idle';
       cricket(ctx, state.player, pose);
     }

@@ -1,5 +1,5 @@
 (function () {
-  const levels = CricketLevels;
+  const levels = { ...CricketLevels, dojo: NinjaTraining };
   const physics = CricketPhysics;
   const progressRules = CricketProgress;
   const field = document.querySelector('#field');
@@ -15,13 +15,16 @@
   const currentLevel = document.querySelector('#current-level');
   let storage;
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
-  const expedition = progressRules.load(storage, levels);
+  const expedition = progressRules.load(storage, CricketLevels);
   let progress = expedition;
   let playtestRoom;
-  const playtestTargets = { roots: 'crystal', well: 'gate', crystal: 'gate', gate: 'surface' };
+  const playtestTargets = { dojo: 'finish', roots: 'crystal', well: 'gate', crystal: 'gate', gate: 'surface' };
   let screen = 'menu';
   let state = physics.create(levels[progress.chamber]);
   let camera = 0;
+  const walkControls = document.querySelector('#walk-controls');
+  const walkKeys = new Set();
+  let walkTouch = 0;
   let aim;
   let dots = [];
   let previous = 0;
@@ -73,7 +76,7 @@
   function renderMap(card) {
     const list = document.createElement('ul');
     list.className = 'map-legend';
-    for (const [id, chamber] of Object.entries(levels)) {
+    for (const [id, chamber] of Object.entries(CricketLevels)) {
       const row = document.createElement('li');
       if (progress.chamber === id) {
         const current = document.createElement('strong');
@@ -104,9 +107,12 @@
       playtestRoom = undefined;
     }
     clearAim();
+    walkKeys.clear();
+    walkTouch = 0;
     overlay.replaceChildren();
     const playing = screen === 'playing';
     hud.hidden = !playing;
+    walkControls.hidden = !playing || progress.chamber !== 'dojo';
     hint.hidden = !playing;
     camp.hidden = !playing;
     passage.hidden = true;
@@ -119,8 +125,8 @@
     card.className = screen === 'menu' ? 'card' : 'card center';
     const heading = document.createElement(screen === 'menu' ? 'h1' : 'h2');
     heading.textContent = {
-      menu: 'Cricket Jump', playtests: 'Choose a playtest', map: 'Cavern map', paused: 'Paused',
-      lost: 'Lost in the dark', crossed: playtestRoom === 'gate' ? 'You reached the surface'
+      menu: 'Ninja Cricket', playtests: 'Choose a playtest', map: 'Cavern map', paused: 'Paused',
+      lost: 'Lost in the dark', crossed: playtestRoom === 'dojo' ? 'Training complete' : playtestRoom === 'gate' ? 'You reached the surface'
         : playtestRoom ? 'You crossed ' + levels[playtestRoom].name : '', won: 'You reached the surface'
     }[screen];
     card.append(heading);
@@ -137,11 +143,12 @@
     if (screen === 'menu') {
       describe('Deep beneath the roots, find your way to daylight.');
       add(progress.visited.size > 1 || progress.finished ? 'Continue' : 'Start exploring', recover, true);
+      add('Movement Dojo', () => startPlaytest('dojo'));
       add('Playtests', () => renderScreen('playtests'));
     } else if (screen === 'playtests') {
       const choices = document.createElement('div');
       choices.className = 'playtest-actions';
-      for (const room of Object.keys(playtestTargets)) {
+      for (const room of Object.keys(playtestTargets).filter(room => room !== 'dojo')) {
         choices.append(button(levels[room].name + ' playtest', () => startPlaytest(room)));
       }
       card.append(choices);
@@ -150,7 +157,7 @@
       describe('Try another way through the chamber.');
       add('Try another route', () => startPlaytest(playtestRoom), true);
       const destination = playtestTargets[playtestRoom];
-      if (destination !== 'surface') {
+      if (destination !== 'surface' && destination !== 'finish') {
         add('Continue to ' + levels[destination].name, () => {
           renderScreen('playing');
           traverse(true);
@@ -172,7 +179,7 @@
       if (state.checkpoint) add('Retry from checkpoint', retry, true);
       add('Return to camp', recover, !state.checkpoint);
     } else {
-      describe(progress.visited.size + ' of ' + Object.keys(levels).length + ' chambers explored.');
+      describe(progress.visited.size + ' of ' + Object.keys(CricketLevels).length + ' chambers explored.');
       add('Keep exploring', recover, true);
       add('Main menu', () => renderScreen('menu'));
     }
@@ -217,6 +224,10 @@
     if (screen !== 'playing' || aim) return;
     const exit = physics.nearbyExit(state);
     if (!exit) return;
+    if (exit.to === 'finish') {
+      renderScreen('crossed');
+      return;
+    }
     if (playtestRoom && progress.chamber === playtestRoom && exit.to !== 'surface' && exit.to === playtestTargets[playtestRoom] && !continueFromPlaytest) {
       renderScreen('crossed');
       return;
@@ -239,7 +250,7 @@
       staminaMeter.value = percent;
       staminaValue.textContent = percent + '%';
     }
-    if (aim && aim.stamina !== state.stamina) {
+    if (aim && (state.wall || aim.stamina !== state.stamina)) {
       aim.stamina = state.stamina;
       dots = physics.trajectory(state, aim.dx, aim.dy);
     }
@@ -249,11 +260,13 @@
       passage.hidden = !exit;
       if (exit) {
         passage.textContent = exit.to === 'surface' ? 'Reach the surface'
+          : exit.to === 'finish' ? 'Finish training'
           : exit.link ? 'Enter upper passage' : 'Enter ' + levels[exit.to].name;
       }
     }
     const message = state.fracture?.life > 0 ? 'Crystal shattered.'
       : state.inUpdraft ? 'Updraft carrying you.'
+      : state.wall ? state.wall.material.name + ' · Pull into the wall to jump away.'
       : state.grip ? 'Root caught. Pull back to jump again.'
       : !physics.velocity(0, -20, state.stamina) ? 'Stamina depleted. Rest at a lantern or return to camp.'
       : state.level.hint;
@@ -296,6 +309,19 @@
     field.addEventListener(type, event => { if (aim?.id === event.pointerId) clearAim(); });
   }
 
+  for (const control of walkControls.querySelectorAll('button')) {
+    control.addEventListener('pointerdown', event => {
+      control.setPointerCapture(event.pointerId);
+      walkTouch = Number(control.dataset.walk);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      control.addEventListener(type, () => { walkTouch = 0; });
+    }
+  }
+
+  window.addEventListener('blur', () => { walkKeys.clear(); walkTouch = 0; });
+  window.addEventListener('keyup', event => walkKeys.delete(event.key.toLowerCase()));
+
   mute.addEventListener('click', () => {
     expedition.sound = !expedition.sound;
     progress.sound = expedition.sound;
@@ -308,8 +334,13 @@
   document.querySelector('#map').addEventListener('click', () => renderScreen('map'));
   document.querySelector('#pause').addEventListener('click', () => renderScreen('paused'));
   window.addEventListener('keydown', event => {
-    if (event.repeat) return;
     const key = event.key.toLowerCase();
+    if (screen === 'playing' && ['arrowleft', 'arrowright', 'a', 'd'].includes(key)) {
+      event.preventDefault();
+      walkKeys.add(key);
+      return;
+    }
+    if (event.repeat) return;
     if (key === 'escape' && screen === 'playing') renderScreen('paused');
     else if (key === 'escape' && ['paused', 'map'].includes(screen)) renderScreen('playing');
     else if (key === 'm' && screen === 'map') renderScreen('playing');
@@ -329,13 +360,16 @@
         const brokenBefore = state.broken.size;
         const inUpdraft = state.inUpdraft;
         const heldRoot = state.grip;
-        physics.step(state);
+        const left = walkKeys.has('arrowleft') || walkKeys.has('a');
+        const right = walkKeys.has('arrowright') || walkKeys.has('d');
+        physics.step(state, aim ? 0 : walkTouch || Number(right) - Number(left));
         if (!bounced && state.springUsed) tone(215, 690, 0.22);
         if (state.broken.size > brokenBefore) tone(570, 135, 0.17);
         if (!inUpdraft && state.inUpdraft) tone(180, 390, 0.3);
         if (!heldRoot && state.grip) tone(330, 240, 0.12);
         elapsed -= physics.settings.dt;
       }
+      if (aim && !physics.ready(state)) clearAim();
       if (!aim) {
         const target = cameraTarget();
         camera += (target - camera) * 0.12;

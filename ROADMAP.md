@@ -1,5 +1,18 @@
-# Roadmap
+# Ninja Cricket roadmap
 
-1. Play the underground expedition on an iPhone in Safari. Check aiming, readability, audio, and save persistence on physical hardware.
-2. Tune slopes, ledge spacing, passage placement, and stamina costs from playtests.
-3. Expand the underground network around a new route that changes how players navigate.
+## Engine decision
+
+Keep the existing Canvas 2D build for the movement milestone. Its fixed-step physics, shared aim simulation, chamber data, and browser input already work and run without installation. The current axis-aligned collision model is enough for the dojo. Uneven surfaces, many independently simulated creatures, and larger regions will put more pressure on collision queries, camera tracking, editing tools, and profiling.
+
+Evaluate staying on Canvas against an engine with stronger level editing, animation, and physics support after the movement and first predator are playable. Migrating would add tooling and platform-specific export options, but would require rebuilding input, preserving deterministic aiming, porting chamber data, and rerunning platform tests. Make that decision against a working encounter and measured constraints.
+
+## Milestones
+
+1. **Movement.** Validate dry, rough, and wet walls in the dojo, tune the remaining materials with representative geometry, add curved and uneven landings, improve character animation, and playtest on physical iOS and Android hardware.
+2. **Combat and predators.** Add a defensive sword strike and one patrolling centipede. Validate staggering and escape timing before adding the hunting spider and territorial predator.
+3. **Ecosystem.** Establish shared creature perception and rules for pursuit, retreat, and interactions between species.
+4. **World architecture.** Separate camera, movement and contact handling, and world simulation as their needs grow. Build persistent chamber state and vertical scrolling on top of the existing exits, map, checkpoints, and saves.
+5. **Vertical slice.** Connect distinct dry and wet chambers, a combat encounter, hidden passages, and a meaningful surface approach.
+6. **Expansion.** Add regions once the vertical slice supports navigation, resource decisions, and readable predator behavior.
+
+The supplied [design specification](NinjaCricket.md) records the full creative direction.

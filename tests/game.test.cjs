@@ -345,3 +345,43 @@ test('save and reload retains the chamber, map, sound and surface completion', (
   assert.equal(progress.load(storage, levels).chamber, 'hush');
   assert.deepEqual([...progress.load(storage, levels).visited], ['hush']);
 });
+
+test('movement course can be completed by sliding and jumping between opposing walls', () => {
+  const { NinjaTraining } = require('../levels.js');
+  const state = physics.create(NinjaTraining);
+  const pulls = [[-60, -92], [100, -92], [-60, -76], [60, -76]];
+  const surfaces = ['rough', 'dry', 'rough', undefined];
+  for (const [index, pull] of pulls.entries()) {
+    const before = state.wall;
+    const prediction = physics.trajectory(state, ...pull).at(-1);
+    assert.equal(state.wall, before);
+    finishJump(state, ...pull);
+    assert.equal(state.wall?.box.material, surfaces[index]);
+    if (state.wall) {
+      assert.deepEqual(prediction, [state.player.x, state.player.y, 'wall']);
+      assert.equal(physics.launch(state, -state.wall.normal * 40, -70), false);
+      const height = state.player.y;
+      const stamina = state.stamina;
+      for (let i = 0; i < 10; i++) physics.step(state);
+      assert.ok(Math.abs(state.player.y - height - state.wall.material.slide * 10 * physics.settings.dt) < 1e-6);
+      assert.ok(state.stamina >= stamina - 1e-6);
+    }
+  }
+  assert.equal(physics.nearbyExit(state)?.to, 'finish');
+});
+
+test('wet stone rejects attachment and grounded walking costs no stamina', () => {
+  const { NinjaTraining } = require('../levels.js');
+  const state = physics.create(NinjaTraining, [465, 441], 65);
+  for (let i = 0; i < 30; i++) physics.step(state, 1);
+  assert.ok(state.player.x > 480);
+  assert.equal(state.stamina, 65);
+  const wet = physics.create(NinjaTraining, [485, 320], 100);
+  wet.grounded = false;
+  Object.assign(wet.player, { vx: 400, vy: 10, still: 0 });
+  for (let i = 0; i < 14; i++) {
+    physics.step(wet);
+    assert.equal(wet.wall, undefined);
+  }
+  assert.ok(wet.player.vx < 0);
+});

@@ -58,3 +58,9 @@ meter::-webkit-meter-suboptimum-value, meter::-webkit-meter-even-less-good-value
   .field-actions, #mute { top: calc(100% + 8px); bottom: auto; }
   .map-paths { max-height: 42px; }
 }
+
+#walk-controls { position: absolute; top: 14%; right: 3%; display: flex; gap: 6px; }
+#walk-controls button { min-width: 44px; padding: 4px; touch-action: none; }
+@media (orientation: portrait) {
+  #walk-controls { top: auto; bottom: calc(100% + 8px); }
+}
