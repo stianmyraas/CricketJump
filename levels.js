@@ -84,12 +84,24 @@
     exits: [{ to: 'finish', x: 1040, y: 441 }],
     food: [[435, 317], [723, 270], [936, 434]],
     checkpoint: [926, 441],
-    patrols: [{ x: 530, y: 439, min: 442, max: 800, direction: -1, speed: 100, halfWidth: 76 }]
+    creatures: [{ kind: 'centipede', x: 530, y: 439, min: 442, max: 800, direction: -1, speed: 100, halfWidth: 76 }]
   };
-  for (const chamber of [...Object.values(chambers), training, patrol]) {
+  const spiderHollow = {
+    name: 'Spider Hollow', width: 1150, camp: [222, 441],
+    hint: 'Break the spider’s line of sight behind stone shelves, or stagger it with your sword.',
+    terrain: [rock(0, 460, 1150), rock(1018, 22, 132, 438),
+      ledge(315, 355, 136), ledge(517, 305, 167), ledge(743, 267, 231)],
+    exits: [{ to: 'finish', x: 922, y: 248 }],
+    food: [[385, 330], [587, 277], [833, 242]],
+    checkpoint: [810, 248],
+    creatures: [{ kind: 'spider', path: [[405, 435], [994, 435], [994, 52], [385, 52]],
+      home: 120, direction: -1, halfWidth: 25, speed: 214, returnSpeed: 140, sight: 268, notice: 0.38, memory: 0.85 }]
+  };
+  for (const chamber of [...Object.values(chambers), training, patrol, spiderHollow]) {
     chamber.terrain.unshift(rock(0, -90, chamber.width, 112));
   }
   root.CricketLevels = chambers;
   root.NinjaTraining = training;
   root.NinjaPatrol = patrol;
+  root.NinjaSpiderHollow = spiderHollow;
 })(typeof module === 'object' ? module.exports : globalThis);

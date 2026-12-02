@@ -373,6 +373,29 @@
     }
   }
 
+  function drawSpider(ctx, spider, time) {
+    const { x, y, angle, direction, mode, stagger } = spider;
+    const alert = mode === 'alert' || mode === 'chase';
+    if (alert || stagger) glow(ctx, x, y, 49, stagger ? '#ffe0a25e' : '#ff645b56');
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(direction, 1);
+    for (let i = 0; i < 4; i++) {
+      const anchor = -13 + i * 7;
+      const stride = Math.sin(time / (mode === 'chase' ? 52 : 115) + i * 2) * (stagger || mode === 'idle' ? 2 : 6);
+      for (const side of [-1, 1]) {
+        line(ctx, '#ad746f', 2.8, [[anchor, side * 5], [anchor + (i - 1.5) * 5, side * 15],
+          [anchor + stride + (i - 1.5) * 8, side * 19]]);
+      }
+    }
+    ellipse(ctx, -9, 0, 16, 11, '#453346');
+    ellipse(ctx, -13, -3, 8, 3, '#885163');
+    ellipse(ctx, 11, 0, 9, 8, '#644453');
+    for (const eye of [-4, 4]) ellipse(ctx, 16, eye, 2.4, 2.4, alert ? '#ff9a80' : '#f2cb9a');
+    ctx.restore();
+  }
+
   function drawSword(ctx, state) {
     const { flash, swingFacing } = state.combat;
     if (!flash) return;
@@ -428,7 +451,10 @@
     for (const box of state.level.hazards || []) hazard(ctx, box, time, camera);
     if (state.level.spring) springMushroom(ctx, state.level.spring, state.springFlash, time);
     if (state.combat) {
-      for (const creature of state.combat.creatures) drawCentipede(ctx, creature, time);
+      for (const creature of state.combat.creatures) {
+        if (creature.kind === 'spider') drawSpider(ctx, creature, time);
+        else drawCentipede(ctx, creature, time);
+      }
     }
     crystalFragments(ctx, state.fracture);
     for (const grip of state.level.grips || []) hangingRoot(ctx, grip, state.grip === grip, time);

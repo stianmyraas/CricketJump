@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0 — Spider Hollow
+
+- Added a hunting spider that detects the cricket, pursues along surfaces, loses sight behind cover, and returns home.
+- Added a separate encounter and grouped both predator trials on the title screen.
+
 ## 0.9.0 — Patrol Tunnel
 
 - Added a timed patrol encounter with a centipede and an overhead bypass.

@@ -3,7 +3,7 @@ const { pathToFileURL } = require('node:url');
 const { resolve } = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { CricketPhysics: physics } = require('../physics.js');
-const { CricketLevels: levels, NinjaPatrol } = require('../levels.js');
+const { CricketLevels: levels, NinjaPatrol, NinjaSpiderHollow } = require('../levels.js');
 const { CricketProgress: progress } = require('../progress.js');
 const { tours, sporeWell, crystalVault, daybreakShaft, rootGallery } = require('./routes.cjs');
 
@@ -114,6 +114,25 @@ async function main() {
     await clearSave();
     await reload();
     await heading('Ninja Cricket');
+    await click('Predator trials');
+    await click('Spider Hollow');
+    await label('Spider Hollow');
+    await delay(120);
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'd', code: 'KeyD' });
+    await until('document.querySelector("#hint").textContent.startsWith("Spider pursuing") || document.querySelector("#hint").textContent.startsWith("Spider in reach")');
+    await heading('Lost in the dark');
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'd', code: 'KeyD' });
+    await click('Return to camp');
+    await delay(120);
+    const spiders = physics.create(NinjaSpiderHollow);
+    for (const vector of [[32, -79], [87, -89]]) await jump(spiders, ...vector);
+    await until('!document.querySelector("#passage").hidden');
+    await click('Leave Spider Hollow');
+    await heading('You crossed Spider Hollow');
+    await click('Main menu');
+    console.log('Desktop Chrome: spider pursuit, contact, and shelf escape');
+
+    await click('Predator trials');
     await click('Patrol Tunnel');
     await label('Patrol Tunnel');
     await delay(120);

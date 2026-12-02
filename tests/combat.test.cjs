@@ -1,12 +1,12 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { NinjaPatrol: level } = require('../levels.js');
+const { NinjaPatrol: level, NinjaSpiderHollow } = require('../levels.js');
 const { CricketPhysics: physics } = require('../physics.js');
 const { NinjaCombat: combat } = require('../combat.js');
 
-function start() {
-  const state = physics.create(level);
-  state.combat = combat.create(level);
+function start(chamber = level) {
+  const state = physics.create(chamber);
+  state.combat = combat.create(chamber);
   return state;
 }
 
@@ -70,4 +70,63 @@ test('walking into the patrol fails, but the overhead shelves provide a route wi
   for (const vector of [[54, -86], [60, -70], [45, -48]]) jump(bypass, ...vector);
   assert.equal(physics.nearbyExit(bypass)?.to, 'finish');
   assert.equal(bypass.combat.result, '');
+});
+
+
+test('hunting spider alerts, pursues, loses sight behind a shelf, and returns home', () => {
+  const state = start(NinjaSpiderHollow);
+  const [spider] = state.combat.creatures;
+  const tickAI = () => combat.step(state, physics.settings.dt);
+  assert.equal(spider.mode, 'idle');
+  Object.assign(state.player, { x: 330, y: 435 });
+  tickAI();
+  assert.equal(spider.mode, 'alert');
+  assert.equal(spider.position, spider.home);
+  for (let i = 0; i < 60; i++) tickAI();
+  assert.equal(spider.mode, 'chase');
+  assert.ok(spider.position < spider.home);
+  Object.assign(state.player, { x: 555, y: 276 });
+  for (let i = 0; i < 20; i++) tickAI();
+  assert.equal(spider.mode, 'chase');
+  for (let i = 0; i < 105; i++) tickAI();
+  assert.equal(spider.mode, 'return');
+  for (let i = 0; i < 200; i++) tickAI();
+  assert.equal(spider.mode, 'idle');
+  assert.equal(spider.position, spider.home);
+});
+
+test('the spider follows its authored wall and ceiling route when it can see a target', () => {
+  const state = start(NinjaSpiderHollow);
+  const [spider] = state.combat.creatures;
+  const { NinjaSpider } = require('../spider.js');
+  state.level = { ...state.level, terrain: [] };
+  state.combat.creatures[0] = NinjaSpider.create({ ...NinjaSpiderHollow.creatures[0], home: 570, sight: 600 });
+  const hunter = state.combat.creatures[0];
+  Object.assign(state.player, { x: 833, y: 65 });
+  for (let i = 0; i < 420 && state.status === 'playing'; i++) combat.step(state, physics.settings.dt);
+  assert.equal(hunter.y, 52);
+  assert.ok(hunter.position > spider.rail[1].end);
+});
+
+test('Spider Hollow can be crossed above the hunter, but walking toward it is dangerous', () => {
+  const danger = start(NinjaSpiderHollow);
+  until(danger, () => danger.status === 'lost', 1);
+  assert.equal(danger.hazard, 'spider');
+
+  const bypass = start(NinjaSpiderHollow);
+  for (const vector of [[32, -79], [87, -89]]) jump(bypass, ...vector);
+  assert.equal(physics.nearbyExit(bypass)?.to, 'finish');
+});
+
+test('the sword can stagger the hunter and a stone shelf blocks attacks through it', () => {
+  const state = start(NinjaSpiderHollow);
+  const [spider] = state.combat.creatures;
+  Object.assign(state.player, { x: 435, y: 435 });
+  assert.ok(combat.strike(state));
+  assert.ok(spider.stagger > 0);
+
+  Object.assign(state.player, { x: 435, y: 340 });
+  Object.assign(spider, { x: 470, y: 375 });
+  state.level = { ...state.level, terrain: [{ x: 442, y: 348, w: 18, h: 16 }] };
+  assert.deepEqual(combat.targets(state), []);
 });

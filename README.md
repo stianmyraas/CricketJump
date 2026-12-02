@@ -16,9 +16,15 @@ The dojo is separate from the five-chamber expedition save.
 
 ## Try Patrol Tunnel
 
-Choose **Patrol Tunnel** from the title screen. Walk toward the centipede with **A/D**, **←/→**, or the on-screen arrows. When the centipede is in reach, press **F** or tap **Sword**, then jump past while it staggers. A swing costs 12 stamina and takes just under two seconds to recover. The centipede recovers and resumes its patrol.
+Choose **Predator trials → Patrol Tunnel** from the title screen. Walk toward the centipede with **A/D**, **←/→**, or the on-screen arrows. When the centipede is in reach, press **F** or tap **Sword**, then jump past while it staggers. A swing costs 12 stamina and takes just under two seconds to recover. The centipede recovers and resumes its patrol.
 
 You can also watch its pattern and take the overhead shelves. The aiming dots preview the terrain. Use the moving centipede itself to judge timing. Reach the far arch, then choose **Try another route** to replay. Patrol Tunnel uses separate session progress.
+
+## Try Spider Hollow
+
+Choose **Predator trials → Spider Hollow**. A hunting spider pauses when it spots you, then pursues along the floor, walls, and ceiling. Jump behind stone shelves to break line of sight. The spider checks your last visible position briefly before returning to its starting spot.
+
+Use **F** or **Sword** to stagger it if it gets close, or reach the far arch above the hunter. Spider Hollow uses separate session progress.
 
 ## Play on a Mac
 
@@ -76,7 +82,7 @@ Plain Canvas 2D, Pointer Events, and optional Web Audio allow the prototype to o
 
 - `levels.js` defines chambers, terrain, passages, food, and camps.
 - `physics.js` handles movement, jump stamina, contact, and prediction.
-- `combat.js` handles patrol movement, sword range, stamina, stagger, and predator contact.
+- `combat.js` handles patrol movement, sword range, stamina, stagger, and predator contact. `spider.js` handles sight, pursuit, and surface routes.
 - `art.js` renders the caverns and characters. `game.js` handles input, camera, screens, and audio.
 - `progress.js` handles chamber transitions and browser storage.
 

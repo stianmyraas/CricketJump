@@ -1,5 +1,5 @@
 (function () {
-  const levels = { ...CricketLevels, dojo: NinjaTraining, patrol: NinjaPatrol };
+  const levels = { ...CricketLevels, dojo: NinjaTraining, patrol: NinjaPatrol, spiders: NinjaSpiderHollow };
   const physics = CricketPhysics;
   const progressRules = CricketProgress;
   const field = document.querySelector('#field');
@@ -19,7 +19,7 @@
   const expedition = progressRules.load(storage, CricketLevels);
   let progress = expedition;
   let playtestRoom;
-  const playtestTargets = { dojo: 'finish', patrol: 'finish', roots: 'crystal', well: 'gate', crystal: 'gate', gate: 'surface' };
+  const playtestTargets = { dojo: 'finish', patrol: 'finish', spiders: 'finish', roots: 'crystal', well: 'gate', crystal: 'gate', gate: 'surface' };
   let screen = 'menu';
   let state = physics.create(levels[progress.chamber]);
   let camera = 0;
@@ -127,8 +127,8 @@
     card.className = screen === 'menu' ? 'card' : 'card center';
     const heading = document.createElement(screen === 'menu' ? 'h1' : 'h2');
     heading.textContent = {
-      menu: 'Ninja Cricket', playtests: 'Choose a playtest', map: 'Cavern map', paused: 'Paused',
-      lost: 'Lost in the dark', crossed: playtestRoom === 'patrol' ? 'You crossed Patrol Tunnel' : playtestRoom === 'dojo' ? 'Training complete' : playtestRoom === 'gate' ? 'You reached the surface'
+      menu: 'Ninja Cricket', playtests: 'Choose a playtest', predators: 'Predator trials', map: 'Cavern map', paused: 'Paused',
+      lost: 'Lost in the dark', crossed: playtestRoom === 'dojo' ? 'Training complete' : playtestRoom === 'gate' ? 'You reached the surface'
         : playtestRoom ? 'You crossed ' + levels[playtestRoom].name : '', won: 'You reached the surface'
     }[screen];
     card.append(heading);
@@ -146,8 +146,12 @@
       describe('Deep beneath the roots, find your way to daylight.');
       add(progress.visited.size > 1 || progress.finished ? 'Continue' : 'Start exploring', recover, true);
       add('Movement Dojo', () => startPlaytest('dojo'));
-      add('Patrol Tunnel', () => startPlaytest('patrol'));
+      add('Predator trials', () => renderScreen('predators'));
       add('Playtests', () => renderScreen('playtests'));
+    } else if (screen === 'predators') {
+      add('Patrol Tunnel', () => startPlaytest('patrol'));
+      add('Spider Hollow', () => startPlaytest('spiders'));
+      add('Main menu', () => renderScreen('menu'));
     } else if (screen === 'playtests') {
       const choices = document.createElement('div');
       choices.className = 'playtest-actions';
@@ -176,7 +180,8 @@
       add('Return to camp', recover);
       add('Main menu', () => renderScreen('menu'));
     } else if (screen === 'lost') {
-      const reason = state.hazard === 'centipede' ? 'The centipede caught you.'
+      const reason = state.hazard === 'spider' ? 'The hunting spider caught you.'
+        : state.hazard === 'centipede' ? 'The centipede caught you.'
         : state.hazard === 'spikes' ? 'Sharp crystals caught the cricket.'
         : state.hazard === 'pool' ? 'The cricket fell into a spore pool.' : 'The cricket missed a landing.';
       describe(reason);
@@ -265,13 +270,18 @@
       passage.hidden = !exit;
       if (exit) {
         passage.textContent = exit.to === 'surface' ? 'Reach the surface'
-          : exit.to === 'finish' ? (state.combat ? 'Leave Patrol Tunnel' : 'Finish training')
+          : exit.to === 'finish' ? (state.combat ? 'Leave ' + state.level.name : 'Finish training')
           : exit.link ? 'Enter upper passage' : 'Enter ' + levels[exit.to].name;
       }
     }
     if (state.combat) sword.disabled = !NinjaCombat.canStrike(state);
-    const message = state.combat?.creatures.some(creature => creature.stagger > 0) ? 'Centipede staggered. Jump past!'
-      : state.combat && NinjaCombat.canStrike(state) && NinjaCombat.targets(state).length ? 'Centipede in reach. Strike, then jump past.'
+    const predator = state.combat?.creatures[0];
+    const name = predator?.kind === 'spider' ? 'Spider' : 'Centipede';
+    const message = predator?.stagger > 0 ? name + ' staggered. Jump past!'
+      : predator && NinjaCombat.canStrike(state) && NinjaCombat.targets(state).length ? name + ' in reach. Strike, then jump past.'
+      : predator?.mode === 'alert' ? 'The spider spotted you.'
+      : predator?.mode === 'chase' ? 'Spider pursuing. Break its line of sight.'
+      : predator?.mode === 'return' ? 'The spider lost sight of you.'
       : state.fracture?.life > 0 ? 'Crystal shattered.'
       : state.inUpdraft ? 'Updraft carrying you.'
       : state.wall ? state.wall.material.name + ' · Pull into the wall to jump away.'
