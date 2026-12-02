@@ -12,7 +12,13 @@ Choose **Movement Dojo** from the title screen. Use **A/D** or **←/→** to wa
 2. While sliding, pull toward the wall and down, then release to launch up and away. The aim preview follows your slide. Aim high enough to catch dry stone on the opposite side.
 3. Blue wet stone won't hold a grip. Use the higher dry section or find a stable landing. Reach the training arch to finish.
 
-The dojo is separate from the five-chamber expedition save. The sword on the character is visual in this milestone.
+The dojo is separate from the five-chamber expedition save.
+
+## Try Patrol Tunnel
+
+Choose **Patrol Tunnel** from the title screen. Walk toward the centipede with **A/D**, **←/→**, or the on-screen arrows. When the centipede is in reach, press **F** or tap **Sword**, then jump past while it staggers. A swing costs 12 stamina and takes just under two seconds to recover. The centipede recovers and resumes its patrol.
+
+You can also watch its pattern and take the overhead shelves. The aiming dots preview the terrain. Use the moving centipede itself to judge timing. Reach the far arch, then choose **Try another route** to replay. Patrol Tunnel uses separate session progress.
 
 ## Play on a Mac
 
@@ -69,7 +75,8 @@ Progress is stored per browser and address. If the browser restricts storage whe
 Plain Canvas 2D, Pointer Events, and optional Web Audio allow the prototype to open directly from disk. The simulation runs at a fixed time step and uses the same launch rules for guidance and live play.
 
 - `levels.js` defines chambers, terrain, passages, food, and camps.
-- `physics.js` handles movement, stamina, contact, and prediction.
+- `physics.js` handles movement, jump stamina, contact, and prediction.
+- `combat.js` handles patrol movement, sword range, stamina, stagger, and predator contact.
 - `art.js` renders the caverns and characters. `game.js` handles input, camera, screens, and audio.
 - `progress.js` handles chamber transitions and browser storage.
 
@@ -78,7 +85,7 @@ Plain Canvas 2D, Pointer Events, and optional Web Audio allow the prototype to o
 Run the simulation suite with an available Node.js 22 or newer:
 
 ```sh
-node --test tests/game.test.cjs
+node --test tests/*.test.cjs
 ```
 
 For the automated browser check, start an installed Chrome with a dedicated temporary profile:

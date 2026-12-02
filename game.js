@@ -1,10 +1,11 @@
 (function () {
-  const levels = { ...CricketLevels, dojo: NinjaTraining };
+  const levels = { ...CricketLevels, dojo: NinjaTraining, patrol: NinjaPatrol };
   const physics = CricketPhysics;
   const progressRules = CricketProgress;
   const field = document.querySelector('#field');
   const ctx = field.getContext('2d');
   const overlay = document.querySelector('#overlay');
+  const sword = document.querySelector('#sword');
   const hud = document.querySelector('#hud');
   const hint = document.querySelector('#hint');
   const mute = document.querySelector('#mute');
@@ -18,7 +19,7 @@
   const expedition = progressRules.load(storage, CricketLevels);
   let progress = expedition;
   let playtestRoom;
-  const playtestTargets = { dojo: 'finish', roots: 'crystal', well: 'gate', crystal: 'gate', gate: 'surface' };
+  const playtestTargets = { dojo: 'finish', patrol: 'finish', roots: 'crystal', well: 'gate', crystal: 'gate', gate: 'surface' };
   let screen = 'menu';
   let state = physics.create(levels[progress.chamber]);
   let camera = 0;
@@ -112,7 +113,8 @@
     overlay.replaceChildren();
     const playing = screen === 'playing';
     hud.hidden = !playing;
-    walkControls.hidden = !playing || progress.chamber !== 'dojo';
+    walkControls.hidden = !playing || !(progress.chamber === 'dojo' || state.combat);
+    sword.hidden = !playing || !state.combat;
     hint.hidden = !playing;
     camp.hidden = !playing;
     passage.hidden = true;
@@ -126,7 +128,7 @@
     const heading = document.createElement(screen === 'menu' ? 'h1' : 'h2');
     heading.textContent = {
       menu: 'Ninja Cricket', playtests: 'Choose a playtest', map: 'Cavern map', paused: 'Paused',
-      lost: 'Lost in the dark', crossed: playtestRoom === 'dojo' ? 'Training complete' : playtestRoom === 'gate' ? 'You reached the surface'
+      lost: 'Lost in the dark', crossed: playtestRoom === 'patrol' ? 'You crossed Patrol Tunnel' : playtestRoom === 'dojo' ? 'Training complete' : playtestRoom === 'gate' ? 'You reached the surface'
         : playtestRoom ? 'You crossed ' + levels[playtestRoom].name : '', won: 'You reached the surface'
     }[screen];
     card.append(heading);
@@ -144,11 +146,12 @@
       describe('Deep beneath the roots, find your way to daylight.');
       add(progress.visited.size > 1 || progress.finished ? 'Continue' : 'Start exploring', recover, true);
       add('Movement Dojo', () => startPlaytest('dojo'));
+      add('Patrol Tunnel', () => startPlaytest('patrol'));
       add('Playtests', () => renderScreen('playtests'));
     } else if (screen === 'playtests') {
       const choices = document.createElement('div');
       choices.className = 'playtest-actions';
-      for (const room of Object.keys(playtestTargets).filter(room => room !== 'dojo')) {
+      for (const room of Object.keys(playtestTargets).filter(room => playtestTargets[room] !== 'finish')) {
         choices.append(button(levels[room].name + ' playtest', () => startPlaytest(room)));
       }
       card.append(choices);
@@ -173,7 +176,8 @@
       add('Return to camp', recover);
       add('Main menu', () => renderScreen('menu'));
     } else if (screen === 'lost') {
-      const reason = state.hazard === 'spikes' ? 'Sharp crystals caught the cricket.'
+      const reason = state.hazard === 'centipede' ? 'The centipede caught you.'
+        : state.hazard === 'spikes' ? 'Sharp crystals caught the cricket.'
         : state.hazard === 'pool' ? 'The cricket fell into a spore pool.' : 'The cricket missed a landing.';
       describe(reason);
       if (state.checkpoint) add('Retry from checkpoint', retry, true);
@@ -194,6 +198,7 @@
 
   function loadState(next) {
     state = next;
+    state.combat = NinjaCombat.create(state.level);
     camera = cameraTarget();
     elapsed = 0;
     currentLevel.textContent = state.level.name;
@@ -260,11 +265,14 @@
       passage.hidden = !exit;
       if (exit) {
         passage.textContent = exit.to === 'surface' ? 'Reach the surface'
-          : exit.to === 'finish' ? 'Finish training'
+          : exit.to === 'finish' ? (state.combat ? 'Leave Patrol Tunnel' : 'Finish training')
           : exit.link ? 'Enter upper passage' : 'Enter ' + levels[exit.to].name;
       }
     }
-    const message = state.fracture?.life > 0 ? 'Crystal shattered.'
+    if (state.combat) sword.disabled = !NinjaCombat.canStrike(state);
+    const message = state.combat?.creatures.some(creature => creature.stagger > 0) ? 'Centipede staggered. Jump past!'
+      : state.combat && NinjaCombat.canStrike(state) && NinjaCombat.targets(state).length ? 'Centipede in reach. Strike, then jump past.'
+      : state.fracture?.life > 0 ? 'Crystal shattered.'
       : state.inUpdraft ? 'Updraft carrying you.'
       : state.wall ? state.wall.material.name + ' · Pull into the wall to jump away.'
       : state.grip ? 'Root caught. Pull back to jump again.'
@@ -322,6 +330,15 @@
   window.addEventListener('blur', () => { walkKeys.clear(); walkTouch = 0; });
   window.addEventListener('keyup', event => walkKeys.delete(event.key.toLowerCase()));
 
+  function swingSword() {
+    if (screen === 'playing' && !aim && NinjaCombat.strike(state)) {
+      const staggered = state.combat.result === 'staggered';
+      tone(staggered ? 510 : 290, 110, 0.15);
+      updateHud();
+    }
+  }
+
+  sword.addEventListener('click', swingSword);
   mute.addEventListener('click', () => {
     expedition.sound = !expedition.sound;
     progress.sound = expedition.sound;
@@ -347,6 +364,7 @@
     else if (key === 'm' && screen === 'playing') renderScreen('map');
     else if (key === 'r' && screen === 'playing') recover();
     else if (key === 'e' && screen === 'playing') traverse();
+    else if (key === 'f') swingSword();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && screen === 'playing') renderScreen('paused', false);
@@ -363,6 +381,7 @@
         const left = walkKeys.has('arrowleft') || walkKeys.has('a');
         const right = walkKeys.has('arrowright') || walkKeys.has('d');
         physics.step(state, aim ? 0 : walkTouch || Number(right) - Number(left));
+        NinjaCombat.step(state, physics.settings.dt);
         if (!bounced && state.springUsed) tone(215, 690, 0.22);
         if (state.broken.size > brokenBefore) tone(570, 135, 0.17);
         if (!inUpdraft && state.inUpdraft) tone(180, 390, 0.3);

@@ -344,6 +344,51 @@
     ellipse(ctx, x + 3, y - 9, 4, 2, '#f5ffcb', -0.45);
   }
 
+  function drawCentipede(ctx, creature, time) {
+    const { x, y, direction, halfWidth, stagger } = creature;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(direction, 1);
+    const pace = stagger ? 0.014 : 0.085;
+    for (let i = 0; i < 10; i++) {
+      const px = -halfWidth + 9 + i * (2 * halfWidth - 28) / 9;
+      const py = Math.sin(x * pace + i * 0.8) * 3;
+      const stride = Math.sin(time / (stagger ? 160 : 68) + i * 1.4) * (stagger ? 3 : 7);
+      line(ctx, '#db8847', 2.5, [[px - 3, py + 2], [px + stride, py + 12], [px + stride + 5, 20]]);
+      ellipse(ctx, px, py, 10.5, 9.5, i % 2 ? '#a65239' : '#c66c43');
+      ellipse(ctx, px + 1, py - 3, 7, 2.3, '#ecaa65');
+    }
+    const head = halfWidth - 13;
+    ellipse(ctx, head, -2, 14, 11, '#702e36');
+    ellipse(ctx, head + 6, -5, 2.8, 3, '#ffe3a5');
+    line(ctx, '#edaa62', 2, [[head + 7, -10], [head + 13, -19], [head + 22, -24]]);
+    line(ctx, '#c87850', 2, [[head + 2, -11], [head + 7, -24], [head + 15, -28]]);
+    ctx.restore();
+    if (stagger) {
+      glow(ctx, x, y - 12, 45, '#fce4a74d');
+      for (let i = 0; i < 3; i++) {
+        const angle = time / 160 + i * Math.PI * 2 / 3;
+        ellipse(ctx, x + Math.cos(angle) * 25, y - 25 + Math.sin(angle) * 5, 3, 3, '#fff0b6');
+      }
+    }
+  }
+
+  function drawSword(ctx, state) {
+    const { flash, swingFacing } = state.combat;
+    if (!flash) return;
+    const { x, y } = state.player;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(swingFacing, 1);
+    ctx.globalAlpha = flash / NinjaCombat.settings.flash;
+    ctx.strokeStyle = '#fff2c4';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(7, 0, NinjaCombat.settings.reach - 9, -0.63, 0.43);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit) {
     const theme = palettes[id] || palettes.hush;
     scenery(ctx, camera, palettes[id] ? id : 'hush', time);
@@ -382,6 +427,9 @@
 
     for (const box of state.level.hazards || []) hazard(ctx, box, time, camera);
     if (state.level.spring) springMushroom(ctx, state.level.spring, state.springFlash, time);
+    if (state.combat) {
+      for (const creature of state.combat.creatures) drawCentipede(ctx, creature, time);
+    }
     crystalFragments(ctx, state.fracture);
     for (const grip of state.level.grips || []) hangingRoot(ctx, grip, state.grip === grip, time);
     checkpointMarker(ctx, state, time);
@@ -447,6 +495,7 @@
       const pose = state.wall || state.grip ? 'grip' : aim ? 'aim' : state.player.still && state.player.still < CricketPhysics.settings.settleTime ? 'land'
         : Math.abs(state.player.vy) > 32 ? 'air' : 'idle';
       cricket(ctx, state.player, pose);
+      if (state.combat) drawSword(ctx, state);
     }
     ctx.restore();
   }

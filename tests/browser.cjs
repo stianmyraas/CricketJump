@@ -3,7 +3,7 @@ const { pathToFileURL } = require('node:url');
 const { resolve } = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { CricketPhysics: physics } = require('../physics.js');
-const { CricketLevels: levels } = require('../levels.js');
+const { CricketLevels: levels, NinjaPatrol } = require('../levels.js');
 const { CricketProgress: progress } = require('../progress.js');
 const { tours, sporeWell, crystalVault, daybreakShaft, rootGallery } = require('./routes.cjs');
 
@@ -114,6 +114,28 @@ async function main() {
     await clearSave();
     await reload();
     await heading('Ninja Cricket');
+    await click('Patrol Tunnel');
+    await label('Patrol Tunnel');
+    await delay(120);
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'd', code: 'KeyD' });
+    await until('document.querySelector("#hint").textContent.startsWith("Centipede in reach")');
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'd', code: 'KeyD' });
+    await click('Sword');
+    await until('document.querySelector("#hint").textContent.startsWith("Centipede staggered") && document.querySelector("#sword").disabled');
+    await click('Return to camp');
+    await delay(120);
+    const patrol = physics.create(NinjaPatrol);
+    for (const vector of [[54, -86], [60, -70], [45, -48]]) await jump(patrol, ...vector);
+    await until('!document.querySelector("#passage").hidden');
+    await click('Leave Patrol Tunnel');
+    await heading('You crossed Patrol Tunnel');
+    await click('Try another route');
+    await label('Patrol Tunnel');
+    await evaluate('document.querySelector("#pause").click()');
+    await click('Main menu');
+    assert.equal(await evaluate('localStorage.getItem("cricket-jump-expedition-v1")'), null);
+    console.log('Desktop Chrome: centipede encounter, sword stagger, shelf bypass and replay');
+
     await click('Movement Dojo');
     await label('Movement Dojo');
     await delay(120);

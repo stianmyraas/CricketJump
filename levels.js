@@ -77,9 +77,19 @@
     exits: [{ to: 'finish', x: 604, y: 137 }],
     food: [[269, 345], [510, 225], [565, 132], [703, 353]]
   };
-  for (const chamber of [...Object.values(chambers), training]) {
+  const patrol = {
+    name: 'Patrol Tunnel', width: 1180, camp: [226, 441],
+    hint: 'Watch the patrol. Jump over it, or strike when it closes in and jump past.',
+    terrain: [rock(0, 460, 1180), ledge(370, 344, 141), ledge(655, 298, 142)],
+    exits: [{ to: 'finish', x: 1040, y: 441 }],
+    food: [[435, 317], [723, 270], [936, 434]],
+    checkpoint: [926, 441],
+    patrols: [{ x: 530, y: 439, min: 442, max: 800, direction: -1, speed: 100, halfWidth: 76 }]
+  };
+  for (const chamber of [...Object.values(chambers), training, patrol]) {
     chamber.terrain.unshift(rock(0, -90, chamber.width, 112));
   }
   root.CricketLevels = chambers;
   root.NinjaTraining = training;
+  root.NinjaPatrol = patrol;
 })(typeof module === 'object' ? module.exports : globalThis);

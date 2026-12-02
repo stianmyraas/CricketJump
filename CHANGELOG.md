@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0 — Patrol Tunnel
+
+- Added a timed patrol encounter with a centipede and an overhead bypass.
+- Added a stamina-powered sword strike, temporary stagger, and keyboard and touch controls.
+
 ## 0.8.0 — Ninja Cricket movement foundation
 
 - Renamed the playable build and redrew the cricket with a headband, dark clothing, and a sheathed sword.

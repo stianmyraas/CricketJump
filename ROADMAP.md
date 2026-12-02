@@ -9,7 +9,7 @@ Evaluate staying on Canvas against an engine with stronger level editing, animat
 ## Milestones
 
 1. **Movement.** Validate dry, rough, and wet walls in the dojo, tune the remaining materials with representative geometry, add curved and uneven landings, improve character animation, and playtest on physical iOS and Android hardware.
-2. **Combat and predators.** Add a defensive sword strike and one patrolling centipede. Validate staggering and escape timing before adding the hunting spider and territorial predator.
+2. **Combat and predators.** Patrol Tunnel now has a defensive sword strike, a patrolling centipede, and a bypass. Playtest the stagger and escape timing, then add the hunting spider and territorial predator with their own behavior states.
 3. **Ecosystem.** Establish shared creature perception and rules for pursuit, retreat, and interactions between species.
 4. **World architecture.** Separate camera, movement and contact handling, and world simulation as their needs grow. Build persistent chamber state and vertical scrolling on top of the existing exits, map, checkpoints, and saves.
 5. **Vertical slice.** Connect distinct dry and wet chambers, a combat encounter, hidden passages, and a meaningful surface approach.
