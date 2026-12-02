@@ -424,3 +424,43 @@ test('grounded walking can wrap and the aim preview marks both edges', () => {
   assert.ok(marks[1][0] > aimed.level.width - 10);
   assert.equal(aimed.wraps, undefined);
 });
+
+test('the up-arrow hop is short, uses jump stamina, and cannot repeat in the air', () => {
+  const state = physics.create(levels.hush);
+  const startY = state.player.y;
+  assert.ok(physics.hop(state));
+  assert.equal(physics.hop(state), false);
+  assert.ok(state.stamina < 100);
+  let highest = startY;
+  for (let i = 0; i < 180 && !physics.ready(state); i++) {
+    physics.step(state);
+    highest = Math.min(highest, state.player.y);
+  }
+  assert.ok(highest < startY - 15 && highest > startY - 38);
+  assert.equal(state.player.y, startY);
+  assert.ok(physics.ready(state));
+});
+
+test('crouching keeps the feet planted and crawling clears the dojo overhang', () => {
+  const { NinjaTraining } = require('../levels.js');
+  const standing = physics.create(NinjaTraining);
+  for (let step = 0; step < 150; step++) physics.step(standing, 1);
+  assert.ok(standing.player.x < 402);
+
+  const crawler = physics.create(NinjaTraining);
+  const startFoot = crawler.player.y + physics.settings.radius;
+  physics.step(crawler, 0, true);
+  assert.equal(crawler.player.y + physics.settings.crouchRadius, startFoot);
+  assert.equal(physics.hop(crawler), false);
+  for (let step = 0; step < 116; step++) physics.step(crawler, 1, true);
+  assert.ok(crawler.player.x > 402 && crawler.player.x < 438);
+  assert.ok(Math.abs(crawler.player.vx) < physics.settings.walkSpeed);
+  physics.step(crawler);
+  assert.equal(crawler.player.crouched, true);
+  assert.equal(physics.launch(crawler, 45, -65), false);
+
+  for (let step = 0; step < 160; step++) physics.step(crawler, 1);
+  assert.ok(crawler.player.x > 438 + physics.settings.radius);
+  assert.equal(crawler.player.crouched, false);
+  assert.equal(crawler.player.y + physics.settings.radius, startFoot);
+});

@@ -26,6 +26,7 @@
   const walkControls = document.querySelector('#walk-controls');
   const walkKeys = new Set();
   let walkTouch = 0;
+  let walkPointer;
   let aim;
   let dots = [];
   let previous = 0;
@@ -111,6 +112,7 @@
     clearAim();
     walkKeys.clear();
     walkTouch = 0;
+    walkPointer = undefined;
     overlay.replaceChildren();
     const playing = screen === 'playing';
     hud.hidden = !playing;
@@ -303,6 +305,7 @@
       : predator?.mode === 'return' ? 'The spider lost sight of you.'
       : state.fracture?.life > 0 ? 'Crystal shattered.'
       : state.inUpdraft ? 'Updraft carrying you.'
+      : state.player.crouched ? 'Crouched. Hold a direction to crawl.'
       : state.wall ? state.wall.material.name + ' · Pull into the wall to jump away.'
       : state.grip ? 'Root caught. Pull back to jump again.'
       : !physics.velocity(0, -20, state.stamina) ? 'Stamina depleted. Rest at a lantern or return to camp.'
@@ -315,12 +318,23 @@
     return [(event.clientX - bounds.left) * 960 / bounds.width + camera.x, (event.clientY - bounds.top) * 540 / bounds.height + camera.y];
   }
 
+  function updateWalkTarget(event) {
+    const [x, y] = point(event);
+    walkPointer.x = Math.max(8, Math.min(state.level.width - 8, x));
+    walkPointer.y = y;
+  }
+
   field.addEventListener('pointerdown', event => {
-    if (screen !== 'playing' || aim || !physics.ready(state) || event.button !== 0) return;
+    if (screen !== 'playing' || aim || walkPointer || event.button !== 0) return;
     const [x, y] = point(event);
     const targetRadius = Math.max(31, 24 * 960 / field.getBoundingClientRect().width);
-    if (Math.hypot(state.player.x - x, state.player.y - y) > targetRadius) return;
-    aim = { id: event.pointerId, x, y, dx: 0, dy: 0 };
+    if (Math.hypot(state.player.x - x, state.player.y - y) <= targetRadius) {
+      if (!physics.ready(state)) return;
+      aim = { id: event.pointerId, x, y, dx: 0, dy: 0 };
+    } else {
+      walkPointer = { id: event.pointerId };
+      updateWalkTarget(event);
+    }
     field.setPointerCapture(event.pointerId);
   });
 
@@ -331,19 +345,27 @@
   }
 
   field.addEventListener('pointermove', event => {
+    if (walkPointer?.id === event.pointerId) {
+      updateWalkTarget(event);
+      return;
+    }
     if (aim?.id !== event.pointerId) return;
     updateAim(event);
     aim.stamina = state.stamina;
     dots = physics.trajectory(state, aim.dx, aim.dy);
   });
   field.addEventListener('pointerup', event => {
+    if (walkPointer?.id === event.pointerId) walkPointer = undefined;
     if (aim?.id !== event.pointerId) return;
     updateAim(event);
     if (physics.launch(state, aim.dx, aim.dy)) tone(135, 280, 0.16);
     clearAim();
   });
   for (const type of ['pointercancel', 'lostpointercapture']) {
-    field.addEventListener(type, event => { if (aim?.id === event.pointerId) clearAim(); });
+    field.addEventListener(type, event => {
+      if (aim?.id === event.pointerId) clearAim();
+      if (walkPointer?.id === event.pointerId) walkPointer = undefined;
+    });
   }
 
   for (const control of walkControls.querySelectorAll('button')) {
@@ -356,7 +378,11 @@
     }
   }
 
-  window.addEventListener('blur', () => { walkKeys.clear(); walkTouch = 0; });
+  window.addEventListener('blur', () => {
+    walkKeys.clear();
+    walkTouch = 0;
+    walkPointer = undefined;
+  });
   window.addEventListener('keyup', event => walkKeys.delete(event.key.toLowerCase()));
 
   function swingSword() {
@@ -381,9 +407,14 @@
   document.querySelector('#pause').addEventListener('click', () => renderScreen('paused'));
   window.addEventListener('keydown', event => {
     const key = event.key.toLowerCase();
-    if (screen === 'playing' && ['arrowleft', 'arrowright', 'a', 'd'].includes(key)) {
+    if (screen === 'playing' && ['arrowleft', 'arrowright', 'arrowdown', 'a', 'd'].includes(key)) {
       event.preventDefault();
       walkKeys.add(key);
+      return;
+    }
+    if (screen === 'playing' && key === 'arrowup') {
+      event.preventDefault();
+      if (!event.repeat && !aim && !walkKeys.has('arrowdown') && physics.hop(state)) tone(165, 235, 0.12);
       return;
     }
     if (event.repeat) return;
@@ -399,6 +430,17 @@
     if (document.hidden && screen === 'playing') renderScreen('paused', false);
   });
 
+  function walkInput() {
+    if (aim) return 0;
+    if (walkPointer) {
+      const gap = walkPointer.x - state.player.x;
+      return Math.abs(gap) <= 7 ? 0 : Math.sign(gap) * Math.min(1, Math.abs(gap) / 22);
+    }
+    const left = walkKeys.has('arrowleft') || walkKeys.has('a');
+    const right = walkKeys.has('arrowright') || walkKeys.has('d');
+    return walkTouch || Number(right) - Number(left);
+  }
+
   function frame(now) {
     if (screen === 'playing') {
       const delta = Math.min(0.05, (now - previous) / 1000);
@@ -410,9 +452,7 @@
         const brokenBefore = state.broken.size;
         const inUpdraft = state.inUpdraft;
         const heldRoot = state.grip;
-        const left = walkKeys.has('arrowleft') || walkKeys.has('a');
-        const right = walkKeys.has('arrowright') || walkKeys.has('d');
-        physics.step(state, aim ? 0 : walkTouch || Number(right) - Number(left));
+        physics.step(state, walkInput(), walkKeys.has('arrowdown'));
         NinjaCombat.step(state, physics.settings.dt);
         if (!bounced && state.springUsed) tone(215, 690, 0.22);
         if (state.broken.size > brokenBefore) tone(570, 135, 0.17);
@@ -443,7 +483,7 @@
     previous = now;
     const menu = screen === 'menu';
     CricketArt.draw(ctx, menu ? backdrop : state, menu ? 'hush' : progress.chamber,
-      menu ? 0 : camera.x, aim, dots, now, menu, activeExit, menu ? 0 : camera.y);
+      menu ? 0 : camera.x, aim, dots, now, menu, activeExit, menu ? 0 : camera.y, walkPointer);
     requestAnimationFrame(frame);
   }
 

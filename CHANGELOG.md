@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0 — Ground movement
+
+- Animated walking and crawling with alternating strides.
+- Added mouse and touch hold-to-walk alongside drag-to-jump.
+- Added the Up-arrow hop, Down-arrow crouch, and directional crawl, including clearance under low overhangs.
+
 ## 0.13.0 — Horizontal wrapping
 
 - Added left-to-right and right-to-left wrapping in every chamber and trial, with momentum preserved across clear edges.

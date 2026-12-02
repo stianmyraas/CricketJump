@@ -79,6 +79,23 @@ async function main() {
     }
   }
 
+  async function holdWalkToRootArch(touch) {
+    const point = await fieldPoint(130, 410);
+    if (touch) {
+      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    } else {
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', buttons: 1, clickCount: 1 });
+    }
+    await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === "Enter Root Gallery"');
+    if (touch) {
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } else {
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 });
+    }
+    await click('Return to camp');
+    await delay(120);
+  }
+
   async function jump(state, dx, dy, touch = false, onLaunch) {
     const { x, y } = state.player;
     const camera = Math.max(0, Math.min(state.level.width - 960, x - 400));
@@ -118,6 +135,8 @@ async function main() {
     await click('Start exploring');
     await label('Hush Grotto');
     await delay(120);
+    await holdWalkToRootArch(false);
+    console.log('Desktop Chrome: click and hold walks to the target arch and stops');
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'a', code: 'KeyA' });
     await until('document.querySelector("#hint").textContent === "Wrapped to the opposite edge."');
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA' });
@@ -209,6 +228,21 @@ async function main() {
     await click('Movement Dojo');
     await label('Movement Dojo');
     await delay(120);
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowUp', code: 'ArrowUp' });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowUp', code: 'ArrowUp' });
+    await until('document.querySelector("#stamina").value < 100');
+    await delay(900);
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown' });
+    await until('document.querySelector("#hint").textContent.startsWith("Crouched")');
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight' });
+    await delay(1100);
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowDown', code: 'ArrowDown' });
+    assert.match(await evaluate('document.querySelector("#hint").textContent'), /^Crouched/);
+    await until('!document.querySelector("#hint").textContent.startsWith("Crouched")');
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight' });
+    await click('Return to camp');
+    await delay(120);
+    console.log('Desktop Chrome: Up-arrow hop, Down-arrow crouch, and crawl with clearance');
     await drag(await fieldPoint(365, 441), await fieldPoint(425, 533), false);
     await until('document.querySelector("#hint").textContent.startsWith("Rough stone")');
     await evaluate('document.querySelector("#pause").click()');
@@ -365,6 +399,8 @@ async function main() {
     await click('Start exploring');
     await label('Hush Grotto');
     await delay(150);
+    await holdWalkToRootArch(true);
+    console.log('Mobile-sized Chrome: touch and hold walks to the target arch and stops');
     await drag(await fieldPoint(315, 441), await fieldPoint(415, 511), true);
     await until('document.querySelector("#hint").textContent === "Wrapped to the opposite edge."');
     await click('Return to camp');

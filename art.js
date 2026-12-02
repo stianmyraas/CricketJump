@@ -171,17 +171,30 @@
     line(ctx, '#af834d', 2, [[x - 17, y - 7], [x - 5, y - 7]]);
   }
 
-  function cricket(ctx, player, pose) {
+  function cricket(ctx, player, pose, time) {
     const airborne = pose === 'air';
-    const squash = pose === 'aim' ? 0.83 : pose === 'land' ? 0.88 : 1;
-    const facing = player.vx < -16 ? -1 : 1;
+    const crawling = player.crouched && pose === 'walk';
+    const walking = pose === 'walk';
+    const squash = player.crouched ? 0.56 : pose === 'aim' ? 0.83 : pose === 'land' ? 0.88 : 1;
+    const facing = player.facing || (player.vx < -16 ? -1 : 1);
+    const stride = walking ? time / (crawling ? 97 : 69) : 0;
+    const sweep = Math.sin(stride) * (crawling ? 6 : 10);
+    const bob = walking ? -Math.abs(Math.sin(stride)) * (crawling ? 1.5 : 3.5) : 0;
     ctx.save();
-    ctx.translate(player.x, player.y + (1 - squash) * 17);
+    ctx.translate(player.x, player.y + bob + (player.crouched ? 1 : (1 - squash) * 17));
     ctx.rotate(airborne ? Math.max(-0.5, Math.min(0.5, player.vy / 1100)) * facing : 0);
-    ctx.scale(facing, squash);
-    line(ctx, '#284b2e', 5, [[-10, 4], [-20, airborne ? 7 : -2], [-11, 15], [-24, 17]]);
-    if (pose === 'grip') line(ctx, '#284b2e', 4, [[5, 7], [19, -2], [12, -14]]);
-    else line(ctx, '#284b2e', 4, [[5, 8], [9, 16], [17, 16]]);
+    ctx.scale(facing * (player.crouched ? 1.05 : 1), squash);
+    if (walking) {
+      const lift = Math.max(0, Math.cos(stride)) * 5;
+      const otherLift = Math.max(0, -Math.cos(stride)) * 5;
+      line(ctx, '#1d412e', 4, [[-6, 6], [-15 - sweep * 0.5, 11], [-23 - sweep, 16 - otherLift]]);
+      line(ctx, '#416847', 5, [[-10, 4], [-19 + sweep * 0.5, 2], [-18 + sweep, 16 - lift]]);
+      line(ctx, '#355a39', 4, [[6, 8], [11 - sweep * 0.4, 13], [18 - sweep, 17 - otherLift]]);
+    } else {
+      line(ctx, '#284b2e', 5, [[-10, 4], [-20, airborne ? 7 : -2], [-11, 15], [-24, 17]]);
+      if (pose === 'grip') line(ctx, '#284b2e', 4, [[5, 7], [19, -2], [12, -14]]);
+      else line(ctx, '#284b2e', 4, [[5, 8], [9, 16], [17, 16]]);
+    }
     ellipse(ctx, -4, 0, 19, 12, '#315a34', -0.12);
     ellipse(ctx, -6, -2, 17, 9, '#75a744', -0.18);
     ellipse(ctx, -9, -2, 12, 5, '#aaca58', -0.25);
@@ -439,7 +452,7 @@
     }
   }
 
-  function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit, cameraY = 0) {
+  function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit, cameraY = 0, walkTarget) {
     const theme = palettes[id] || palettes.hush;
     scenery(ctx, camera, palettes[id] ? id : 'hush', time, cameraY);
     ctx.save();
@@ -511,9 +524,16 @@
       ctx.save();
       ctx.translate(725, 352);
       ctx.scale(3.25, 3.25);
-      cricket(ctx, { x: 0, y: Math.sin(time / 460) * 2, vx: 80, vy: -160 }, 'air');
+      cricket(ctx, { x: 0, y: Math.sin(time / 460) * 2, vx: 80, vy: -160 }, 'air', time);
       ctx.restore();
     } else {
+      if (walkTarget) {
+        ctx.strokeStyle = '#f6e8bfa0';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(walkTarget.x, walkTarget.y, 8, 5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       glow(ctx, state.player.x, state.player.y, 66, '#b8ca9246');
       if (aim) {
         const { x, y } = state.player;
@@ -556,9 +576,11 @@
           ellipse(ctx, px, py, radius, radius, marker === 'airflow' ? '#b7efe2' : '#f6e8bf');
         });
       }
-      const pose = state.wall || state.grip ? 'grip' : aim ? 'aim' : state.player.still && state.player.still < CricketPhysics.settings.settleTime ? 'land'
+      const pose = state.wall || state.grip ? 'grip' : aim ? 'aim'
+        : state.grounded && Math.abs(state.player.vx) > 16 ? 'walk'
+        : state.player.still && state.player.still < CricketPhysics.settings.settleTime ? 'land'
         : Math.abs(state.player.vy) > 32 ? 'air' : 'idle';
-      cricket(ctx, state.player, pose);
+      cricket(ctx, state.player, pose, time);
       if (state.combat) drawSword(ctx, state);
     }
     ctx.restore();

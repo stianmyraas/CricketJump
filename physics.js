@@ -5,7 +5,7 @@
   const settings = Object.freeze({
     dt: 1 / 120, gravity: 1120, radius: 19, maxPull: 145, minPull: 9,
     power: 6.1, bounce: 0.24, floorFriction: 0.83, settleTime: 0.09,
-    walkSpeed: 115, wallLaunchMin: 25,
+    walkSpeed: 115, crawlSpeed: 58, crouchRadius: 11, hopPull: 39, wallLaunchMin: 25,
     maxStamina: 100, maxJumpCost: 34, restRate: 1, foodValue: 45
   });
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
@@ -31,15 +31,18 @@
   }
 
   function launchVector(state, dx, dy) {
+    if (state.player.crouched && !canStand(state)) return null;
     const vector = velocity(dx, dy, state.stamina);
     return vector && (!state.wall || vector.vx * state.wall.normal >= settings.wallLaunchMin) ? vector : null;
   }
 
-  function launch(state, dx, dy) {
+  function launch(state, dx, dy, fromGround = false) {
     const vector = launchVector(state, dx, dy);
-    if (!ready(state) || !vector) return false;
+    if ((!ready(state) && !(fromGround && state.grounded && state.status === 'playing')) || !vector) return false;
+    changeStance(state, false);
     const { vx, vy, cost } = vector;
     Object.assign(state.player, { vx, vy, still: 0 });
+    if (vx) state.player.facing = Math.sign(vx);
     state.grounded = false;
     state.wall = undefined;
     state.releasedGrip = state.grip;
@@ -50,18 +53,40 @@
     return true;
   }
 
-  function circleContact(player, box) {
+  function hop(state) {
+    if (!state.grounded || state.player.crouched) return false;
+    return launch(state, clamp(state.player.vx / settings.power, -18, 18), -settings.hopPull, true);
+  }
+
+  function bodyRadius(player) {
+    return player.crouched ? settings.crouchRadius : settings.radius;
+  }
+
+  function canStand(state) {
+    const standing = { x: state.player.x, y: state.player.y - (settings.radius - settings.crouchRadius) };
+    return !state.level.terrain.some(box => !state.broken.has(box) && circleContact(standing, box, settings.radius));
+  }
+
+  function changeStance(state, crouch) {
+    const { player } = state;
+    if (Boolean(player.crouched) === crouch || (!crouch && !canStand(state))) return;
+    const foot = player.y + bodyRadius(player);
+    player.crouched = crouch;
+    player.y = foot - bodyRadius(player);
+  }
+
+  function circleContact(player, box, radius = bodyRadius(player)) {
     const dx = player.x - clamp(player.x, box.x, box.x + box.w);
     const dy = player.y - clamp(player.y, box.y, box.y + box.h);
     const distance = Math.hypot(dx, dy);
-    if (distance >= settings.radius) return null;
-    if (distance > 0) return [dx / distance, dy / distance, settings.radius - distance];
+    if (distance >= radius) return null;
+    if (distance > 0) return [dx / distance, dy / distance, radius - distance];
     return [
       [-1, 0, player.x - box.x],
       [1, 0, box.x + box.w - player.x],
       [0, -1, player.y - box.y],
       [0, 1, box.y + box.h - player.y]
-    ].sort((a, b) => a[2] - b[2]).map(([nx, ny, depth]) => [nx, ny, depth + settings.radius])[0];
+    ].sort((a, b) => a[2] - b[2]).map(([nx, ny, depth]) => [nx, ny, depth + radius])[0];
   }
 
   function wrapAcross(state) {
@@ -76,13 +101,13 @@
     if (!embedded.length) return true;
 
     const { x, y } = player;
-    const radius = settings.radius;
+    const radius = bodyRadius(player);
     const openings = embedded.flatMap(box => [
       { x, y: box.y - radius },
       { x: enteringFromRight ? box.x - radius : box.x + box.w + radius, y }
     ]).filter(point => point.x >= 0 && point.x < level.width &&
-      !solids.some(box => circleContact(point, box)) &&
-      !level.hazards?.some(box => circleContact(point, box)));
+      !solids.some(box => circleContact(point, box, radius)) &&
+      !level.hazards?.some(box => circleContact(point, box, radius)));
     const above = openings.filter(point => point.x === x).sort((a, b) => b.y - a.y);
     const safe = above[0] || openings.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
     if (safe) Object.assign(player, safe);
@@ -90,7 +115,7 @@
     return true;
   }
 
-  function step(state, walk = 0) {
+  function step(state, walk = 0, crouch = false) {
     if (state.status !== 'playing') return;
     const { dt, gravity, bounce, floorFriction } = settings;
     const player = state.player;
@@ -98,12 +123,17 @@
       state.stamina = Math.min(settings.maxStamina, state.stamina + settings.restRate * dt);
       return;
     }
+    if (state.grounded) changeStance(state, crouch);
+    const radius = bodyRadius(player);
     const heldWall = state.wall;
     let wall = heldWall;
     if (heldWall) player.vy = heldWall.material.slide;
-    if (walk && state.grounded) player.vx = walk * settings.walkSpeed;
+    if (walk && state.grounded) {
+      player.facing = Math.sign(walk);
+      player.vx = walk * (player.crouched ? settings.crawlSpeed : settings.walkSpeed);
+    }
     const previousX = player.x;
-    const previousFoot = player.y + settings.radius;
+    const previousFoot = player.y + radius;
     const draft = state.level.updraft;
     state.inUpdraft = Boolean(draft && player.x >= draft.x && player.x < draft.x + draft.w &&
       player.y >= draft.y && player.y < draft.y + draft.h);
@@ -120,12 +150,12 @@
     if (wrapped) wall = undefined;
     let onGround = false;
     const spring = state.level.spring;
-    const foot = player.y + settings.radius;
+    const foot = player.y + radius;
     if (!wrapped && spring && player.vy > 0 && previousFoot <= spring.y && foot >= spring.y) {
       const fraction = (spring.y - previousFoot) / (foot - previousFoot);
       const crossingX = previousX + (player.x - previousX) * fraction;
       if (crossingX >= spring.x && crossingX <= spring.x + spring.w) {
-        player.y = spring.y - settings.radius;
+        player.y = spring.y - radius;
         if (state.springUsed) {
           player.vy = 0;
           player.vx *= floorFriction;
@@ -164,7 +194,7 @@
       }
       if (box.kind === 'barrier' && Math.abs(nx) > 0.65 && impact >= box.threshold) {
         state.broken.add(box);
-        state.fracture = { x: player.x + nx * -settings.radius, y: player.y, life: 0.34 };
+        state.fracture = { x: player.x + nx * -radius, y: player.y, life: 0.34 };
         player.vx *= 0.81;
         continue;
       }
@@ -222,7 +252,7 @@
     }
     for (const food of state.food) {
       if (!food.eaten && state.stamina < settings.maxStamina - 5 &&
-          Math.hypot(player.x - food.x, player.y - food.y) < settings.radius + 13) {
+          Math.hypot(player.x - food.x, player.y - food.y) < radius + 13) {
         food.eaten = true;
         state.stamina = Math.min(settings.maxStamina, state.stamina + settings.foodValue);
       }
@@ -272,5 +302,5 @@
     return points;
   }
 
-  root.CricketPhysics = { settings, create, launch, ready, step, trajectory, velocity, launchVector, nearbyExit };
+  root.CricketPhysics = { settings, create, launch, ready, step, trajectory, velocity, launchVector, nearbyExit, hop };
 })(typeof module === 'object' ? module.exports : globalThis);

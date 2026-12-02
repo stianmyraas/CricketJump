@@ -9,7 +9,7 @@
   const chambers = {
     hush: {
       name: 'Hush Grotto', width: 2255, camp: [315, 441],
-      hint: 'Cross the broken floor. Glowing amber food restores stamina.',
+      hint: 'Hold the ground to walk. Pull back from the cricket to jump.',
       terrain: [rock(0, 460, 515), rock(575, 440, 256), ledge(975, 408, 146),
         ledge(1410, 342, 131), rock(1810, 428, 445), rock(1965, 368, 49, 60)],
       exits: [exit('roots', 130, 441, 207), exit('well', 2135, 409, 2067)],
@@ -70,8 +70,8 @@
   const wall = (x, y, w, h, material) => ({ x, y, w, h, material });
   const training = {
     name: 'Movement Dojo', width: 960, camp: [365, 441],
-    hint: 'Jump into dry or rough stone, then pull toward that wall to jump away.',
-    terrain: [rock(0, 460, 960), wall(90, 130, 154, 330, 'rough'),
+    hint: 'Try ↑ to hop or hold ↓ and move to crawl. Pull back to jump between the walls.',
+    terrain: [rock(0, 460, 960), rock(402, 407, 36, 24), wall(90, 130, 154, 330, 'rough'),
       wall(535, 255, 125, 205, 'wet'), wall(535, 156, 125, 99, 'dry'),
       rock(660, 380, 110, 80), rock(770, 303, 190)],
     exits: [{ to: 'finish', x: 604, y: 137 }],
