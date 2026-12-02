@@ -2,8 +2,9 @@ const fromCamp = {
   hush: { roots: [[-136, -16]], well: [[16, -88], [136, -88], [120, -88], [24, -88]] },
   roots: { web: [[56, -16]], hush: [[-96, -22]], crystal: [[124, -72], [48, -88], [124, -76]] },
   well: { web: [[-104, -64]], hush: [[-40, -40]], crystal: [[-96, -76]], gate: [[80, -64], [112, -88]], canopy: [[80, -64], [68, -34]] },
-  crystal: { roots: [[-104, -16]], well: [[24, -70], [136, -76], [56, -82]], gate: [[24, -70], [136, -76], [136, -64]], canopy: [[24, -70], [136, -76], [26, -92]] },
-  web: { roots: [[-32, -56]], well: [[24, -80], [40, -80], [96, -72], [120, -88], [112, -88], [128, -88]] },
+  crystal: { crossing: [[24, -88], [88, -80], [112, -56]], roots: [[-104, -16]], well: [[24, -70], [136, -76], [56, -82]], gate: [[24, -70], [136, -76], [136, -64]], canopy: [[24, -70], [136, -76], [26, -92]] },
+  web: { crossing: [[64, -48]], roots: [[-32, -56]], well: [[24, -80], [40, -80], [96, -72], [120, -88], [112, -88], [128, -88]] },
+  crossing: { web: [[-40, -40]], crystal: [[56, -88], [128, -72], [16, -88], [112, -88], [128, -48]] },
   gate: { crystal: [[-128, -16]], well: [[56, -28]], surface: [[52, -78], [108, -86], [132, -90]] },
 };
 
@@ -57,4 +58,9 @@ const rootGallery = {
   grips: [[104, -68], [100, -88], [76, -72], [90, -31]],
 };
 
-module.exports = { fromCamp, tours, sporeWell, crystalVault, daybreakShaft, rootGallery };
+const crossingGrotto = {
+  lower: [[96, -88], [104, -72], [96, -88], [96, -72], [56, -88]],
+  reverse: [[-136, -88], [-136, -56], [-104, -80]]
+};
+
+module.exports = { fromCamp, tours, sporeWell, crystalVault, daybreakShaft, rootGallery, crossingGrotto };

@@ -1,6 +1,6 @@
 (function (root) {
   const spider = typeof module === 'object' ? require('./spider.js').NinjaSpider : NinjaSpider;
-  const settings = Object.freeze({ cost: 12, reach: 74, cooldown: 1.9, flash: 0.20, stagger: 1.55, slow: 0.18 });
+  const settings = Object.freeze({ cost: 12, reach: 74, cooldown: 1.9, flash: 0.20, stagger: 1.55, slow: 0.18, clashTime: 1.85, retreatTime: 0.65, rematchDelay: 3.1 });
 
   function create(level) {
     if (!level.creatures?.length) return undefined;
@@ -70,6 +70,30 @@
     creature.x += Math.sign(delta) * Math.min(Math.abs(delta), creature.speed * speedScale * dt);
   }
 
+  function updateClash(state, dt) {
+    const combat = state.combat;
+    if (combat.clash) {
+      const clash = combat.clash;
+      clash.remaining -= dt;
+      if (clash.remaining > 0) return;
+      clash.patrol.direction = -clash.patrol.direction;
+      for (const creature of [clash.guard, clash.patrol]) {
+        creature.retreat = settings.retreatTime;
+        creature.rematch = settings.rematchDelay;
+      }
+      combat.clash = undefined;
+      return;
+    }
+
+    const guard = combat.creatures.find(creature => creature.kind === 'weaver');
+    const patrol = combat.creatures.find(creature => creature.kind === 'centipede');
+    if (!guard || !patrol || guard.stagger || patrol.stagger || guard.rematch > 0 || patrol.rematch > 0) return;
+    if (patrol.x >= guard.min && patrol.x <= guard.max && Math.abs(guard.x - patrol.x) <= guard.halfWidth + patrol.halfWidth + 18 &&
+        Math.abs(guard.y - patrol.y) < 50 && spider.sees(guard, patrol, state.level.terrain, state.broken)) {
+      combat.clash = { guard, patrol, remaining: settings.clashTime };
+    }
+  }
+
   function step(state, dt) {
     const combat = state.combat;
     if (!combat || state.status !== 'playing') return;
@@ -79,8 +103,13 @@
     combat.flash = Math.max(0, combat.flash - dt);
     const signal = state.webTouched;
     state.webTouched = undefined;
+    updateClash(state, dt);
+    const clash = combat.clash;
     for (const creature of combat.creatures) {
       creature.stagger = Math.max(0, creature.stagger - dt);
+      creature.retreat = Math.max(0, (creature.retreat || 0) - dt);
+      creature.rematch = Math.max(0, (creature.rematch || 0) - dt);
+      if (clash && (creature === clash.guard || creature === clash.patrol)) continue;
       const speedScale = creature.stagger ? settings.slow : 1;
       if (creature.kind === 'spider') {
         spider.step(creature, state, dt, speedScale);
@@ -93,8 +122,12 @@
           creature.direction = creature.x === creature.min ? 1 : -1;
         }
       }
-      if (!creature.stagger && Math.abs(player.x - creature.x) < creature.halfWidth + 15 &&
-          Math.abs(player.y - creature.y) < 28) {
+    }
+    if (!clash) updateClash(state, 0);
+    for (const creature of combat.creatures) {
+      const distracted = creature === combat.clash?.guard || creature === combat.clash?.patrol;
+      if (!distracted && !creature.retreat && !creature.stagger &&
+          Math.abs(player.x - creature.x) < creature.halfWidth + 15 && Math.abs(player.y - creature.y) < 28) {
         state.hazard = creature.kind;
         state.status = 'lost';
         return;

@@ -9,9 +9,9 @@ Evaluate staying on Canvas against an engine with stronger level editing, animat
 ## Milestones
 
 1. **Movement.** Validate dry, rough, and wet walls in the dojo, tune the remaining materials with representative geometry, add curved and uneven landings, improve character animation, and playtest on physical iOS and Android hardware.
-2. **Combat and predators.** Patrol Tunnel tests the defensive sword against a centipede patrol. Spider Hollow adds a hunter with line of sight, pursuit, and a return state. Web Hollow adds a territorial spider, a cuttable web, and a climbing bypass. The next combat milestone is an encounter where two creature species respond to one another.
+2. **Combat and predators.** Patrol Tunnel tests the defensive sword against a centipede patrol. Spider Hollow adds a hunter with line of sight, pursuit, and a return state. Web Hollow adds a territorial spider, a cuttable web, and a climbing bypass. Crossing Grotto adds a territorial encounter between the centipede and the web spider. Playtest the timing window before adding another creature interaction.
 3. **Ecosystem.** Establish shared creature perception and rules for pursuit, retreat, and interactions between species.
-4. **World architecture.** Separate camera, movement and contact handling, and world simulation as their needs grow. Build persistent chamber state on top of the existing exits, map, checkpoints, and saves. Web Hollow already scrolls on both axes and adds a loop between two existing chambers.
+4. **World architecture.** Separate camera, movement and contact handling, and world simulation as their needs grow. Build persistent chamber state on top of the existing exits, map, checkpoints, and saves. Web Hollow and Crossing Grotto scroll on both axes and add loops between existing chambers.
 5. **Vertical slice.** Connect distinct dry and wet chambers, a combat encounter, hidden passages, and a meaningful surface approach.
 6. **Expansion.** Add regions once the vertical slice supports navigation, resource decisions, and readable predator behavior.
 

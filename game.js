@@ -19,7 +19,7 @@
   const expedition = progressRules.load(storage, CricketLevels);
   let progress = expedition;
   let playtestRoom;
-  const playtestTargets = { dojo: 'finish', patrol: 'finish', spiders: 'finish', web: 'well', roots: 'crystal', well: 'gate', crystal: 'gate', gate: 'surface' };
+  const playtestTargets = { dojo: 'finish', patrol: 'finish', spiders: 'finish', web: 'well', crossing: 'crystal', roots: 'crystal', well: 'gate', crystal: 'gate', gate: 'surface' };
   let screen = 'menu';
   let state = physics.create(levels[progress.chamber]);
   let camera = { x: 0, y: 0 };
@@ -152,11 +152,12 @@
       add('Patrol Tunnel', () => startPlaytest('patrol'));
       add('Spider Hollow', () => startPlaytest('spiders'));
       add('Web Hollow', () => startPlaytest('web'));
+      add('Crossing Grotto', () => startPlaytest('crossing'));
       add('Main menu', () => renderScreen('menu'));
     } else if (screen === 'playtests') {
       const choices = document.createElement('div');
       choices.className = 'playtest-actions';
-      for (const room of Object.keys(playtestTargets).filter(room => room !== 'web' && playtestTargets[room] !== 'finish')) {
+      for (const room of Object.keys(playtestTargets).filter(room => !['web', 'crossing'].includes(room) && playtestTargets[room] !== 'finish')) {
         choices.append(button(levels[room].name + ' playtest', () => startPlaytest(room)));
       }
       card.append(choices);
@@ -279,15 +280,21 @@
           : exit.link ? 'Enter upper passage' : 'Enter ' + levels[exit.to].name;
       }
     }
-    if (state.combat) sword.disabled = !NinjaCombat.canStrike(state);
-    const predator = state.combat?.creatures[0];
+    const canStrike = NinjaCombat.canStrike(state);
+    if (state.combat) sword.disabled = !canStrike;
+    const target = canStrike ? NinjaCombat.targets(state)[0] : undefined;
+    const predator = state.combat?.creatures.find(creature => creature.stagger > 0) || target || state.combat?.creatures[0];
     const name = predator?.kind === 'weaver' ? 'Web spider' : predator?.kind === 'spider' ? 'Spider' : 'Centipede';
-    const message = state.combat?.flash && state.combat.result === 'cut' ? 'Web cut. Move before the spider reaches the strand.'
-      : predator && NinjaCombat.canStrike(state) && NinjaCombat.reachableWeb(state) ? 'Strand in reach. Use the sword to cut it.'
+    const clash = state.combat?.clash;
+    const closeToClash = clash && Math.abs(state.player.x - clash.guard.x) < 540 &&
+      Math.abs(state.player.y - clash.guard.y) < 220;
+    const message = closeToClash ? 'The predators are tangled. Get past while they’re distracted.'
+      : state.combat?.flash && state.combat.result === 'cut' ? 'Web cut. Move before the spider reaches the strand.'
+      : canStrike && NinjaCombat.reachableWeb(state) ? 'Strand in reach. Use the sword to cut it.'
       : predator?.mode === 'investigate' ? 'The web spider is checking the strand.'
       : predator?.mode === 'guard' && !predator.stagger ? 'The spider guards this stretch. Get above it or leave its territory.'
       : predator?.stagger > 0 ? name + ' staggered. Jump past!'
-      : predator && NinjaCombat.canStrike(state) && NinjaCombat.targets(state).length ? name + ' in reach. Strike, then jump past.'
+      : target ? name + ' in reach. Strike, then jump past.'
       : predator?.mode === 'alert' ? 'The spider spotted you.'
       : predator?.mode === 'chase' ? 'Spider pursuing. Break its line of sight.'
       : predator?.mode === 'return' ? 'The spider lost sight of you.'

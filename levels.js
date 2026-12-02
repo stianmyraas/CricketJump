@@ -49,7 +49,7 @@
         ledge(1002, 208, 149), ledge(1240, 183, 150),
         ledge(1248, 347, 126), ledge(1410, 270, 123),
         barrier(350, 402, 31, 53, 385), barrier(1175, 356, 33, 93, 430)],
-      exits: [exit('roots', 140, 436, 220), exit('well', 1690, 421, 1608), exit('gate', 1320, 164, 1270), exit('well', 1085, 189, 1018, 'canopy')],
+      exits: [exit('roots', 140, 436, 220), exit('well', 1690, 421, 1608), exit('gate', 1320, 164, 1270), exit('well', 1085, 189, 1018, 'canopy'), exit('crossing', 1785, 421, 1755)],
       hazards: [spikes(497, 497, 163), spikes(867, 495, 170), spikes(1267, 485, 186), spikes(1080, 430, 58)],
       checkpoint: [804, 215],
       food: [[216, 430], [405, 428], [415, 348], [599, 277], [804, 208], [1072, 182], [1280, 157], [745, 439], [1227, 423], [1307, 320], [1470, 243], [1518, 414]]
@@ -109,13 +109,34 @@
       { x: 1435, y: 510, w: 13, h: 320, kind: 'web' }
     ],
     grips: [{ x: 1390, y: 452, radius: 28 }, { x: 1738, y: 400, radius: 26 }],
-    exits: [exit('roots', 135, 811, 220), exit('well', 3050, 696, 2960)],
+    exits: [exit('roots', 135, 811, 220), exit('well', 3050, 696, 2960), exit('crossing', 550, 811, 470)],
     hazards: [pool(2221, 868, 164), spikes(2622, 833, 141)],
     checkpoint: [2110, 595],
     food: [[472, 799], [678, 715], [920, 622], [1200, 503], [1390, 452], [1665, 427],
       [1925, 490], [2155, 587], [2480, 543], [2540, 756], [2840, 687], [2150, 803]],
     creatures: [{ kind: 'weaver', x: 1710, y: 805, home: 1710, min: 1465, max: 1960,
       halfWidth: 29, direction: -1, speed: 196 }]
+  };
+  chambers.crossing = {
+    name: 'Crossing Grotto', width: 3720, height: 1040, camp: [270, 881],
+    hint: 'Watch for the spider and centipede to clash, or take the high stone shelves.',
+    terrain: [rock(0, 900, 2575), rock(2815, 817, 905, 260),
+      ledge(485, 805, 225), ledge(807, 723, 207), ledge(1110, 756, 213),
+      ledge(1185, 638, 190), ledge(1475, 541, 230), ledge(1790, 612, 246),
+      ledge(2160, 675, 205), ledge(2480, 727, 207), ledge(2805, 691, 181),
+      ledge(3120, 735, 185), rock(3270, 756, 68, 61)],
+    exits: [exit('web', 130, 881, 210), exit('crystal', 3535, 798, 3455)],
+    hazards: [spikes(2568, 966, 255)],
+    checkpoint: [2315, 656],
+    food: [[445, 871], [620, 779], [905, 694], [1155, 729], [1280, 607],
+      [1575, 513], [1890, 582], [2250, 649], [2480, 873], [2580, 700],
+      [2890, 665], [3170, 710], [3450, 772]],
+    creatures: [
+      { kind: 'weaver', x: 1660, y: 875, home: 1660, min: 1290, max: 1795,
+        halfWidth: 29, direction: -1, speed: 170 },
+      { kind: 'centipede', x: 1060, y: 879, min: 1000, max: 2040,
+        direction: 1, speed: 125, halfWidth: 76 }
+    ]
   };
   for (const chamber of [...Object.values(chambers), training, patrol, spiderHollow]) {
     chamber.terrain.unshift(rock(0, -90, chamber.width, 112));

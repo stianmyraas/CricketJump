@@ -4,11 +4,12 @@
     roots: ['#231c26', '#483438', '#574448', '#af8b6d'],
     well: ['#17192e', '#302745', '#4b3b62', '#a495c7'],
     crystal: ['#121b35', '#233454', '#385077', '#8bbadb'],
+    crossing: ['#211724', '#48303b', '#5d414a', '#bb9880'],
     web: ['#171a2a', '#363247', '#4b435b', '#9f92b2'],
     gate: ['#222c30', '#414945', '#576357', '#b0b69a']
   };
   const portalColors = {
-    hush: '#a6cbc5', roots: '#efbd8d', well: '#d1a9f0', crystal: '#a3dcea', gate: '#d0dfac', web: '#e4c9ee', surface: '#ffe5a1'
+    hush: '#a6cbc5', roots: '#efbd8d', well: '#d1a9f0', crystal: '#a3dcea', gate: '#d0dfac', web: '#e4c9ee', crossing: '#ffd6a2', surface: '#ffe5a1'
   };
   const fract = value => value - Math.floor(value);
   const noise = seed => fract(Math.sin(seed * 78.233 + 9.03) * 43758.5453);
@@ -398,6 +399,19 @@
     ctx.restore();
   }
 
+  function drawClash(ctx, clash, time) {
+    const x = (clash.guard.x + clash.patrol.x) / 2;
+    const y = (clash.guard.y + clash.patrol.y) / 2;
+    glow(ctx, x, y - 6, 80, '#f4ba855e');
+    for (let i = 0; i < 7; i++) {
+      const angle = time / 119 + i * Math.PI * 2 / 7;
+      const radius = 16 + ((time / 8 + i * 17) % 43);
+      const dx = Math.cos(angle) * radius;
+      const dy = Math.sin(angle) * radius * 0.42;
+      line(ctx, '#f6d3a0', 2.2, [[x + dx, y - 10 + dy], [x + dx * 1.25, y - 10 + dy * 1.4]]);
+    }
+  }
+
   function drawSword(ctx, state) {
     const { flash, swingFacing } = state.combat;
     if (!flash) return;
@@ -473,6 +487,7 @@
         else drawCentipede(ctx, creature, time);
       }
     }
+    if (state.combat?.clash) drawClash(ctx, state.combat.clash, time);
     crystalFragments(ctx, state.fracture);
     for (const grip of state.level.grips || []) hangingRoot(ctx, grip, state.grip === grip, time);
     checkpointMarker(ctx, state, time);

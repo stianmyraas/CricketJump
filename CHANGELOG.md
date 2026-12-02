@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0 — Crossing Grotto
+
+- Added a cavern linking Web Hollow and Crystal Vault, with a lower patrol floor and an overhead route.
+- Added autonomous clashes between the territorial spider and the centipede, creating a temporary opening for a timed crossing.
+
 ## 0.11.0 — Web Hollow
 
 - Added a multi-screen cavern with a territorial web spider, a sword-cut lower route, and an upper root route.

@@ -5,7 +5,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const { CricketPhysics: physics } = require('../physics.js');
 const { CricketLevels: levels, NinjaPatrol, NinjaSpiderHollow } = require('../levels.js');
 const { CricketProgress: progress } = require('../progress.js');
-const { fromCamp, tours, sporeWell, crystalVault, daybreakShaft, rootGallery } = require('./routes.cjs');
+const { fromCamp, tours, sporeWell, crystalVault, daybreakShaft, rootGallery, crossingGrotto } = require('./routes.cjs');
 
 async function main() {
   const port = Number(process.argv[2]);
@@ -115,6 +115,24 @@ async function main() {
     await clearSave();
     await reload();
     await heading('Ninja Cricket');
+    await click('Predator trials');
+    await click('Crossing Grotto');
+    await label('Crossing Grotto');
+    await delay(120);
+    const crossing = physics.create(levels.crossing);
+    const [approach, ...through] = crossingGrotto.lower;
+    await jump(crossing, ...approach);
+    await until('document.querySelector("#hint").textContent.startsWith("The predators are tangled")');
+    for (const vector of through) await jump(crossing, ...vector);
+    await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === "Enter Crystal Vault"');
+    await click('Enter Crystal Vault');
+    await heading('You crossed Crossing Grotto');
+    await click('Continue to Crystal Vault');
+    await label('Crystal Vault');
+    await evaluate('document.querySelector("#pause").click()');
+    await click('Main menu');
+    console.log('Desktop Chrome: autonomous predator clash, timed escape, and Crystal Vault transition');
+
     await click('Predator trials');
     await click('Web Hollow');
     await label('Web Hollow');

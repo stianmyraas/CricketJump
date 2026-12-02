@@ -174,3 +174,55 @@ test('Web Hollow supports a cut route, a root bypass, and backtracking from the 
   for (const vector of [[-32, -88], [-80, -72], [-136, -88], [-104, -64]]) jump(back, ...vector);
   assert.equal(physics.nearbyExit(back)?.to, 'roots');
 });
+
+
+test('territorial spider and centipede clash without the player and separate afterwards', () => {
+  const state = start(CricketLevels.crossing);
+  const [guard, patrol] = state.combat.creatures;
+  const originalDirection = patrol.direction;
+  until(state, () => Boolean(state.combat.clash));
+  assert.deepEqual([state.combat.clash.guard, state.combat.clash.patrol], [guard, patrol]);
+  const positions = [guard.x, patrol.x];
+  for (let i = 0; i < 90; i++) tick(state);
+  assert.deepEqual([guard.x, patrol.x], positions);
+  until(state, () => !state.combat.clash);
+  assert.equal(patrol.direction, -originalDirection);
+  assert.ok(guard.retreat > 0);
+  assert.ok(patrol.rematch > 0);
+  assert.equal(state.status, 'playing');
+});
+
+test('Crossing Grotto can be crossed during the clash or above it, and backtracked', () => {
+  const { fromCamp, crossingGrotto } = require('./routes.cjs');
+  const level = CricketLevels.crossing;
+  const lower = start(level);
+  const [approach, across, ...onward] = crossingGrotto.lower;
+  const early = start(level);
+  jump(early, ...approach);
+  assert.ok(physics.launch(early, ...across));
+  until(early, () => early.status === 'lost');
+  assert.ok(['weaver', 'centipede'].includes(early.hazard));
+
+  jump(lower, ...approach);
+  until(lower, () => Boolean(lower.combat.clash));
+  assert.ok(physics.launch(lower, ...across));
+  let usedOpening = false;
+  until(lower, () => {
+    const clash = lower.combat.clash;
+    if (clash && lower.player.x > clash.guard.x && lower.player.y > 821) usedOpening = true;
+    return physics.ready(lower);
+  });
+  assert.ok(usedOpening);
+  for (const vector of onward) jump(lower, ...vector);
+  assert.equal(physics.nearbyExit(lower)?.to, 'crystal');
+
+  const upper = start(level);
+  for (const vector of fromCamp.crossing.crystal) jump(upper, ...vector);
+  assert.equal(physics.nearbyExit(upper)?.to, 'crystal');
+
+  const east = level.exits.find(exit => exit.to === 'crystal').arrival;
+  const reverse = start(level);
+  Object.assign(reverse.player, { x: east[0], y: east[1] });
+  for (const vector of crossingGrotto.reverse) jump(reverse, ...vector);
+  assert.equal(physics.nearbyExit(reverse)?.to, 'web');
+});
