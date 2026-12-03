@@ -24,7 +24,7 @@ The game draws mechanical inspiration from Angry Birds and world-design inspirat
 
 Adventure Mode opens above ground. A regular cricket wanders through a meadow, falls into a hidden ninja dojo, and puts on its outfit before making a training jump into Hush Grotto.
 
-The objective is to reach the surface in an expedition designed for a 15–30 minute first completion. Eight large caverns have multiple routes that converge on Daybreak Shaft. Arches sit in separate clearings several screens apart, with platforming and predators between them. All underground passages support backtracking.
+The objective is to reach the surface in an expedition designed for a 15–30 minute first completion. Eight large caverns have multiple routes that converge on Daybreak Shaft. Arches sit in separate clearings several screens apart, with platforming and predators between them. All underground passages support backtracking. The floor climbs and descends through different elevations, and selected arches sit on high shelves reached by a series of upward jumps. Lanterns at the top mark safe arrival points from the adjoining chamber.
 
 The expedition has centipede patrols, territorial web spiders, and hunting spiders. Upper shelves offer a way around enemies, while the sword creates an opening at ground level. Ravines, spore pools, and flooded cuts interrupt both directions of travel. Lanterns mark safe checkpoints and save the expedition. Amber food is the primary way to regain jump stamina. The original compact challenges remain available as practice trials.
 

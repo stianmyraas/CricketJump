@@ -14,7 +14,7 @@ Choose **Adventure Mode** to start in Surface Meadow as a regular cricket. Walk 
 
 Choose **Start exploring** to skip the intro and start at the lantern in Hush Grotto. Jump the first ravine and choose your own route to Daybreak Shaft. Arches sit several screens apart, so reaching a route involves crossing hazards and predator territory. You can jump over patrols via higher shelves or use the sword to stagger them.
 
-Pass a lantern on the ground to save there. Use **Retry from checkpoint** after a fall or **Continue** after closing the game. Pick up amber food to restore jump stamina. The shorter chamber layouts remain playable from **Playtests** and **Predator trials**.
+Look for light shafts to find raised arches. Jump from shelf to shelf and pick up amber food on the way. Some lanterns sit at the top of a climb, so you can save before entering the next chamber. Pass a lantern to save there. Use **Retry from checkpoint** after a fall or **Continue** after closing the game. Pick up amber food to restore jump stamina. The shorter chamber layouts remain playable from **Playtests** and **Predator trials**.
 
 ## Try the Movement Dojo
 

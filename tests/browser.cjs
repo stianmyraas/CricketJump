@@ -6,7 +6,7 @@ const { CricketPhysics: physics } = require('../physics.js');
 const { CricketLevels: levels, NinjaPatrol, NinjaSpiderHollow } = require('../levels.js');
 const { NinjaOrigin: origin } = require('../origin.js');
 const { NinjaExpedition: campaign } = require('../expedition.js');
-const { fromCamp, sporeWell, crystalVault, daybreakShaft, rootGallery, crossingGrotto } = require('./routes.cjs');
+const { fromCamp, sporeWell, crystalVault, daybreakShaft, rootGallery, crossingGrotto, expeditionClimb } = require('./routes.cjs');
 
 async function main() {
   const port = Number(process.argv[2]);
@@ -376,7 +376,8 @@ async function main() {
     await jump(physics.create(campaign.hush), 70, -65);
     await until('!document.querySelector("#hud").hidden');
     const wellArch = campaign.hush.exits.find(exit => exit.to === 'well');
-    const surfaceArch = campaign.gate.exits.find(exit => exit.to === 'surface');
+    const [climb] = campaign.gate.climbs;
+    const climbStart = [climb.x, climb.y - 19];
     async function resumeAt(chamber, exit, visited, routes) {
       const save = { chamber, checkpoint: exit.arrival, visited, routes, sound: true };
       await evaluate('localStorage.setItem("cricket-jump-expedition-v1", ' + JSON.stringify(JSON.stringify(save)) + ')');
@@ -391,7 +392,10 @@ async function main() {
     await heading('Cavern map');
     assert.match(await evaluate('document.querySelector(".map-paths").textContent'), /Hush Grotto.*Spore Well/);
     await click('Back to chamber');
-    await resumeAt('gate', surfaceArch, ['hush', 'well', 'gate'], ['hush:well', 'gate:well']);
+    await resumeAt('gate', { arrival: climbStart }, ['hush', 'well', 'gate'], ['hush:well', 'gate:well']);
+    const climbState = physics.create(campaign.gate, climbStart);
+    for (const [dx, dy] of expeditionClimb) await jump(climbState, dx, dy);
+    await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === "Reach the surface"');
     await click('Reach the surface');
     await heading('You reached the surface');
     await click('Keep exploring');

@@ -65,4 +65,6 @@ const crossingGrotto = {
   reverse: [[-136, -88], [-136, -56], [-104, -80]]
 };
 
-module.exports = { fromCamp, tours, sporeWell, crystalVault, daybreakShaft, rootGallery, crossingGrotto };
+const expeditionClimb = [[16, -80], [38, -88], [-38, -88], [31, -94]];
+
+module.exports = { expeditionClimb, fromCamp, tours, sporeWell, crystalVault, daybreakShaft, rootGallery, crossingGrotto };

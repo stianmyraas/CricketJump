@@ -4,6 +4,7 @@ const { NinjaExpedition: levels } = require('../expedition.js');
 const { NinjaCombat: combat } = require('../combat.js');
 const { CricketPhysics: physics } = require('../physics.js');
 const { CricketProgress: progress } = require('../progress.js');
+const { expeditionClimb } = require('./routes.cjs');
 
 test('campaign arches are widely spaced, reciprocal, and offer multiple ways to daylight', () => {
   let predators = 0;
@@ -102,4 +103,42 @@ test('the first hunting spider and ravine can be crossed via the upper shelf', (
     assert.ok(physics.ready(state));
   }
   assert.ok(state.player.x > 1560);
+});
+
+test('all raised arches can be reached from below and descended from on return', () => {
+  for (const level of Object.values(levels)) {
+    for (const climb of level.climbs) {
+      const arch = level.exits.find(exit => exit.to === climb.to);
+      const state = physics.create(level, [climb.x, climb.y - 19]);
+      for (const [dx, dy] of expeditionClimb) {
+        const before = state.player.y;
+        assert.ok(physics.launch(state, dx, dy));
+        for (let tick = 0; tick < 260 && !physics.ready(state) && state.status === 'playing'; tick++) {
+          physics.step(state);
+        }
+        assert.equal(state.status, 'playing');
+        assert.ok(state.player.y < before - 85, level.name + ' toward ' + climb.to);
+      }
+      assert.equal(physics.nearbyExit(state), arch);
+      assert.equal(state.checkpoint, level.checkpoints.find(point => point === arch.arrival));
+
+      const returning = physics.create(level, arch.arrival);
+      for (let tick = 0; tick < 124; tick++) physics.step(returning, 1);
+      for (let tick = 0; tick < 200; tick++) physics.step(returning);
+      assert.equal(returning.status, 'playing');
+      assert.ok(returning.grounded && Math.abs(returning.player.y - (climb.y - 19)) < 1, level.name);
+    }
+  }
+});
+
+test('a saved lantern is moved to its current elevation when a cavern changes', () => {
+  const level = levels.flood;
+  const checkpoint = level.checkpoints[0];
+  const saved = { chamber: 'flood', checkpoint: [checkpoint[0], checkpoint[1] - 300] };
+  assert.equal(progress.load({ getItem: () => JSON.stringify(saved) }, levels).checkpoint, checkpoint);
+
+  const [climb] = levels.gate.climbs;
+  saved.chamber = 'gate';
+  saved.checkpoint = [climb.formerLanternX, climb.y - 300];
+  assert.deepEqual(progress.load({ getItem: () => JSON.stringify(saved) }, levels).checkpoint, [climb.x, climb.y - 19]);
 });

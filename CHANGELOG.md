@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Made all eight Adventure caverns taller and added shelf climbs to raised arches, including the surface exit.
+
 - Added timed Adventure runs, optional score posting, and a shared SQLite leaderboard service.
 
 - Added Adventure Mode. Walk through Surface Meadow, fall into a hidden dojo, suit up, and make a training jump before entering Hush Grotto. Adventure and direct exploration have separate saves.

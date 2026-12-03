@@ -531,6 +531,24 @@
     }
   }
 
+  function climbLight(ctx, climb, theme, time) {
+    const x = climb.x + 165;
+    const light = ctx.createLinearGradient(0, climb.top - 86, 0, climb.y);
+    light.addColorStop(0, climb.to === 'surface' ? '#ffe5a170' : theme[3] + '38');
+    light.addColorStop(1, theme[3] + '00');
+    ctx.fillStyle = light;
+    ctx.beginPath();
+    ctx.moveTo(x - 30, climb.top - 86);
+    ctx.lineTo(x + 72, climb.top - 86);
+    ctx.lineTo(x + 210, climb.y);
+    ctx.lineTo(x - 161, climb.y);
+    ctx.fill();
+    for (let i = 0; i < 11; i++) {
+      const y = climb.y - ((time / 40 + i * 59) % (climb.y - climb.top));
+      ellipse(ctx, x + (noise(i) - 0.5) * 180, y, 1.8, 2.4, theme[3] + '9c');
+    }
+  }
+
   function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit, cameraY = 0, walkTarget) {
     const theme = palettes[id] || palettes.hush;
     scenery(ctx, camera, palettes[id] ? id : 'hush', time, cameraY);
@@ -538,6 +556,9 @@
     ctx.save();
     ctx.translate(-camera, -cameraY);
     if (id === 'origin') dojoDetails(ctx, state, time);
+    for (const climb of state.level.climbs || []) {
+      if (climb.x >= camera - 430 && climb.x <= camera + 960) climbLight(ctx, climb, theme, time);
+    }
     for (const column of state.level.waterColumns || []) waterfall(ctx, column, time, cameraY);
     if (state.level.updraft) updraft(ctx, state.level.updraft, time, state.inUpdraft);
     for (const box of state.level.terrain) {

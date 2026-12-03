@@ -17,7 +17,11 @@
       level.exits.filter(exit => known(exit.to) && visited.has(id) && visited.has(exit.to))
         .map(exit => routeKey(id, exit.to, exit.link))));
     const routes = new Set(Array.isArray(saved?.routes) ? saved.routes.filter(route => validRoutes.has(route)) : []);
-    const checkpoint = levels[chamber].checkpoints?.find(([x, y]) => x === saved?.checkpoint?.[0] && y === saved?.checkpoint?.[1]);
+    // Lanterns keep their horizontal landmarks when a chamber's elevation changes.
+    const level = levels[chamber];
+    const savedX = saved?.checkpoint?.[0];
+    const climb = level.climbs?.find(candidate => candidate.formerLanternX === savedX);
+    const checkpoint = level.checkpoints?.find(([x]) => x === (climb?.x ?? savedX));
     const origin = ['dojo', 'suited', 'complete'].includes(saved?.origin) ? saved.origin : 'surface';
     return { chamber, visited, routes, checkpoint, origin, run: saved?.run, finished: saved?.finished === true, sound: saved?.sound === true };
   }

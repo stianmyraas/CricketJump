@@ -479,6 +479,12 @@
       if (adventure.origin === 'dojo') return 'Walk to the lit stand and put on the ninja outfit.';
       return 'Drag back and release to jump the training pit. The tunnel beyond leads to Hush Grotto.';
     }
+    const climb = state.level.climbs?.find(chamber =>
+      Math.abs(state.player.x - (chamber.x + 125)) < 255 && state.player.y >= chamber.top - 30);
+    if (climb) {
+      const destination = climb.to === 'surface' ? 'Surface' : activeLevels()[climb.to].name;
+      return destination + ' is above. Follow the ledges and collect amber food as you climb.';
+    }
     if (state.level !== CricketLevels.hush || progress.visited.size !== 1) return state.level.hint;
     const { x } = state.player;
     if (x < 343) return 'Hold the ground to the right to walk. You can also use the arrow keys.';
