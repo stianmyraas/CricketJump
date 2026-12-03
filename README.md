@@ -8,11 +8,11 @@ The current design brief is [NinjaCricket.md](NinjaCricket.md). [CricketJump.md]
 
 ## Adventure Mode
 
-Choose **Adventure Mode → New Game** to start in Surface Meadow as a regular cricket. Walk right with **D**, **→**, or the on-screen arrow. You can also touch and hold ahead of the cricket. After the fall, approach the outfit stand and choose **Suit up**. Drag back and release to cross the dojo pit, then choose **Begin the journey** at the arch. **Adventure Mode → Continue** resumes from the dojo, the outfit stand, or your most recent underground lantern.
+Choose **Adventure Mode → New Game** to start in Surface Meadow as a regular cricket. Walk right with **D**, **→**, or the on-screen arrow. You can also touch and hold ahead of the cricket. After the fall, approach the outfit stand and press **↑** to suit up. Drag back and release to cross the dojo pit, then press **↑** at the arch to begin the journey. The same key enters passages throughout the game. Away from an interaction, **↑** hops. **Adventure Mode → Continue** resumes from the dojo, the outfit stand, or your most recent underground lantern.
 
 ## First-time playtest
 
-Choose **Start exploring** to skip the intro and start at the lantern in Hush Grotto. Jump the first ravine and choose your own route to Daybreak Shaft. Arches sit several screens apart, so reaching a route involves crossing hazards and predator territory. You can jump over patrols via higher shelves or use the sword to stagger them.
+Choose **Start exploring** to skip the intro and play the fixed practice world. **Adventure Mode → New Game** generates a new connected world with wall-jump shafts, crawlspaces, and high tunnels. **Continue** uses the same generated layout. The fixed route begins at the lantern in Hush Grotto. Jump the first ravine and choose your own route to Daybreak Shaft. Arches sit several screens apart, so reaching a route involves crossing hazards and predator territory. You can jump over patrols via higher shelves or use the sword to stagger them.
 
 Look for light shafts to find raised arches. Jump from shelf to shelf and pick up amber food on the way. Some lanterns sit at the top of a climb, so you can save before entering the next chamber. Pass a lantern to save there. Use **Retry from checkpoint** after a fall or **Continue** after closing the game. Pick up amber food to restore jump stamina. The shorter chamber layouts remain playable from **Playtests** and **Predator trials**.
 
@@ -165,4 +165,4 @@ Open `http://127.0.0.1:8000/`. Start a new Adventure to record the active play t
 
 Scores persist in `leaderboard.sqlite`. To share the leaderboard, either host this Node service over HTTPS and serve the game from the same address, or point the `leaderboard-api` meta tag in `index.html` at the public HTTPS endpoint and set `LEADERBOARD_ORIGIN` on the server to the game's origin. `PORT`, `HOST`, and `LEADERBOARD_DB` configure the listener and SQLite file. Use one running server instance and a persistent volume for the database. GitHub Pages can host the game files, while the Node server handles scores.
 
-Times are reported by the game client and suitable for casual competition. An authoritative competitive leaderboard would need independent run validation.
+Times are reported by the game client and include runs on different generated worlds. The board is suitable for casual competition. An authoritative competitive leaderboard would need independent run validation.

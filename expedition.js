@@ -58,6 +58,72 @@
     web: ['crossing'], crossing: ['crystal'], crystal: ['gate'], gate: ['surface']
   };
 
+  function seededRandom(seed) {
+    let state = seed >>> 0;
+    return limit => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return Math.floor(state / 4294967296 * limit);
+    };
+  }
+
+  function shuffle(items, random) {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const other = random(i + 1);
+      [copy[i], copy[other]] = [copy[other], copy[i]];
+    }
+    return copy;
+  }
+
+  function generate(seed) {
+    const random = seededRandom(seed);
+    const [a, b, c, d, e, f] = shuffle(Object.keys(layouts).filter(id => id !== 'hush' && id !== 'gate'), random);
+    const ring = ['hush', a, b, c, 'gate', d, e, f];
+    const graph = Object.fromEntries(ring.map(id => [id, []]));
+    function connect(from, to) {
+      graph[from].push(to);
+      graph[to].push(from);
+    }
+    ring.forEach((id, index) => connect(id, ring[(index + 1) % ring.length]));
+    // These cross-connections join routes without placing daylight beside the opening.
+    const links = shuffle([[a, f], [b, e], [c, d], [a, e], [b, d], [b, f], [c, e]], random);
+    let shortcuts = 3 + random(2);
+    for (const [from, to] of links) {
+      if (!shortcuts) break;
+      if (graph[from].length < 4 && graph[to].length < 4) {
+        connect(from, to);
+        shortcuts--;
+      }
+    }
+
+    return Object.fromEntries(Object.entries(layouts).map(([id, original]) => {
+      const neighbors = shuffle(graph[id], random);
+      const size = original.size + random(3) * 2;
+      const first = 3 + random(2);
+      const spacing = id === 'gate' ? 8 : Math.floor(size / neighbors.length);
+      const doors = Object.fromEntries(neighbors.map((to, index) => [to, first + spacing * index]));
+      if (id === 'gate') doors.surface = 39;
+      const points = contours[id];
+      const sourceSize = original.size;
+      const offset = id === 'hush' || id === 'gate' ? 0 : random(sourceSize - 1);
+      const lift = id === 'hush' || id === 'gate' ? 0 : 145 + random(115);
+      const heights = Array.from({ length: size }, (_, index) => {
+        const sample = id === 'gate' ? Math.min(index, sourceSize - 1) :
+          (offset + Math.floor(index / (size - 1) * (sourceSize - 1))) % (sourceSize - 1);
+        return elevation(points, sample) + lift;
+      });
+      const highDoor = id === 'gate' ? 'surface' : neighbors[random(neighbors.length)];
+      return [id, build(id, {
+        ...original, size, doors, heights, shaft: highDoor,
+        mirror: random(2) === 1,
+        raised: id === 'gate' ? [] : neighbors.filter(to => to !== highDoor && random(3) === 0),
+        encounters: Array.from({ length: size }, () => original.encounters[random(original.encounters.length)]).join(''),
+        galleryOffset: 4 + random(5),
+        branches: Array.from({ length: size }, () => ['crawl', 'tunnel', null, null, null][random(5)])
+      })];
+    }));
+  }
+
   function elevation(points, index) {
     for (let i = 1; i < points.length; i++) {
       const [to, high] = points[i];
@@ -83,22 +149,62 @@
     level.climbs.push({ to, x: x + 78, y, top: top.y, formerLanternX: x + 230 });
   }
 
+  function tunnelShaft(level, to, x, y, mirrored) {
+    const point = offset => x + (mirrored ? 540 - offset : offset);
+    const leftEdge = (offset, width) => point(mirrored ? offset + width : offset);
+    const wall = (offset, top, width, bottom, material) =>
+      ({ x: leftEdge(offset, width), y: y + top, w: width, h: bottom - top, material });
+    level.terrain.push(
+      wall(12, -330, 72, -102, 'rough'),
+      wall(375, -205, 140, -102, 'rough'),
+      wall(375, -304, 140, -205, 'dry'),
+      { ...shelf(leftEdge(242, 36), y - 53, 36), h: 9 }
+    );
+    const arrival = [point(424), y - 323];
+    level.food.push([point(109), y - 115], [point(350), y - 235], [point(405), y - 328]);
+    level.checkpoints.push([point(205), y - 19], arrival);
+    level.exits.push({ to, x: point(451), y: arrival[1], arrival });
+    level.climbs.push({ to, kind: 'walls', x: point(205), y, top: y - 304, mirrored });
+  }
+
+  function branchTunnel(level, x, y, kind) {
+    const height = kind === 'crawl' ? 52 : 115;
+    level.terrain.push(shelf(x + 148, y - height, 197), shelf(x + 365, y - height - 62, 114));
+    level.food.push([x + 198, y - height - 25], [x + 427, y - height - 87]);
+    level.tunnels.push({ x: x + 148, y: y - height, w: 197, h: height, kind });
+  }
+
+  function highGallery(level, x, heights) {
+    const [west, , east] = heights;
+    const top = Math.min(...heights) - 240;
+    const westSteps = [shelf(x + 80, west - 82, 113), shelf(x + 245, west - 171, 125)];
+    const eastSteps = [
+      shelf(x + 2 * span + 436, east - 162, 99),
+      shelf(x + 2 * span + 270, east - 251, 122)
+    ];
+    const spans = [shelf(x + 412, top, 606), shelf(x + 1115, top - 45, 2 * span + 255 - 1115)];
+    level.terrain.push(...westSteps, ...eastSteps, ...spans);
+    level.food.push(...[...westSteps, ...eastSteps, ...spans].map(ledge => [ledge.x + ledge.w / 2, ledge.y - 25]));
+    level.tunnels.push({ x: spans[0].x, y: top, w: spans[0].w, h: 113, kind: 'gallery' });
+    level.tunnels.push({ x: spans[1].x, y: top - 45, w: spans[1].w, h: 113, kind: 'gallery' });
+  }
+
   function patrol(kind, x, y, min, max, direction, speed) {
     return { kind, x, y, min, max, direction, speed, home: x, halfWidth: kind === 'weaver' ? 29 : 62 };
   }
 
   function build(id, layout) {
-    const { size, doors, encounters, hint } = layout;
+    const { size, doors, encounters, hint, heights, branches } = layout;
     const points = contours[id];
     const width = size * span;
     const level = {
-      name: originals[id].name, width, height: Math.max(...points.map(([, y]) => y)) + 280, hint, terrain: [
+      name: originals[id].name, width, height: Math.max(...(heights || points.map(([, y]) => y))) + 280, hint, terrain: [
         { x: 0, y: -90, w: width, h: 112 }
-      ], exits: [], hazards: [], grips: [], food: [], checkpoints: [], creatures: [], climbs: []
+      ], exits: [], hazards: [], grips: [], food: [], checkpoints: [], creatures: [], climbs: [], tunnels: []
     };
     const stations = new Map(Object.entries(doors).map(([to, index]) => [index, to]));
     const campIndex = id === 'hush' ? 0 : stations.keys().next().value;
-    const heightAt = index => elevation(points, index);
+    const heightAt = index => heights?.[index] ?? elevation(points, index);
     level.camp = [span * campIndex + 230, heightAt(campIndex) - 19];
 
     for (let index = 0; index < size; index++) {
@@ -117,7 +223,9 @@
 
       if (clearing) {
         level.food.push([x + 365, y - 25]);
-        if (raisedArches[id].includes(to)) {
+        if (to && to === layout.shaft) {
+          tunnelShaft(level, to, x, y, layout.mirror);
+        } else if ((layout.raised || raisedArches[id]).includes(to)) {
           archClimb(level, to, x, y);
         } else {
           const arrival = [x + 230, y - 19];
@@ -138,8 +246,12 @@
             returnSpeed: 130, sight: 156, notice: 0.52, memory: 0.55
           });
         }
-        level.terrain.push(shelf(x + 128, y - 91, 114), shelf(x + 305, y - 136, 106));
-        level.food.push([x + 180, y - 116], [x + 360, y - 161]);
+        if (branches?.[index] && kind !== 'c') {
+          branchTunnel(level, x, y, branches[index]);
+        } else {
+          level.terrain.push(shelf(x + 128, y - 91, 114), shelf(x + 305, y - 136, 106));
+          level.food.push([x + 180, y - 116], [x + 360, y - 161]);
+        }
         if (kind === 'r') level.grips.push({ x: x + 477, y: y - 152, radius: 26 });
         if (kind === 'c') level.terrain.push({ x: x + 262, y: y - 101, w: 13, h: 101, kind: 'web' });
         if (kind === 't') {
@@ -149,8 +261,18 @@
         }
       }
     }
+    if (layout.galleryOffset !== undefined) {
+      // Only occupy stretches without arches so the upper and lower paths stay independent.
+      let nextGallery = layout.galleryOffset;
+      for (let index = nextGallery; index + 2 < size - 1; index++) {
+        if (index < nextGallery || [index, index + 1, index + 2].some(section => stations.has(section))) continue;
+        highGallery(level, index * span, [heightAt(index), heightAt(index + 1), heightAt(index + 2)]);
+        nextGallery = index + 9;
+      }
+    }
     return level;
   }
 
+  root.NinjaWorld = { generate };
   root.NinjaExpedition = Object.fromEntries(Object.entries(layouts).map(([id, layout]) => [id, build(id, layout)]));
 })(typeof module === 'object' ? module.exports : globalThis);

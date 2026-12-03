@@ -556,6 +556,17 @@
     ctx.save();
     ctx.translate(-camera, -cameraY);
     if (id === 'origin') dojoDetails(ctx, state, time);
+    for (const tunnel of state.level.tunnels || []) {
+      if (tunnel.x + tunnel.w < camera || tunnel.x > camera + 960) continue;
+      const tunnelShadow = ctx.createLinearGradient(0, tunnel.y, 0, tunnel.y + tunnel.h);
+      tunnelShadow.addColorStop(0, '#0e1723f5');
+      tunnelShadow.addColorStop(1, '#0e172350');
+      ctx.fillStyle = tunnelShadow;
+      ctx.fillRect(tunnel.x, tunnel.y, tunnel.w, tunnel.h);
+      for (const x of [tunnel.x + 16, tunnel.x + tunnel.w - 17]) {
+        line(ctx, theme[2], 6, [[x, tunnel.y + 18], [x + 7, tunnel.y + tunnel.h * 0.73], [x + 3, tunnel.y + tunnel.h]]);
+      }
+    }
     for (const climb of state.level.climbs || []) {
       if (climb.x >= camera - 430 && climb.x <= camera + 960) climbLight(ctx, climb, theme, time);
     }

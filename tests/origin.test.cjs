@@ -22,6 +22,9 @@ test('walking across the meadow drops a regular cricket safely into the dojo', (
   for (let tick = 0; tick < 220 && state.player.x < origin.outfit.x - 25; tick++) physics.step(state, 1);
   for (let tick = 0; tick < 40; tick++) physics.step(state);
   assert.equal(physics.nearbyExit(state), origin.outfit);
+  physics.step(state, 1);
+  assert.equal(physics.nearbyExit(state), undefined);
+  assert.equal(physics.nearbyExit(state, true), origin.outfit);
   assert.ok(state.closedExits.has(origin.departure));
 });
 

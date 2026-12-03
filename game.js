@@ -19,7 +19,11 @@
   let storage;
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
   const adventureKey = 'ninja-cricket-adventure-v1';
-  let adventure = progressRules.load(storage, NinjaExpedition, adventureKey);
+  let adventureWorld;
+  let adventure = progressRules.load(storage, seed => {
+    adventureWorld = seed === undefined ? NinjaExpedition : NinjaWorld.generate(seed);
+    return adventureWorld;
+  }, adventureKey);
   const leaderboard = NinjaLeaderboard;
   const leaderboardUrl = document.querySelector('meta[name="leaderboard-api"]').content ||
     (location.protocol === 'file:' ? '' : '/api/leaderboard');
@@ -58,6 +62,7 @@
   }
 
   function activeLevels() {
+    if (progress === adventure) return adventureWorld;
     return progress === expedition ? NinjaExpedition : trials;
   }
 
@@ -102,7 +107,7 @@
   }
 
   function renderMap(card) {
-    const chambers = progress === expedition ? NinjaExpedition : CricketLevels;
+    const chambers = progress === expedition ? activeLevels() : CricketLevels;
     const list = document.createElement('ul');
     list.className = 'map-legend';
     for (const [id, chamber] of Object.entries(chambers)) {
@@ -218,7 +223,10 @@
     if (hasAdventureSave() &&
         !window.confirm('Start a new Adventure? This replaces your local Adventure save. Scores already posted stay on the leaderboard.')) return;
     const sound = adventure.sound;
-    adventure = progressRules.load(undefined, NinjaExpedition, adventureKey);
+    const [seed] = crypto.getRandomValues(new Uint32Array(1));
+    adventureWorld = NinjaWorld.generate(seed);
+    adventure = progressRules.load(undefined, adventureWorld, adventureKey);
+    adventure.seed = seed;
     adventure.sound = sound;
     startExpedition(adventure);
   }
@@ -257,7 +265,8 @@
     overlay.replaceChildren();
     const playing = screen === 'playing';
     hud.hidden = !playing;
-    crouchButton.hidden = !playing || !['dojo', 'flood'].includes(progress.chamber);
+    crouchButton.hidden = !playing || inOrigin() ||
+      (!state.level.tunnels?.length && !['dojo', 'flood'].includes(progress.chamber));
     walkControls.hidden = !playing || !(inOrigin() || progress.chamber === 'dojo' || state.combat);
     sword.hidden = !playing || !state.combat;
     hint.hidden = !playing;
@@ -437,7 +446,7 @@
   }
 
   function resumeExpedition() {
-    const level = NinjaExpedition[expedition.chamber];
+    const level = activeLevels()[expedition.chamber];
     const next = physics.create(level, expedition.checkpoint);
     next.checkpoint = expedition.checkpoint;
     loadState(next);
@@ -470,9 +479,8 @@
     loadState(next);
   }
 
-  function traverse(continueFromPlaytest = false) {
+  function traverse(continueFromPlaytest = false, exit = physics.nearbyExit(state)) {
     if (screen !== 'playing' || aim) return;
-    const exit = physics.nearbyExit(state);
     if (!exit) return;
     if (inOrigin()) {
       advanceOrigin(exit);
@@ -510,8 +518,14 @@
       Math.abs(state.player.x - (chamber.x + 125)) < 255 && state.player.y >= chamber.top - 30);
     if (climb) {
       const destination = climb.to === 'surface' ? 'Surface' : activeLevels()[climb.to].name;
-      return destination + ' is above. Follow the ledges and collect amber food as you climb.';
+      return climb.kind === 'walls' ?
+        destination + ' is above. Jump into the rough wall, then jump off toward the opposite side.' :
+        destination + ' is above. Follow the ledges and collect amber food as you climb.';
     }
+    const crawlspace = state.level.tunnels?.find(tunnel => tunnel.kind === 'crawl' &&
+      state.player.x >= tunnel.x - 110 && state.player.x <= tunnel.x + tunnel.w + 110 &&
+      state.player.y > tunnel.y - 35);
+    if (crawlspace) return 'Crouch to crawl under the low roof, or jump onto the ledge above.';
     if (state.level !== CricketLevels.hush || progress.visited.size !== 1) return state.level.hint;
     const { x } = state.player;
     if (x < 343) return 'Hold the ground to the right to walk. You can also use the arrow keys.';
@@ -716,9 +730,14 @@
       walkKeys.add(key);
       return;
     }
-    if (screen === 'playing' && key === 'arrowup' && (!inOrigin() || state.player.suited)) {
+    if (screen === 'playing' && key === 'arrowup') {
       event.preventDefault();
-      if (!event.repeat && !aim && !touchCrouch && !walkKeys.has('arrowdown') && physics.hop(state)) tone(165, 235, 0.12);
+      if (event.repeat || aim) return;
+      const exit = physics.nearbyExit(state, true);
+      if (exit) traverse(false, exit);
+      else if ((!inOrigin() || state.player.suited) && !touchCrouch && !walkKeys.has('arrowdown') && physics.hop(state)) {
+        tone(165, 235, 0.12);
+      }
       return;
     }
     if (event.repeat) return;

@@ -1,0 +1,115 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { NinjaWorld } = require('../expedition.js');
+const { CricketPhysics: physics } = require('../physics.js');
+const { CricketProgress: progress } = require('../progress.js');
+
+const wallClimb = [[-60, -92], [100, -92], [-60, -76], [60, -76]];
+const sampleSeeds = [0, 501, 0xffffffff];
+
+function finishJump(state, dx, dy) {
+  assert.ok(physics.launch(state, dx, dy));
+  for (let tick = 0; tick < 300 && state.status === 'playing' && !physics.ready(state); tick++) physics.step(state);
+}
+
+test('seeds reproduce a world, while different seeds change routes, elevations and encounters', () => {
+  const first = NinjaWorld.generate(501);
+  assert.deepEqual(first, NinjaWorld.generate(501));
+  const second = NinjaWorld.generate(803);
+  const links = world => Object.values(world).map(level => level.exits.map(exit => exit.to).sort());
+  assert.notDeepEqual(links(first), links(second));
+  assert.notDeepEqual(first.well.terrain, second.well.terrain);
+  assert.notDeepEqual(first.hush.creatures, second.hush.creatures);
+});
+
+test('the generated graph reaches every chamber and has two separate routes to Daybreak Shaft', () => {
+  for (let seed = 0; seed < 80; seed++) {
+    const world = NinjaWorld.generate(seed);
+    function paths(from, path = []) {
+      if (from === 'gate') return [[...path, from]];
+      return world[from].exits.flatMap(exit =>
+        path.includes(exit.to) ? [] : paths(exit.to, [...path, from]));
+    }
+    const routes = paths('hush');
+    assert.ok(routes.length >= 2);
+    assert.ok(routes.every(route => route.length >= 4));
+    assert.equal(new Set(routes.map(route => route[1])).size, 2);
+
+    for (const [id, level] of Object.entries(world)) {
+      const saved = progress.load(undefined, world);
+      for (const [index, exit] of level.exits.entries()) {
+        for (const other of level.exits.slice(index + 1)) {
+          const distance = Math.abs(exit.x - other.x);
+          assert.ok(Math.min(distance, level.width - distance) >= 4000, id + ' seed ' + seed);
+        }
+        if (exit.to === 'surface') {
+          assert.equal(id, 'gate');
+          continue;
+        }
+        saved.chamber = id;
+        const arrival = progress.travel(saved, world, exit, 55, physics);
+        assert.equal(physics.nearbyExit(arrival)?.to, id);
+        assert.equal(saved.checkpoint, world[exit.to].checkpoints.find(point =>
+          point[0] === arrival.player.x && point[1] === arrival.player.y));
+      }
+    }
+  }
+});
+
+test('every sampled shaft can be climbed by wall jumps and bypassed through its lower tunnel', () => {
+  for (const seed of sampleSeeds) {
+    for (const level of Object.values(NinjaWorld.generate(seed))) {
+      const climb = level.climbs.find(candidate => candidate.kind === 'walls');
+      const state = physics.create(level, [climb.x, climb.y - 19]);
+      for (const [index, [dx, dy]] of wallClimb.entries()) {
+        finishJump(state, climb.mirrored ? -dx : dx, dy);
+        assert.equal(state.wall?.box.material, ['rough', 'dry', 'rough', undefined][index]);
+      }
+      const arch = physics.nearbyExit(state);
+      assert.equal(arch?.to, climb.to);
+
+      const returning = physics.create(level, arch.arrival);
+      for (let tick = 0; tick < 115; tick++) physics.step(returning, climb.mirrored ? 1 : -1);
+      for (let tick = 0; tick < 390; tick++) physics.step(returning);
+      assert.ok(returning.status === 'playing' && returning.grounded);
+      assert.equal(returning.player.y, climb.y - 19);
+
+      const section = Math.floor(climb.x / 820) * 820;
+      const floor = physics.create(level, [section + 25, climb.y - 19]);
+      for (let tick = 0; tick < 505; tick++) physics.step(floor, 1);
+      assert.equal(floor.status, 'playing');
+      assert.ok(floor.grounded && floor.player.x > section + 490);
+    }
+  }
+});
+
+test('a generated checkpoint and a discovered passage reload against the saved seed', () => {
+  const seed = 501;
+  const world = NinjaWorld.generate(seed);
+  const saved = progress.load(undefined, world);
+  saved.seed = seed;
+  progress.travel(saved, world, world.hush.exits[0], 50, physics);
+  let payload;
+  const storage = { getItem: () => payload, setItem: (_, value) => { payload = value; } };
+  progress.save(storage, saved);
+  const restored = progress.load(storage, NinjaWorld.generate);
+  assert.deepEqual(restored, saved);
+});
+
+test('low branch tunnels can be crawled through and have a reachable roof route', () => {
+  const world = NinjaWorld.generate(501);
+  const level = world.hush;
+  const tunnel = level.tunnels.find(candidate => candidate.kind === 'crawl');
+  const start = [tunnel.x - 40, tunnel.y + tunnel.h - 19];
+  const walking = physics.create(level, start);
+  const crawling = physics.create(level, start);
+  for (let frame = 0; frame < 560; frame++) {
+    physics.step(walking, 1);
+    physics.step(crawling, 1, true);
+  }
+  assert.ok(walking.player.x < tunnel.x);
+  assert.ok(crawling.player.x > tunnel.x + tunnel.w);
+  const leaping = physics.create(level, start);
+  finishJump(leaping, 14, -60);
+  assert.ok(leaping.player.y < tunnel.y);
+});

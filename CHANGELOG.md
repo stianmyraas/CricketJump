@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New Adventures generate a seed-specific network of caverns, with wall-jump shafts, high galleries, and crawlspaces. Continue restores the same world.
+- Up Arrow suits up and uses passages. Away from an interaction it still hops.
+
 - Added New Game and Continue options to the Adventure Mode dropdown.
 
 - Made all eight Adventure caverns taller and added shelf climbs to raised arches, including the surface exit.

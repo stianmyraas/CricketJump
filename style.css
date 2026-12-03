@@ -96,3 +96,7 @@ meter::-webkit-meter-suboptimum-value, meter::-webkit-meter-even-less-good-value
   cursor: pointer;
 }
 #adventure-mode:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+@media (pointer: fine) {
+  #passage::after { content: '↑'; margin-left: 0.5em; font-weight: bold; }
+}

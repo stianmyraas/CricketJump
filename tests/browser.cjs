@@ -58,6 +58,10 @@ async function main() {
     select.value = ${JSON.stringify(value)};
     select.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
+  async function pressUp() {
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowUp', code: 'ArrowUp' });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowUp', code: 'ArrowUp' });
+  }
   const heading = label => until('document.querySelector("#overlay h1, #overlay h2")?.textContent === ' + JSON.stringify(label));
   const file = pathToFileURL(resolve(__dirname, '../index.html')).href;
   const metrics = (width, height, mobile) => send('Emulation.setDeviceMetricsOverride', {
@@ -515,13 +519,13 @@ async function main() {
     await delay(1630);
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === "Suit up"');
-    await click('Suit up');
+    await pressUp();
     await reload();
     await heading('Ninja Cricket');
     await chooseAdventure('continue');
     await label('Hidden Ninja Dojo');
     await jump(physics.create(origin.level, [origin.outfit.x, origin.outfit.y]), 80, -70, true);
-    await click('Begin the journey');
+    await pressUp();
     await label('Hush Grotto');
     const adventure = JSON.parse(await evaluate('localStorage.getItem("ninja-cricket-adventure-v1")'));
     assert.equal(adventure.origin, 'complete');
