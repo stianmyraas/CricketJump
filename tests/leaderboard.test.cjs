@@ -54,6 +54,7 @@ test('the API ranks shared scores, retries safely, and persists across restarts'
   assert.equal((await submit({ ...faster, name: 'a'.repeat(3000) })).status, 413);
   assert.equal((await fetch(base + '/scores.sqlite')).status, 404);
   assert.match(await (await fetch(base)).text(), /Ninja Cricket/);
+  assert.match(await (await fetch(base + '/cartography.js')).text(), /NinjaCartography/);
 
   await close();
   base = await listen();

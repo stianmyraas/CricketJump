@@ -109,73 +109,109 @@
     return element;
   }
 
-  function drawDepthMap(card, chambers) {
-    const map = document.createElement('div');
-    map.className = 'depth-map';
-    map.setAttribute('role', 'group');
-    map.setAttribute('aria-label', 'Cavern depth map. Surface at the top, Hush Grotto at the bottom.');
-    const routes = document.createElement('canvas');
-    routes.width = 600;
-    routes.height = 260;
-    routes.setAttribute('aria-hidden', 'true');
-    const ctx = routes.getContext('2d');
-    const points = Object.fromEntries(Object.entries(chambers).map(([id, level]) =>
-      [id, [300 + 161 * level.column, 57 + 44 * level.depth]]));
-    points.surface = [300, 13];
-    function line(from, to) {
-      ctx.beginPath();
-      ctx.moveTo(...points[from]);
-      ctx.lineTo(...points[to]);
-      ctx.stroke();
+  function drawExpeditionMap(card, chambers) {
+    const cartography = NinjaCartography;
+    const panel = document.createElement('div');
+    panel.className = 'cavern-atlas';
+    card.append(panel);
+    function canvas(width, height) {
+      const image = document.createElement('canvas');
+      image.width = width;
+      image.height = height;
+      image.setAttribute('aria-hidden', 'true');
+      return image;
     }
-    ctx.strokeStyle = '#839b91';
-    ctx.lineWidth = 2;
-    for (const route of progress.routes) {
-      const [from, to] = route.split(':');
-      if (points[from] && points[to]) line(from, to);
+    function visibleName(id, arch) {
+      if (arch.to === 'surface') return 'Surface';
+      return cartography.discovered(progress, id, arch) ? chambers[arch.to].name : 'Undiscovered passage';
     }
-    if (progress.visited.has('gate')) {
-      if (!progress.finished) ctx.setLineDash([5, 5]);
-      line('gate', 'surface');
-    }
-    map.append(routes);
-    for (const [id, [x, y]] of Object.entries(points).sort(([, first], [, second]) => first[1] - second[1])) {
-      const marker = document.createElement('span');
-      marker.className = 'depth-marker';
-      marker.style.left = (x / 6) + '%';
-      marker.style.top = (y / 2.6) + '%';
-      if (id === 'surface') {
-        marker.classList.add('destination');
-        marker.textContent = 'Surface';
-      } else if (progress.visited.has(id)) {
-        marker.textContent = chambers[id].name;
-        if (id === progress.chamber) marker.setAttribute('aria-current', 'location');
-      } else {
-        marker.classList.add('unknown');
-        marker.textContent = '?';
-        marker.setAttribute('aria-label', 'Undiscovered chamber');
+    function showDetail(id, page, focus) {
+      const level = chambers[id];
+      const player = id === progress.chamber ? state.player : undefined;
+      const checkpoint = player ? state.checkpoint || progress.checkpoint : undefined;
+      const last = Math.ceil(level.width / cartography.pageWidth) - 1;
+      const image = canvas(680, 180);
+      const arches = cartography.drawDetail(image.getContext('2d'), level, id, page, player, checkpoint, progress);
+      const header = document.createElement('h3');
+      header.textContent = level.name;
+      const navigation = document.createElement('div');
+      navigation.className = 'atlas-navigation';
+      const overview = button('World map', () => showOverview(id));
+      const prior = button('←', () => showDetail(id, page - 1, 'prior'));
+      const next = button('→', () => showDetail(id, page + 1, 'next'));
+      const count = document.createElement('span');
+      count.textContent = (page + 1) + ' / ' + (last + 1);
+      count.setAttribute('aria-label', 'Map section ' + count.textContent);
+      prior.setAttribute('aria-label', 'Previous map section');
+      next.setAttribute('aria-label', 'Next map section');
+      prior.disabled = page === 0;
+      next.disabled = page === last;
+      navigation.append(overview, prior, count, next);
+      const legend = document.createElement('p');
+      legend.className = 'atlas-legend';
+      const entries = arches.map((arch, index) => (index + 1) + ' ' + visibleName(id, arch));
+      if (player) entries.push('Pale dot · You', 'Amber dot · Lantern');
+      legend.textContent = entries.join('  •  ');
+      panel.replaceChildren(header, image, navigation, legend);
+      if (focus) {
+        const target = focus === 'prior' && !prior.disabled ? prior : focus === 'next' && !next.disabled ? next : overview;
+        target.focus({ preventScroll: true });
       }
-      map.append(marker);
     }
-    card.append(map);
+
+    function showOverview(focusId) {
+      const map = document.createElement('div');
+      map.className = 'depth-map';
+      map.setAttribute('role', 'group');
+      map.setAttribute('aria-label', 'World map with the surface above the caverns. Select a visited cavern to inspect its terrain.');
+      const image = canvas(680, 380);
+      cartography.drawOverview(image.getContext('2d'), chambers, progress);
+      map.append(image);
+      const surface = document.createElement('span');
+      surface.className = 'depth-marker destination';
+      surface.textContent = 'Surface';
+      surface.style.left = '50%';
+      surface.style.top = '4.2%';
+      map.append(surface);
+      let focusTarget;
+      const ordered = Object.entries(chambers).sort(([a, first], [b, second]) =>
+        cartography.place(a, first).y - cartography.place(b, second).y);
+      for (const [id, level] of ordered) {
+        const point = cartography.place(id, level);
+        const known = progress.visited.has(id);
+        const marker = known ? button(level.name, () => {
+          const position = id === progress.chamber ? state.player.x : level.camp[0];
+          showDetail(id, Math.floor(position / cartography.pageWidth), 'overview');
+        }) : document.createElement('span');
+        marker.className = 'depth-marker';
+        marker.style.left = (point.x * 100 / 680) + '%';
+        marker.style.top = ((point.y + (known ? 11 : -8)) * 100 / 380) + '%';
+        if (id === progress.chamber) marker.setAttribute('aria-current', 'location');
+        if (!known) {
+          marker.classList.add('unknown');
+          marker.textContent = '?';
+          marker.setAttribute('aria-label', 'Undiscovered cavern');
+        }
+        if (id === focusId) focusTarget = marker;
+        map.append(marker);
+      }
+      panel.replaceChildren(map);
+      focusTarget?.focus({ preventScroll: true });
+    }
+
+    showOverview();
   }
 
   function renderMap(card) {
     const chambers = progress === expedition ? activeLevels() : CricketLevels;
-    if (chambers.hush.depth !== undefined) {
-      drawDepthMap(card, chambers);
+    if (progress === expedition) {
+      drawExpeditionMap(card, chambers);
     } else {
       const list = document.createElement('ul');
       list.className = 'map-legend';
       for (const [id, chamber] of Object.entries(chambers)) {
         const row = document.createElement('li');
-        if (progress.chamber === id) {
-          const current = document.createElement('strong');
-          current.textContent = chamber.name + ' · Here';
-          row.append(current);
-        } else {
-          row.textContent = progress.visited.has(id) ? chamber.name : 'Undiscovered chamber';
-        }
+        row.textContent = progress.visited.has(id) ? chamber.name : 'Undiscovered chamber';
         list.append(row);
       }
       card.append(list);
@@ -188,6 +224,7 @@
       return link ? name + ' (upper passage)' : name;
     });
     if (progress.finished) discovered.push(chambers.gate.name + ' → Surface');
+    if (progress === expedition) paths.classList.add('atlas-accessible-routes');
     paths.textContent = discovered.length ? discovered.join(' · ') : 'Passages appear here as you travel through them.';
     card.append(paths);
   }

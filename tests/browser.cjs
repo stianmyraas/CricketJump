@@ -409,6 +409,12 @@ async function main() {
     await click('Map');
     await heading('Cavern map');
     assert.match(await evaluate('document.querySelector(".map-paths").textContent'), /Hush Grotto.*Spore Well/);
+    await click('Spore Well');
+    await until('document.querySelector(".cavern-atlas h3")?.textContent === "Spore Well"');
+    const section = await evaluate('document.querySelector(".atlas-navigation span").textContent');
+    await evaluate('document.querySelector(".atlas-navigation button:last-child").click()');
+    assert.notEqual(await evaluate('document.querySelector(".atlas-navigation span").textContent'), section);
+    await click('World map');
     await click('Back to chamber');
     await resumeAt('gate', { arrival: climbStart }, ['hush', 'well', 'gate'], ['hush:well', 'gate:well']);
     const climbState = physics.create(campaign.gate, climbStart);

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Replaced the campaign’s label-only map with terrain silhouettes and browsable cavern cross-sections.
+
 - Added five health points, recoverable hazard hits, safe-footing fall recovery, and lantern healing to the campaign.
 
 - Added a depth map and directional passages. Shallower caverns are reached by climbing to raised arches, and deeper caverns are reached through recessed arches.

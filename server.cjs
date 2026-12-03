@@ -6,7 +6,7 @@ const { NinjaLeaderboard: scores } = require('./leaderboard.js');
 
 const assets = new Set([
   'index.html', 'style.css', 'levels.js', 'expedition.js', 'origin.js', 'materials.js',
-  'physics.js', 'spider.js', 'combat.js', 'leaderboard.js', 'progress.js', 'art.js', 'game.js'
+  'physics.js', 'spider.js', 'combat.js', 'leaderboard.js', 'progress.js', 'art.js', 'cartography.js', 'game.js'
 ]);
 const types = { html: 'text/html', css: 'text/css', js: 'text/javascript' };
 

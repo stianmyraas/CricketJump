@@ -101,15 +101,26 @@ meter::-webkit-meter-suboptimum-value, meter::-webkit-meter-even-less-good-value
   #passage::after { content: '↑'; margin-left: 0.5em; font-weight: bold; }
 }
 
-.depth-map { position: relative; width: min(76vw, 500px); height: clamp(104px, 39svh, 210px); margin: 8px auto; }
+.cavern-atlas { width: min(90vw, 83svh, 660px); margin: 5px auto; }
+.cavern-atlas h3 { margin: 3px 0 1px; font-size: clamp(11px, 1.9vw, 17px); color: #ebd9a8; }
+.depth-map { position: relative; width: 100%; aspect-ratio: 680 / 380; margin: auto; }
 .depth-map canvas { position: absolute; inset: 0; }
-.depth-marker { position: absolute; transform: translate(-50%, -50%); background: #253742; color: #f0e8d5; border: 1px solid #82968e; border-radius: 5px; font-size: clamp(8px, 1.5vw, 13px); white-space: nowrap; padding: 1px 5px; }
+.depth-marker { position: absolute; transform: translate(-50%, -50%); background: #202e38; color: #f0e8d5; border: 1px solid #627c79; border-radius: 4px; font-size: clamp(8px, 1.4vw, 12px); white-space: nowrap; min-height: 0; padding: 1px 5px; line-height: 1.2; }
 .depth-marker[aria-current] { color: #2a2117; background: #f4cb7e; border-color: #ffdfa3; font-weight: 700; }
 .depth-marker.destination { background: #594d37; border-color: #f0d28d; }
 .depth-marker.unknown { color: #8d9e98; background: #1b252d; border-color: #50625d; }
+.atlas-navigation { display: flex; justify-content: center; align-items: center; gap: 6px; }
+.atlas-navigation button { min-height: 32px; padding: 3px 9px; }
+.atlas-navigation button:disabled { opacity: .4; }
+.atlas-navigation span, .atlas-legend { font-size: clamp(10px, 1.4vw, 13px); }
+.atlas-legend { min-height: 1.35em; margin: 4px 0; color: #d7cbb3; }
+.atlas-accessible-routes { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (orientation: portrait) {
-  .depth-map { height: 92px; margin: 4px auto; }
-  .depth-map + .map-paths { max-height: 24px; margin-block: 3px; }
+  .cavern-atlas { width: min(88vw, 430px); }
+  .depth-map { height: clamp(84px, 31vw, 140px); }
+  .depth-marker { font-size: clamp(7.5px, 2.5vw, 10px); padding: 0 3px; }
+  .atlas-navigation button { min-height: 27px; font-size: 10px; }
+  .atlas-legend { font-size: 9px; }
 }
 
 #health { accent-color: #e4817f; }
