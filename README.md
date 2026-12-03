@@ -152,3 +152,17 @@ The test uses the first page in that Chrome instance and resets the game's save 
 ## Earlier prototype
 
 The local Git tag `prototype-outdoor-v0.1` preserves the original five-level outdoor build and design.
+
+## Adventure leaderboard
+
+Run the game and score service from the project folder with Node.js 24 or newer.
+
+```sh
+node server.cjs
+```
+
+Open `http://127.0.0.1:8000/`. Start a new Adventure to record the active play time from Surface Meadow to the surface exit. The timer pauses in menus and saves with the Adventure. After finishing, choose **Post time**, enter a public display name, and submit. The leaderboard shows the fastest 20 posted runs. Direct exploration, practice trials, and Adventure saves started before timing was added do not qualify. **New timed Adventure** starts a fresh local run after confirmation.
+
+Scores persist in `leaderboard.sqlite`. To share the leaderboard, either host this Node service over HTTPS and serve the game from the same address, or point the `leaderboard-api` meta tag in `index.html` at the public HTTPS endpoint and set `LEADERBOARD_ORIGIN` on the server to the game's origin. `PORT`, `HOST`, and `LEADERBOARD_DB` configure the listener and SQLite file. Use one running server instance and a persistent volume for the database. GitHub Pages can host the game files, while the Node server handles scores.
+
+Times are reported by the game client and suitable for casual competition. An authoritative competitive leaderboard would need independent run validation.

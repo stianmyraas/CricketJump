@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added timed Adventure runs, optional score posting, and a shared SQLite leaderboard service.
+
 - Added Adventure Mode. Walk through Surface Meadow, fall into a hidden dojo, suit up, and make a training jump before entering Hush Grotto. Adventure and direct exploration have separate saves.
 
 - Expanded the main expedition to eight large chambers with 166 predators and 272 hazard gaps.

@@ -19,7 +19,7 @@
     const routes = new Set(Array.isArray(saved?.routes) ? saved.routes.filter(route => validRoutes.has(route)) : []);
     const checkpoint = levels[chamber].checkpoints?.find(([x, y]) => x === saved?.checkpoint?.[0] && y === saved?.checkpoint?.[1]);
     const origin = ['dojo', 'suited', 'complete'].includes(saved?.origin) ? saved.origin : 'surface';
-    return { chamber, visited, routes, checkpoint, origin, finished: saved?.finished === true, sound: saved?.sound === true };
+    return { chamber, visited, routes, checkpoint, origin, run: saved?.run, finished: saved?.finished === true, sound: saved?.sound === true };
   }
 
   function save(storage, progress, saveKey = key) {

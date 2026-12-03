@@ -19,7 +19,12 @@
   let storage;
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
   const adventureKey = 'ninja-cricket-adventure-v1';
-  const adventure = progressRules.load(storage, NinjaExpedition, adventureKey);
+  let adventure = progressRules.load(storage, NinjaExpedition, adventureKey);
+  const leaderboard = NinjaLeaderboard;
+  const leaderboardUrl = document.querySelector('meta[name="leaderboard-api"]').content ||
+    (location.protocol === 'file:' ? '' : '/api/leaderboard');
+  adventure.run = leaderboard.restore(adventure.run);
+  let lastRunSave = 0;
   const directExpedition = progressRules.load(storage, NinjaExpedition);
   let expedition = directExpedition;
   let progress = expedition;
@@ -124,7 +129,97 @@
     card.append(paths);
   }
 
+  async function scoreRequest(options) {
+    if (!leaderboardUrl) throw new Error('The leaderboard needs a running score server.');
+    const response = await fetch(leaderboardUrl, { ...options, signal: AbortSignal.timeout(8000) });
+    if (!response.headers.get('Content-Type')?.includes('application/json')) {
+      throw new Error('The leaderboard server is unavailable.');
+    }
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'The leaderboard server is unavailable.');
+    return result;
+  }
+
+  function renderLeaderboard(card) {
+    const run = adventure.run;
+    const status = document.createElement('p');
+    status.className = 'subtitle';
+    status.setAttribute('role', 'status');
+    const list = document.createElement('ol');
+    list.className = 'leaderboard-list';
+
+    async function refresh() {
+      status.textContent = 'Loading scores…';
+      try {
+        const { entries } = await scoreRequest();
+        list.replaceChildren(...entries.map(entry => {
+          const row = document.createElement('li');
+          const time = document.createElement('span');
+          time.textContent = leaderboard.format(entry.timeMs);
+          row.append(entry.name, time);
+          return row;
+        }));
+        status.textContent = entries.length ? 'Fastest 20 Adventure finishes' : 'No finishes posted yet.';
+      } catch {
+        status.textContent = 'Leaderboard unavailable. Your Adventure save is stored in this browser.';
+      }
+    }
+
+    if (run?.finishedMs !== undefined && !run.submitted) {
+      const form = document.createElement('form');
+      form.className = 'leaderboard-form';
+      const label = document.createElement('label');
+      label.textContent = 'Display name';
+      const name = document.createElement('input');
+      name.name = 'display-name';
+      name.maxLength = 24;
+      name.required = true;
+      name.disabled = !leaderboardUrl;
+      label.append(name);
+      const submit = document.createElement('button');
+      submit.textContent = 'Post time';
+      submit.disabled = !leaderboardUrl;
+      const feedback = document.createElement('p');
+      feedback.className = 'subtitle';
+      feedback.setAttribute('role', 'status');
+      feedback.textContent = 'Your finish time is ' + leaderboard.format(run.finishedMs) + '. Your display name will appear on the leaderboard.';
+      form.append(label, submit, feedback);
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const entry = leaderboard.entry({ id: run.id, name: name.value, timeMs: run.finishedMs, version: leaderboard.version });
+        if (!entry) {
+          feedback.textContent = 'Use 1–24 letters, numbers, spaces, underscores, or hyphens. Start with a letter or number.';
+          return;
+        }
+        submit.disabled = true;
+        try {
+          await scoreRequest({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) });
+          run.submitted = true;
+          if (adventure.run === run) progressRules.save(storage, adventure, adventureKey);
+          form.remove();
+          await refresh();
+          if (status.textContent.startsWith('Fastest')) status.textContent = 'Time posted. Fastest 20 Adventure finishes';
+        } catch (error) {
+          feedback.textContent = 'Could not post your time. ' + error.message;
+          submit.disabled = false;
+        }
+      });
+      card.append(form);
+    }
+    card.append(status, list);
+    refresh();
+  }
+
+  function newTimedAdventure() {
+    if (!window.confirm('Start a new timed Adventure? This replaces your local Adventure save. Scores already posted stay on the leaderboard.')) return;
+    const sound = adventure.sound;
+    adventure = progressRules.load(undefined, NinjaExpedition, adventureKey);
+    adventure.sound = sound;
+    startExpedition(adventure);
+  }
+
   function renderScreen(next, focus = true) {
+    if (screen === 'playing' && progress === adventure && adventure.run) saveExpedition();
     screen = next;
     if (screen === 'menu') {
       progress = expedition;
@@ -154,7 +249,7 @@
     card.className = screen === 'menu' ? 'card' : 'card center';
     const heading = document.createElement(screen === 'menu' ? 'h1' : 'h2');
     heading.textContent = {
-      menu: 'Ninja Cricket', playtests: 'Choose a playtest', predators: 'Predator trials', map: 'Cavern map', paused: 'Paused',
+      menu: 'Ninja Cricket', leaderboard: 'Leaderboard', playtests: 'Choose a playtest', predators: 'Predator trials', map: 'Cavern map', paused: 'Paused',
       lost: 'Lost in the dark', crossed: playtestRoom === 'dojo' ? 'Training complete' : playtestRoom === 'gate' ? 'You reached the surface'
         : playtestRoom ? 'You crossed ' + activeLevels()[playtestRoom].name : '', won: 'You reached the surface'
     }[screen];
@@ -177,6 +272,13 @@
       add('Movement Dojo', () => startPlaytest('dojo'));
       add('Predator trials', () => renderScreen('predators'));
       add('Playtests', () => renderScreen('playtests'));
+      add('Leaderboard', () => renderScreen('leaderboard'));
+    } else if (screen === 'leaderboard') {
+      renderLeaderboard(card);
+      if (adventure.finished || (adventure.origin !== 'surface' && !adventure.run)) {
+        add('New timed Adventure', newTimedAdventure);
+      }
+      add('Main menu', () => renderScreen('menu'));
     } else if (screen === 'predators') {
       add('Patrol Tunnel', () => startPlaytest('patrol'));
       add('Spider Hollow', () => startPlaytest('spiders'));
@@ -222,6 +324,10 @@
       add('Return to camp', recover, !state.checkpoint);
     } else {
       describe(progress.visited.size + ' of ' + Object.keys(NinjaExpedition).length + ' chambers explored.');
+      if (progress === adventure && adventure.run?.finishedMs !== undefined) {
+        describe('Adventure time ' + leaderboard.format(adventure.run.finishedMs));
+        add(adventure.run.submitted ? 'Leaderboard' : 'Post time', () => renderScreen('leaderboard'), true);
+      }
       add('Keep exploring', recover, true);
       add('Main menu', () => renderScreen('menu'));
     }
@@ -271,6 +377,11 @@
   function startExpedition(selected) {
     progress = expedition = selected;
     syncSound();
+    if (selected === adventure && adventure.origin === 'surface' && !adventure.run && crypto.randomUUID) {
+      adventure.run = leaderboard.start(crypto.randomUUID());
+      lastRunSave = 0;
+      saveExpedition();
+    }
     if (selected === adventure && adventure.origin !== 'complete') {
       enterOrigin();
     } else {
@@ -351,6 +462,7 @@
       return;
     }
     const next = progressRules.travel(progress, activeLevels(), exit, state.stamina, physics);
+    if (exit.to === 'surface' && progress === adventure) leaderboard.finish(adventure.run);
     if (progress === expedition) saveExpedition();
     if (exit.to === 'surface') {
       tone(330, 820, 0.45);
@@ -585,6 +697,9 @@
     else if (key === 'e' && screen === 'playing') traverse();
     else if (key === 'f') swingSword();
   });
+  window.addEventListener('pagehide', () => {
+    if (progress === adventure && adventure.run) saveExpedition();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && screen === 'playing') renderScreen('paused', false);
   });
@@ -605,6 +720,13 @@
     if (screen === 'lost' && retryAt && now >= retryAt && !document.hidden) retry();
     if (screen === 'playing') {
       const delta = Math.min(0.05, (now - previous) / 1000);
+      if (!document.hidden && progress === adventure && adventure.run) {
+        leaderboard.tick(adventure.run, Math.min(50, Math.floor(now) - Math.floor(previous)));
+        if (adventure.run.activeMs >= lastRunSave + 5000) {
+          lastRunSave = adventure.run.activeMs;
+          saveExpedition();
+        }
+      }
       elapsed += delta;
       wrapNotice = Math.max(0, wrapNotice - delta);
       const wraps = state.wraps;
