@@ -22,7 +22,7 @@ The dojo is separate from the five-chamber expedition save.
 
 ## Try Patrol Tunnel
 
-Choose **Predator trials → Patrol Tunnel** from the title screen. Walk toward the centipede with **A/D**, **←/→**, or the on-screen arrows. When the centipede is in reach, press **F** or tap **Sword**, then jump past while it staggers. A swing costs 12 stamina and takes just under two seconds to recover. The centipede recovers and resumes its patrol.
+Choose **Predator trials → Patrol Tunnel** from the title screen. Walk toward the centipede with **A/D**, **←/→**, or the on-screen arrows. When the centipede is in reach, double-click or double-tap the playfield, press **F**, or tap **Sword**. Jump past while it staggers. A swing costs 12 stamina and takes just under two seconds to recover. The centipede recovers and resumes its patrol.
 
 You can also watch its pattern and take the overhead shelves. The aiming dots preview the terrain. Use the moving centipede itself to judge timing. Reach the far arch, then choose **Try another route** to replay. Patrol Tunnel uses separate session progress.
 

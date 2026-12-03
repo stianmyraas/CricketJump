@@ -79,6 +79,17 @@ async function main() {
     }
   }
 
+  async function tapField(x, y, touch) {
+    const point = await fieldPoint(x, y);
+    if (touch) {
+      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } else {
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', buttons: 1, clickCount: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 });
+    }
+  }
+
   async function holdWalkToCrack(touch) {
     const point = await fieldPoint(360, 404);
     if (touch) {
@@ -240,7 +251,9 @@ async function main() {
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'd', code: 'KeyD' });
     await until('document.querySelector("#hint").textContent.startsWith("Centipede in reach")');
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'd', code: 'KeyD' });
-    await click('Sword');
+    await tapField(450, 300, false);
+    assert.equal(await evaluate('document.querySelector("#sword").disabled'), false);
+    await tapField(450, 300, false);
     await until('document.querySelector("#hint").textContent.startsWith("Centipede staggered") && document.querySelector("#sword").disabled');
     await click('Return to camp');
     await delay(120);
@@ -418,6 +431,17 @@ async function main() {
     await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await reload();
     await heading('Ninja Cricket');
+    await click('Predator trials');
+    await click('Patrol Tunnel');
+    await label('Patrol Tunnel');
+    await tapField(450, 300, true);
+    assert.equal(await evaluate('document.querySelector("#stamina").value'), 100);
+    await tapField(450, 300, true);
+    await until('document.querySelector("#sword").disabled && document.querySelector("#stamina").value < 100');
+    await evaluate('document.querySelector("#pause").click()');
+    await click('Main menu');
+    console.log('Mobile-sized Chrome: double-tap swings the sword');
+
     await openPlaytest('Flooded Tunnels');
     await jump(physics.create(levels.flood), ...fromCamp.flood.roots[0], true);
     const crouch = await evaluate('document.querySelector("#crouch").getBoundingClientRect().toJSON()');

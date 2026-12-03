@@ -1,6 +1,6 @@
 (function (root) {
   const spider = typeof module === 'object' ? require('./spider.js').NinjaSpider : NinjaSpider;
-  const settings = Object.freeze({ cost: 12, reach: 74, cooldown: 1.9, flash: 0.20, stagger: 1.55, slow: 0.18, clashTime: 1.85, retreatTime: 0.65, rematchDelay: 3.1 });
+  const settings = Object.freeze({ cost: 12, reach: 112, cooldown: 1.9, flash: 0.20, stagger: 1.55, slow: 0.18, clashTime: 1.85, retreatTime: 0.65, rematchDelay: 3.1 });
 
   function create(level) {
     if (!level.creatures?.length) return undefined;

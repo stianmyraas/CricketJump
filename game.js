@@ -30,6 +30,7 @@
   const walkKeys = new Set();
   let walkTouch = 0;
   let walkPointer;
+  let lastSwordTap;
   let aim;
   let dots = [];
   let previous = 0;
@@ -117,6 +118,7 @@
     walkKeys.clear();
     walkTouch = 0;
     walkPointer = undefined;
+    lastSwordTap = undefined;
     overlay.replaceChildren();
     const playing = screen === 'playing';
     hud.hidden = !playing;
@@ -339,11 +341,11 @@
       : state.level.retryPerch && state.player.y < 780 && Math.abs(state.player.x - state.level.retryPerch[0]) < 125
         ? 'Watch from the perch. Wait for the clash, or take the upper shelves.'
       : state.combat?.flash && state.combat.result === 'cut' ? 'Web cut. Move before the spider reaches the strand.'
-      : canStrike && NinjaCombat.reachableWeb(state) ? 'Strand in reach. Use the sword to cut it.'
+      : canStrike && NinjaCombat.reachableWeb(state) ? 'Strand in reach. Double-click or double-tap to cut it.'
       : predator?.mode === 'investigate' ? 'The web spider is checking the strand.'
       : predator?.mode === 'guard' && !predator.stagger ? 'The spider guards this stretch. Get above it or leave its territory.'
       : predator?.stagger > 0 ? name + ' staggered. Jump past!'
-      : target ? name + ' in reach. Strike, then jump past.'
+      : target ? name + ' in reach. Double-click or double-tap, then jump past.'
       : predator?.mode === 'alert' ? 'The spider spotted you.'
       : predator?.mode === 'chase' ? 'Spider pursuing. Break its line of sight.'
       : predator?.mode === 'return' ? 'The spider lost sight of you.'
@@ -364,6 +366,8 @@
 
   const walkDelay = 170;
   const dragThreshold = 6;
+  const doubleTapDelay = 320;
+  const doubleTapRadius = 24;
 
   field.addEventListener('pointerdown', event => {
     if (screen !== 'playing' || aim || walkPointer || event.button !== 0) return;
@@ -387,6 +391,7 @@
       if (Math.hypot(dx, dy) < dragThreshold) return;
       aim = walkPointer;
       walkPointer = undefined;
+      lastSwordTap = undefined;
     }
     if (aim?.id !== event.pointerId) return;
     aim.dx = (aim.clientX - event.clientX) * aim.scaleX;
@@ -404,7 +409,26 @@
   field.addEventListener('pointermove', updateGesture);
   field.addEventListener('pointerup', event => {
     updateGesture(event);
-    if (walkPointer?.id === event.pointerId) walkPointer = undefined;
+    if (walkPointer?.id === event.pointerId) {
+      const now = performance.now();
+      const shortPress = now - walkPointer.started < walkDelay;
+      walkPointer = undefined;
+      if (!shortPress || !state.combat) {
+        lastSwordTap = undefined;
+        return;
+      }
+      const { clientX: x, clientY: y, pointerType } = event;
+      const previousTap = lastSwordTap;
+      if (previousTap && pointerType === previousTap.pointerType &&
+          now - previousTap.time <= doubleTapDelay &&
+          Math.hypot(x - previousTap.x, y - previousTap.y) <= doubleTapRadius) {
+        lastSwordTap = undefined;
+        swingSword();
+      } else {
+        lastSwordTap = { x, y, pointerType, time: now };
+      }
+      return;
+    }
     if (aim?.id !== event.pointerId) return;
     if (physics.launch(state, aim.dx, aim.dy, true)) tone(135, 280, 0.16);
     clearAim();
@@ -412,7 +436,10 @@
   for (const type of ['pointercancel', 'lostpointercapture']) {
     field.addEventListener(type, event => {
       if (aim?.id === event.pointerId) clearAim();
-      if (walkPointer?.id === event.pointerId) walkPointer = undefined;
+      if (walkPointer?.id === event.pointerId) {
+        walkPointer = undefined;
+        lastSwordTap = undefined;
+      }
     });
   }
 
@@ -430,6 +457,7 @@
     walkKeys.clear();
     walkTouch = 0;
     walkPointer = undefined;
+    lastSwordTap = undefined;
   });
   window.addEventListener('keyup', event => walkKeys.delete(event.key.toLowerCase()));
 

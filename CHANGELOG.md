@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Double-click or double-tap the playfield to swing the sword.
+- Increased sword reach from 74 to 112 world units.
+
 ## 0.17.0 — Crossing Grotto retry perch
 
 - Added an observation perch with rapid retries, a timed root catch across the clash, and food near the perch and the root.

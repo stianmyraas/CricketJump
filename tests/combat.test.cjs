@@ -257,3 +257,14 @@ test('Crossing Grotto perch activates a checkpoint and makes the root shortcut t
   for (const vector of onward) jump(timed, ...vector);
   assert.equal(physics.nearbyExit(timed)?.to, 'crystal');
 });
+
+test('the extended sword reaches a predator beyond the old range, with a clear cutoff', () => {
+  const state = start();
+  const [predator] = state.combat.creatures;
+  predator.x = state.player.x + predator.halfWidth + 113;
+  assert.deepEqual(combat.targets(state), []);
+  predator.x = state.player.x + predator.halfWidth + 105;
+  assert.equal(combat.targets(state)[0], predator);
+  assert.ok(combat.strike(state));
+  assert.ok(predator.stagger > 0);
+});
