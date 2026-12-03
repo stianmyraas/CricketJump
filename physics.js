@@ -6,7 +6,8 @@
     dt: 1 / 120, gravity: 1120, radius: 19, maxPull: 145, minPull: 9,
     power: 6.1, bounce: 0.24, floorFriction: 0.83, settleTime: 0.09,
     walkSpeed: 115, crawlSpeed: 58, crouchRadius: 11, hopPull: 39, wallLaunchMin: 25,
-    maxStamina: 100, maxJumpCost: 34, restRate: 1, foodValue: 45
+    maxStamina: 100, maxJumpCost: 34, restRate: 1, foodValue: 45,
+    maxHealth: 5, damageGrace: 1.6, healInterval: 2.4
   });
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
@@ -15,6 +16,38 @@
       level, player: { x: start[0], y: start[1], vx: 0, vy: 0, still: settings.settleTime },
       stamina, grounded: true, broken: new Set(), food: level.food.map(([x, y]) => ({ x, y, eaten: false })), status: 'playing'
     };
+  }
+
+  function enableHealth(state, health = settings.maxHealth) {
+    state.health = Number.isInteger(health) && health > 0 ? Math.min(health, settings.maxHealth) : settings.maxHealth;
+    state.safeFooting = [state.player.x, state.player.y];
+    state.damageGrace = 0;
+    state.healTime = 0;
+  }
+
+  function damage(state, kind, force = false) {
+    if (state.health === undefined) {
+      state.status = 'lost';
+    } else {
+      if (!force && state.damageGrace > 0) return false;
+      state.health = Math.max(0, state.health - 1);
+      state.healTime = 0;
+      state.damageGrace = settings.damageGrace;
+      if (!state.health) state.status = 'lost';
+    }
+    state.hazard = kind;
+    return true;
+  }
+
+  function recoverFall(state) {
+    damage(state, 'fall', true);
+    if (state.status === 'lost') return;
+    const [x, y] = state.safeFooting;
+    Object.assign(state.player, { x, y, vx: 0, vy: 0, still: settings.settleTime, crouched: false });
+    state.grounded = true;
+    state.wall = state.grip = state.releasedGrip = undefined;
+    state.stamina = Math.max(state.stamina, settings.maxJumpCost);
+    state.fallRecovery = (state.fallRecovery || 0) + 1;
   }
 
   function velocity(dx, dy, stamina = settings.maxStamina) {
@@ -118,6 +151,7 @@
   function step(state, walk = 0, crouch = false) {
     if (state.status !== 'playing') return;
     const { dt, gravity, bounce, floorFriction } = settings;
+    if (state.damageGrace > 0) state.damageGrace = Math.max(0, state.damageGrace - dt);
     const player = state.player;
     if (state.grip) {
       state.gripFlash = Math.max(0, (state.gripFlash || 0) - dt);
@@ -235,14 +269,27 @@
       player.still = 0;
     }
     if (player.y > (state.level.height || 540) + 80 || player.y < -400) {
-      state.status = 'lost';
+      recoverFall(state);
       return;
     }
     const hazard = state.level.hazards?.find(box => circleContact(player, box));
     if (hazard) {
-      state.status = 'lost';
-      state.hazard = hazard.kind;
+      const hit = damage(state, hazard.kind);
+      if (state.status === 'lost') return;
+      // Surviving a hazard leaves the cricket at the surface, ready to jump clear.
+      player.y = hazard.y - radius;
+      player.vy = 0;
+      player.vx = hit ? 0 : player.vx * floorFriction;
+      player.still = settings.settleTime;
+      state.grounded = true;
+      state.wall = state.grip = undefined;
+      if (hit) state.stamina = Math.max(state.stamina, settings.maxJumpCost);
       return;
+    }
+    if (state.health !== undefined && state.grounded && (!player.crouched || canStand(state)) && state.level.terrain.some(box =>
+      !state.broken.has(box) && player.x >= box.x + radius && player.x <= box.x + box.w - radius &&
+      Math.abs(player.y + radius - box.y) < 1)) {
+      state.safeFooting = [player.x, player.y + radius - settings.radius];
     }
     if (state.level.checkpoints ? state.grounded : ready(state)) {
       const { retryPerch, checkpoint } = state.level;
@@ -251,9 +298,19 @@
       }
     }
     const [campX, campY] = state.level.camp;
-    if (ready(state) && (Math.hypot(player.x - campX, player.y - campY) < 58 ||
-        state.checkpoint && Math.hypot(player.x - state.checkpoint[0], player.y - state.checkpoint[1]) < 58)) {
-      state.stamina = Math.min(settings.maxStamina, state.stamina + settings.restRate * dt);
+    const resting = ready(state) && (Math.hypot(player.x - campX, player.y - campY) < 58 ||
+      state.checkpoint && Math.hypot(player.x - state.checkpoint[0], player.y - state.checkpoint[1]) < 58);
+    if (resting) state.stamina = Math.min(settings.maxStamina, state.stamina + settings.restRate * dt);
+    if (state.health !== undefined) {
+      if (resting && state.grounded && !state.damageGrace && state.health < settings.maxHealth) {
+        state.healTime += dt;
+        if (state.healTime >= settings.healInterval) {
+          state.health++;
+          state.healTime = 0;
+        }
+      } else {
+        state.healTime = 0;
+      }
     }
     for (const food of state.food) {
       if (!food.eaten && state.stamina < settings.maxStamina - 5 &&
@@ -271,7 +328,7 @@
   }
 
   function trajectory(state, dx, dy, fromGround = false) {
-    const preview = { ...state, broken: new Set(state.broken), player: { ...state.player }, food: state.food.map(food => ({ ...food })) };
+    const preview = { ...state, health: undefined, broken: new Set(state.broken), player: { ...state.player }, food: state.food.map(food => ({ ...food })) };
     if (!launch(preview, dx, dy, fromGround)) return [];
     const points = [];
     for (let frame = 1; frame <= 360 && preview.status === 'playing'; frame++) {
@@ -307,5 +364,5 @@
     return points;
   }
 
-  root.CricketPhysics = { settings, create, launch, ready, step, trajectory, velocity, launchVector, nearbyExit, hop };
+  root.CricketPhysics = { settings, create, enableHealth, damage, launch, ready, step, trajectory, velocity, launchVector, nearbyExit, hop };
 })(typeof module === 'object' ? module.exports : globalThis);

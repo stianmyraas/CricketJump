@@ -382,6 +382,15 @@ async function main() {
     await click('Start exploring');
     await label('Hush Grotto');
     await until('JSON.parse(localStorage.getItem("cricket-jump-expedition-v1"))?.checkpoint?.[0] === 230');
+    assert.equal(await evaluate('document.querySelector("#health").value'), 5);
+    await drag(await fieldPoint(460, 273), await fieldPoint(417, 359), false);
+    await until('document.querySelector("#health").value === 4');
+    await drag(await fieldPoint(460, 273), await fieldPoint(492, 369), false);
+    await delay(1775);
+    assert.equal(await evaluate('document.querySelector("#health").value'), 4);
+    assert.equal(await evaluate('document.querySelector("#hud").hidden'), false);
+    await click('Return to camp');
+    await until('document.querySelector("#health").value === 5');
     await jump(physics.create(campaign.hush), 70, -65);
     await until('!document.querySelector("#hud").hidden');
     const wellArch = campaign.hush.exits.find(exit => exit.to === 'well');

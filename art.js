@@ -721,7 +721,10 @@
         : state.grounded && Math.abs(state.player.vx) > 16 ? 'walk'
         : state.player.still && state.player.still < CricketPhysics.settings.settleTime ? 'land'
         : Math.abs(state.player.vy) > 32 ? 'air' : 'idle';
+      ctx.save();
+      if (state.damageGrace > 0) ctx.globalAlpha = 0.72 + 0.18 * Math.sin(time / 87);
       cricket(ctx, state.player, pose, time, state.player.suited !== false);
+      ctx.restore();
       if (state.combat) drawSword(ctx, state);
     }
     ctx.restore();

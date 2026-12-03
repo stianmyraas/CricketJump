@@ -111,3 +111,8 @@ meter::-webkit-meter-suboptimum-value, meter::-webkit-meter-even-less-good-value
   .depth-map { height: 92px; margin: 4px auto; }
   .depth-map + .map-paths { max-height: 24px; margin-block: 3px; }
 }
+
+#health { accent-color: #e4817f; }
+#health::-webkit-meter-optimum-value { background: #e4817f; }
+#health::-webkit-meter-suboptimum-value { background: #dd7774; }
+#health::-webkit-meter-even-less-good-value { background: #c66b72; }

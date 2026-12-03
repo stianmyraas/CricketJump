@@ -16,6 +16,12 @@ Choose **Start exploring** to skip the intro and play the fixed practice world. 
 
 Look for light shafts to find raised arches. Jump from shelf to shelf and pick up amber food on the way. Some lanterns sit at the top of a climb, so you can save before entering the next chamber. Pass a lantern to save there. Use **Retry from checkpoint** after a fall or **Continue** after closing the game. Pick up amber food to restore jump stamina. The shorter chamber layouts remain playable from **Playtests** and **Predator trials**.
 
+## Health and recovery
+
+The campaign gives you five health points. Predators knock you back, and spikes or water cost one point with a short grace period to jump free. An out-of-bounds fall costs one point and returns you to your last safe footing. At zero health, retry from a lantern or camp.
+
+Stop moving near a lantern or camp to recover one health point every few seconds. Amber food restores jump stamina. Health carries between chambers and is saved with your expedition. Practice trials use their original one-hit rules.
+
 ## Try the Movement Dojo
 
 Choose **Movement Dojo** from the title screen. Use **A/D** or **←/→** to walk, or hold the on-screen arrows in the dojo. Walking and crawling cost no stamina. Tap **↑** for a short hop, hold **↓** to crouch, and hold **↓** with a direction to crawl. Try crawling under the low overhang just right of the camp. The cricket stays low if there is no room to stand. Drag anywhere on the playfield and release for a full jump.

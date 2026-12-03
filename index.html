@@ -25,6 +25,10 @@
   <div id="hud" hidden>
     <div class="level-info">
       <span id="current-level"></span>
+      <div id="health-panel" hidden>
+        <label for="health"><span>Health</span><strong id="health-value">5 / 5</strong></label>
+        <meter id="health" min="0" max="5" value="5" low="2" optimum="5"></meter>
+      </div>
       <label for="stamina"><span>Stamina</span><strong id="stamina-value">100%</strong></label>
       <meter id="stamina" min="0" max="100" value="100" low="25" optimum="100"></meter>
     </div>

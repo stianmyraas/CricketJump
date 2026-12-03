@@ -13,6 +13,9 @@
   const mute = document.querySelector('#mute');
   const camp = document.querySelector('#camp');
   const passage = document.querySelector('#passage');
+  const healthPanel = document.querySelector('#health-panel');
+  const healthMeter = document.querySelector('#health');
+  const healthValue = document.querySelector('#health-value');
   const staminaMeter = document.querySelector('#stamina');
   const staminaValue = document.querySelector('#stamina-value');
   const currentLevel = document.querySelector('#current-level');
@@ -432,8 +435,16 @@
     };
   }
 
-  function loadState(next) {
+  function loadState(next, restoreHealth = false) {
     state = next;
+    if (progress === expedition && state.level.checkpoints) {
+      physics.enableHealth(state, restoreHealth ? undefined : expedition.health);
+      if (expedition.health !== state.health) {
+        expedition.health = state.health;
+        saveExpedition();
+      }
+    }
+    healthPanel.hidden = state.health === undefined;
     state.combat = NinjaCombat.create(state.level);
     state.closedExits = new Set(state.level.exits.filter(exit => !progressRules.isOpen(progress, exit)));
     touchCrouch = false;
@@ -513,7 +524,7 @@
       enterOrigin();
       return;
     }
-    loadState(physics.create(activeLevels()[progress.chamber]));
+    loadState(physics.create(activeLevels()[progress.chamber]), state.status === 'lost');
   }
 
   function loadPerch(level) {
@@ -532,7 +543,7 @@
     }
     const next = physics.create(level, checkpoint);
     next.checkpoint = checkpoint;
-    loadState(next);
+    loadState(next, true);
   }
 
   function traverse(continueFromPlaytest = false, exit = physics.nearbyExit(state)) {
@@ -560,6 +571,7 @@
       renderScreen(playtestRoom === 'gate' ? 'crossed' : 'won');
     } else {
       tone(280, 185, 0.22);
+      if (progress === expedition) next.checkpoint = expedition.checkpoint;
       loadState(next);
     }
   }
@@ -600,6 +612,10 @@
   }
 
   function updateHud() {
+    if (state.health !== undefined && healthMeter.value !== state.health) {
+      healthMeter.value = state.health;
+      healthValue.textContent = state.health + ' / ' + physics.settings.maxHealth;
+    }
     const percent = Math.ceil(state.stamina);
     if (percent !== shownStamina) {
       shownStamina = percent;
@@ -651,6 +667,8 @@
       : state.player.crouched ? 'Crouched. Hold a direction or touch the ground to crawl.'
       : state.wall ? state.wall.material.name + ' · Pull into the wall to jump away.'
       : state.grip ? 'Root caught. Pull back to jump again.'
+      : state.damageGrace && ['spikes', 'pool', 'water'].includes(state.hazard) ? 'Hurt. Jump clear while you have time.'
+      : state.healTime > 0 ? 'Resting at the lantern is restoring health.'
       : !physics.velocity(0, -20, state.stamina) ? 'Stamina depleted. Rest at a lantern or return to camp.'
       : openingHint();
     if (hint.textContent !== message) hint.textContent = message;
@@ -841,6 +859,7 @@
       elapsed += delta;
       wrapNotice = Math.max(0, wrapNotice - delta);
       const wraps = state.wraps;
+      const falls = state.fallRecovery;
       while (elapsed >= physics.settings.dt) {
         const bounced = state.springUsed;
         const brokenBefore = state.broken.size;
@@ -861,13 +880,22 @@
         tone(160, 240, 0.18);
         saveExpedition();
       }
-      if (progress === expedition && state.checkpoint && expedition.checkpoint !== state.checkpoint) {
-        expedition.checkpoint = state.checkpoint;
-        saveExpedition();
+      if (progress === expedition) {
+        const newCheckpoint = state.checkpoint && expedition.checkpoint !== state.checkpoint;
+        const healthChanged = state.health !== undefined && expedition.health !== state.health;
+        if (newCheckpoint) expedition.checkpoint = state.checkpoint;
+        if (healthChanged) {
+          if (state.health < expedition.health) {
+            if (state.status === 'playing') tone(230, 115, 0.13);
+            clearAim();
+          }
+          expedition.health = state.health;
+        }
+        if (newCheckpoint || healthChanged) saveExpedition();
       }
-      if (state.wraps !== wraps) {
+      if (state.wraps !== wraps || state.fallRecovery !== falls) {
         camera = cameraTarget();
-        wrapNotice = 0.9;
+        if (state.wraps !== wraps) wrapNotice = 0.9;
         clearAim();
       }
 

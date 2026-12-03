@@ -1,4 +1,5 @@
 (function (root) {
+  const physics = typeof module === 'object' ? require('./physics.js').CricketPhysics : CricketPhysics;
   const spider = typeof module === 'object' ? require('./spider.js').NinjaSpider : NinjaSpider;
   const settings = Object.freeze({ cost: 12, reach: 112, cooldown: 1.9, flash: 0.20, stagger: 1.55, slow: 0.18, clashTime: 1.85, retreatTime: 0.65, rematchDelay: 3.1 });
 
@@ -128,8 +129,13 @@
       const distracted = creature === combat.clash?.guard || creature === combat.clash?.patrol;
       if (!distracted && !creature.retreat && !creature.stagger &&
           Math.abs(player.x - creature.x) < creature.halfWidth + 15 && Math.abs(player.y - creature.y) < 28) {
-        state.hazard = creature.kind;
-        state.status = 'lost';
+        if (physics.damage(state, creature.kind) && state.status === 'playing') {
+          player.vx = (Math.sign(player.x - creature.x) || -combat.facing) * 225;
+          player.vy = -245;
+          player.still = 0;
+          state.grounded = false;
+          state.wall = state.grip = undefined;
+        }
         return;
       }
     }
