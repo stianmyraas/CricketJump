@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.1 — Slingshot controls
+
+- Drag anywhere on the playfield to aim and release to jump. Hold still to walk.
+
 ## 0.16.0 — Hush Grotto opening
 
 - Added a short crack, a food pickup, and a wider jump to teach the core controls in the expedition.

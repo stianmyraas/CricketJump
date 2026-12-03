@@ -12,7 +12,7 @@ Choose **Start exploring**. Hush Grotto introduces walking, a short hop, food, a
 
 ## Try the Movement Dojo
 
-Choose **Movement Dojo** from the title screen. Use **A/D** or **←/→** to walk, or hold the on-screen arrows in the dojo. Walking and crawling cost no stamina. Tap **↑** for a short hop, hold **↓** to crouch, and hold **↓** with a direction to crawl. Try crawling under the low overhang just right of the camp. The cricket stays low if there is no room to stand. Drag from the cricket and release for a full jump.
+Choose **Movement Dojo** from the title screen. Use **A/D** or **←/→** to walk, or hold the on-screen arrows in the dojo. Walking and crawling cost no stamina. Tap **↑** for a short hop, hold **↓** to crouch, and hold **↓** with a direction to crawl. Try crawling under the low overhang just right of the camp. The cricket stays low if there is no room to stand. Drag anywhere on the playfield and release for a full jump.
 
 1. Jump left into the rough stone. A green marker in the trajectory shows where a wall catch will occur.
 2. While sliding, pull toward the wall and down, then release to launch up and away. The aim preview follows your slide. Aim high enough to catch dry stone on the opposite side.
@@ -60,7 +60,7 @@ Stand beside the blue beacon before dropping to activate the checkpoint. The pla
 
 Double-click **index.html** in Finder, or run `open index.html` from the project folder. Choose **Start exploring**.
 
-1. Click or touch and hold away from the cricket to walk toward that spot. Release to stop, or move your finger or mouse while holding to change direction. Press the cricket itself and pull away from your target. Pull down to aim up, and release to jump. The dots preview the path. Wait for the cricket to settle between jumps.
+1. Click or touch and hold away from the cricket to walk toward that spot. Release to stop. To jump, drag anywhere on the playfield opposite your target. Pull down to aim up, and release to jump. The dots preview the path. Wait for the cricket to settle between jumps.
 2. Walk or jump past either outer edge to come back on the opposite side. In a scrolling chamber, keep going to the end of the cavern.
 3. Land near a glowing arch and choose **Enter** to follow its passage. The **Map** records the connections you've traveled. You can take another route or return through a passage.
 4. Watch the stamina meter. Bigger jumps cost more. Collect glowing amber food to regain 45 stamina. Resting at a camp lantern restores 1 stamina per second. Choose **Return to camp** if you run out or get stuck. It preserves your map.

@@ -86,7 +86,7 @@ async function main() {
     } else {
       await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', buttons: 1, clickCount: 1 });
     }
-    await until('document.querySelector("#hint").textContent.startsWith("Try a short pull")');
+    await until('document.querySelector("#hint").textContent.startsWith("Try a short drag")');
     await delay(350);
     if (touch) {
       await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -146,6 +146,11 @@ async function main() {
 
     await click('Start exploring');
     await label('Hush Grotto');
+    await delay(120);
+    await holdWalkToCrack(false);
+    await drag(await fieldPoint(680, 215), await fieldPoint(653, 253), false);
+    await until('document.querySelector("#hint").textContent.startsWith("Amber food restored")');
+    await click('Return to camp');
     await delay(120);
     await holdWalkToCrack(false);
     const opening = physics.create(levels.hush, [355, 441]);
@@ -449,11 +454,11 @@ async function main() {
     console.log('Mobile-sized Chrome: touch and hold walks toward the first crack');
     await click('Return to camp');
     await delay(120);
-    await drag(await fieldPoint(315, 441), await fieldPoint(415, 511), true);
+    await drag(await fieldPoint(680, 220), await fieldPoint(780, 290), true);
     await until('document.querySelector("#hint").textContent === "Wrapped to the opposite edge."');
     await click('Return to camp');
     await delay(120);
-    console.log('Mobile-sized Chrome: a touch jump wraps across the chamber boundary');
+    console.log('Mobile-sized Chrome: a touch jump aimed away from the cricket wraps across the chamber boundary');
     await drag(await fieldPoint(315, 441), await fieldPoint(277, 488), true);
     await until('document.querySelector("#stamina").value < 100');
     await until('document.querySelector("#stamina").value === 100');

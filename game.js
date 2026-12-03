@@ -278,7 +278,7 @@
     if (state.level !== levels.hush || progress.visited.size !== 1) return state.level.hint;
     const { x } = state.player;
     if (x < 343) return 'Hold the ground to the right to walk. You can also use the arrow keys.';
-    if (x < 422) return 'Try a short pull to hop the crack. On a keyboard, press ↑ while walking.';
+    if (x < 422) return 'Try a short drag anywhere to hop the crack. On a keyboard, press ↑ while walking.';
     if (x < 515) {
       const food = state.food.find(pickup => pickup.x === 445);
       if (food?.eaten) return 'Amber food restored stamina. Pull farther down and left to clear the wider gap.';
@@ -296,9 +296,8 @@
       staminaMeter.value = percent;
       staminaValue.textContent = percent + '%';
     }
-    if (aim && (state.wall || aim.stamina !== state.stamina)) {
-      aim.stamina = state.stamina;
-      dots = physics.trajectory(state, aim.dx, aim.dy);
+    if (aim && (aim.stamina !== state.stamina || aim.playerX !== state.player.x || aim.playerY !== state.player.y)) {
+      refreshAim();
     }
     const exit = physics.nearbyExit(state);
     if (exit !== activeExit || (exit && passage.hidden)) {
@@ -344,47 +343,51 @@
     return [(event.clientX - bounds.left) * 960 / bounds.width + camera.x, (event.clientY - bounds.top) * 540 / bounds.height + camera.y];
   }
 
-  function updateWalkTarget(event) {
-    const [x, y] = point(event);
-    walkPointer.x = Math.max(8, Math.min(state.level.width - 8, x));
-    walkPointer.y = y;
-  }
+  const walkDelay = 170;
+  const dragThreshold = 6;
 
   field.addEventListener('pointerdown', event => {
     if (screen !== 'playing' || aim || walkPointer || event.button !== 0) return;
     const [x, y] = point(event);
-    const targetRadius = Math.max(31, 24 * 960 / field.getBoundingClientRect().width);
-    if (Math.hypot(state.player.x - x, state.player.y - y) <= targetRadius) {
-      if (!physics.ready(state)) return;
-      aim = { id: event.pointerId, x, y, dx: 0, dy: 0 };
-    } else {
-      walkPointer = { id: event.pointerId };
-      updateWalkTarget(event);
-    }
+    const bounds = field.getBoundingClientRect();
+    const targetRadius = Math.max(31, 24 * 960 / bounds.width);
+    walkPointer = {
+      id: event.pointerId, started: performance.now(),
+      x: Math.max(8, Math.min(state.level.width - 8, x)), y,
+      clientX: event.clientX, clientY: event.clientY,
+      scaleX: 960 / bounds.width, scaleY: 540 / bounds.height,
+      canWalk: Math.hypot(state.player.x - x, state.player.y - y) > targetRadius
+    };
     field.setPointerCapture(event.pointerId);
   });
 
-  function updateAim(event) {
-    const [x, y] = point(event);
-    aim.dx = aim.x - x;
-    aim.dy = aim.y - y;
-  }
-
-  field.addEventListener('pointermove', event => {
+  function updateGesture(event) {
     if (walkPointer?.id === event.pointerId) {
-      updateWalkTarget(event);
-      return;
+      const dx = walkPointer.clientX - event.clientX;
+      const dy = walkPointer.clientY - event.clientY;
+      if (Math.hypot(dx, dy) < dragThreshold) return;
+      aim = walkPointer;
+      walkPointer = undefined;
     }
     if (aim?.id !== event.pointerId) return;
-    updateAim(event);
+    aim.dx = (aim.clientX - event.clientX) * aim.scaleX;
+    aim.dy = (aim.clientY - event.clientY) * aim.scaleY;
+    refreshAim();
+  }
+
+  function refreshAim() {
     aim.stamina = state.stamina;
-    dots = physics.trajectory(state, aim.dx, aim.dy);
-  });
+    aim.playerX = state.player.x;
+    aim.playerY = state.player.y;
+    dots = physics.trajectory(state, aim.dx, aim.dy, true);
+  }
+
+  field.addEventListener('pointermove', updateGesture);
   field.addEventListener('pointerup', event => {
+    updateGesture(event);
     if (walkPointer?.id === event.pointerId) walkPointer = undefined;
     if (aim?.id !== event.pointerId) return;
-    updateAim(event);
-    if (physics.launch(state, aim.dx, aim.dy)) tone(135, 280, 0.16);
+    if (physics.launch(state, aim.dx, aim.dy, true)) tone(135, 280, 0.16);
     clearAim();
   });
   for (const type of ['pointercancel', 'lostpointercapture']) {
@@ -463,6 +466,7 @@
   function walkInput() {
     if (aim) return 0;
     if (walkPointer) {
+      if (!walkPointer.canWalk || performance.now() - walkPointer.started < walkDelay) return 0;
       const gap = walkPointer.x - state.player.x;
       return Math.abs(gap) <= 7 ? 0 : Math.sign(gap) * Math.min(1, Math.abs(gap) / 22);
     }
@@ -495,7 +499,7 @@
         wrapNotice = 0.9;
         clearAim();
       }
-      if (aim && !physics.ready(state)) clearAim();
+
       if (!aim) {
         const target = cameraTarget();
         for (const axis of ['x', 'y']) {
@@ -513,7 +517,7 @@
     previous = now;
     const menu = screen === 'menu';
     CricketArt.draw(ctx, menu ? backdrop : state, menu ? 'hush' : progress.chamber,
-      menu ? 0 : camera.x, aim, dots, now, menu, activeExit, menu ? 0 : camera.y, walkPointer);
+      menu ? 0 : camera.x, aim, dots, now, menu, activeExit, menu ? 0 : camera.y, walkPointer?.canWalk && now - walkPointer.started >= walkDelay ? walkPointer : undefined);
     requestAnimationFrame(frame);
   }
 

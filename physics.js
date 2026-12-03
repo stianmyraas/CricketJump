@@ -265,9 +265,9 @@
     return state.level.exits.find(exit => !state.closedExits?.has(exit) && Math.hypot(x - exit.x, y - exit.y) < 57);
   }
 
-  function trajectory(state, dx, dy) {
+  function trajectory(state, dx, dy, fromGround = false) {
     const preview = { ...state, broken: new Set(state.broken), player: { ...state.player }, food: state.food.map(food => ({ ...food })) };
-    if (!launch(preview, dx, dy)) return [];
+    if (!launch(preview, dx, dy, fromGround)) return [];
     const points = [];
     for (let frame = 1; frame <= 360 && preview.status === 'playing'; frame++) {
       const hadBounce = preview.springUsed;

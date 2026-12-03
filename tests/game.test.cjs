@@ -541,3 +541,16 @@ test('Hush Grotto teaches a short hop, rewards it with food, and offers two rout
     assert.equal(physics.nearbyExit(branch)?.to, destination);
   }
 });
+
+test('a drag can become a jump after a hold has already started walking', () => {
+  const state = physics.create(levels.hush);
+  for (let frame = 0; frame < 14; frame++) physics.step(state, 1);
+  assert.ok(state.grounded);
+  assert.equal(physics.ready(state), false);
+  const preview = physics.trajectory(state, 55, -55, true);
+  assert.ok(preview.length > 0);
+  assert.ok(physics.launch(state, 55, -55, true));
+  assert.equal(physics.launch(state, 55, -55, true), false);
+  for (let frame = 0; frame < 8; frame++) physics.step(state);
+  assert.deepEqual(preview[0], [state.player.x, state.player.y]);
+});
