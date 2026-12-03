@@ -23,7 +23,7 @@
     const climb = level.climbs?.find(candidate => candidate.formerLanternX === savedX);
     const checkpoint = level.checkpoints?.find(([x]) => x === (climb?.x ?? savedX));
     const origin = ['dojo', 'suited', 'complete'].includes(saved?.origin) ? saved.origin : 'surface';
-    return { chamber, visited, routes, checkpoint, origin, run: saved?.run, finished: saved?.finished === true, sound: saved?.sound === true };
+    return { chamber, visited, routes, checkpoint, origin, started: saved?.started === true, run: saved?.run, finished: saved?.finished === true, sound: saved?.sound === true };
   }
 
   function save(storage, progress, saveKey = key) {

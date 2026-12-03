@@ -53,6 +53,11 @@ async function main() {
     'Array.from(document.querySelectorAll("button")).find(button => button.textContent === ' +
       JSON.stringify(label) + ').click()'
   );
+  const chooseAdventure = value => evaluate(`(() => {
+    const select = document.querySelector('#adventure-mode');
+    select.value = ${JSON.stringify(value)};
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
   const heading = label => until('document.querySelector("#overlay h1, #overlay h2")?.textContent === ' + JSON.stringify(label));
   const file = pathToFileURL(resolve(__dirname, '../index.html')).href;
   const metrics = (width, height, mobile) => send('Emulation.setDeviceMetricsOverride', {
@@ -383,7 +388,7 @@ async function main() {
       await evaluate('localStorage.setItem("cricket-jump-expedition-v1", ' + JSON.stringify(JSON.stringify(save)) + ')');
       await reload();
       await heading('Ninja Cricket');
-      await click('Continue');
+      await click('Continue exploring');
     }
     await resumeAt('hush', wellArch, ['hush'], []);
     await click('Enter Spore Well');
@@ -488,7 +493,8 @@ async function main() {
     await reload();
     await heading('Ninja Cricket');
     await metrics(844, 390, true);
-    await click('Adventure Mode');
+    assert.equal(await evaluate('document.querySelector("#adventure-mode option[value=continue]").disabled'), true);
+    await chooseAdventure('new');
     await label('Surface Meadow');
     const walkRight = await evaluate('document.querySelector("#walk-controls button:last-child").getBoundingClientRect().toJSON()');
     const holdRight = async condition => {
@@ -501,7 +507,7 @@ async function main() {
     await holdRight('document.querySelector("#current-level").textContent === "Hidden Ninja Dojo"');
     await reload();
     await heading('Ninja Cricket');
-    await click('Continue Adventure');
+    await chooseAdventure('continue');
     await label('Hidden Ninja Dojo');
     await send('Input.dispatchTouchEvent', {
       type: 'touchStart', touchPoints: [{ x: walkRight.x + walkRight.width / 2, y: walkRight.y + walkRight.height / 2 }]
@@ -512,7 +518,7 @@ async function main() {
     await click('Suit up');
     await reload();
     await heading('Ninja Cricket');
-    await click('Continue Adventure');
+    await chooseAdventure('continue');
     await label('Hidden Ninja Dojo');
     await jump(physics.create(origin.level, [origin.outfit.x, origin.outfit.y]), 80, -70, true);
     await click('Begin the journey');
@@ -522,9 +528,20 @@ async function main() {
     assert.equal(adventure.chamber, 'hush');
     await reload();
     await heading('Ninja Cricket');
-    await click('Continue Adventure');
+    await chooseAdventure('continue');
     await label('Hush Grotto');
     assert.equal(JSON.parse(await evaluate('localStorage.getItem("cricket-jump-expedition-v1")')).chamber, 'hush');
+    await evaluate('document.querySelector("#pause").click()');
+    await click('Main menu');
+    await evaluate('window.confirm = () => false');
+    await chooseAdventure('new');
+    await heading('Ninja Cricket');
+    assert.equal(await evaluate('document.querySelector("#adventure-mode").value'), '');
+    assert.equal(await evaluate('JSON.parse(localStorage.getItem("ninja-cricket-adventure-v1")).origin'), 'complete');
+    await evaluate('window.confirm = () => true');
+    await chooseAdventure('new');
+    await label('Surface Meadow');
+    assert.equal(await evaluate('JSON.parse(localStorage.getItem("ninja-cricket-adventure-v1")).origin'), 'surface');
     console.log('Mobile-sized Chrome: surface walk, fall, dojo save, suit-up, training jump and adventure handoff');
     assert.deepEqual(failures, []);
   } finally {

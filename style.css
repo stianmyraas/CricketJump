@@ -82,3 +82,17 @@ meter::-webkit-meter-suboptimum-value, meter::-webkit-meter-even-less-good-value
   .leaderboard-list { max-height: 52px; font-size: 11px; }
   .leaderboard-form .subtitle { font-size: 10px; }
 }
+
+#adventure-mode {
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid #f6dda7;
+  border-radius: 8px;
+  background: #e6c488;
+  color: #261e17;
+  font: inherit;
+  font-size: clamp(11px, 1.7vw, 16px);
+  font-weight: 700;
+  cursor: pointer;
+}
+#adventure-mode:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added New Game and Continue options to the Adventure Mode dropdown.
+
 - Made all eight Adventure caverns taller and added shelf climbs to raised arches, including the surface exit.
 
 - Added timed Adventure runs, optional score posting, and a shared SQLite leaderboard service.

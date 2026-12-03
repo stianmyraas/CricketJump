@@ -210,12 +210,36 @@
     refresh();
   }
 
-  function newTimedAdventure() {
-    if (!window.confirm('Start a new timed Adventure? This replaces your local Adventure save. Scores already posted stay on the leaderboard.')) return;
+  function hasAdventureSave() {
+    return adventure.started || adventure.origin !== 'surface' || Boolean(adventure.run);
+  }
+
+  function newAdventure() {
+    if (hasAdventureSave() &&
+        !window.confirm('Start a new Adventure? This replaces your local Adventure save. Scores already posted stay on the leaderboard.')) return;
     const sound = adventure.sound;
     adventure = progressRules.load(undefined, NinjaExpedition, adventureKey);
     adventure.sound = sound;
     startExpedition(adventure);
+  }
+
+  function adventureDropdown() {
+    const select = document.createElement('select');
+    select.id = 'adventure-mode';
+    select.setAttribute('aria-label', 'Adventure Mode');
+    const prompt = new Option('Adventure Mode', '', true, true);
+    prompt.disabled = true;
+    const fresh = new Option('New Game', 'new');
+    const resume = new Option('Continue', 'continue');
+    resume.disabled = !hasAdventureSave();
+    select.append(prompt, fresh, resume);
+    select.addEventListener('change', () => {
+      const action = select.value;
+      select.value = '';
+      if (action === 'new') newAdventure();
+      if (action === 'continue' && hasAdventureSave()) startExpedition(adventure);
+    });
+    return select;
   }
 
   function renderScreen(next, focus = true) {
@@ -266,8 +290,8 @@
     };
     if (screen === 'menu') {
       describe('Deep beneath the roots, find your way to daylight.');
-      add(adventure.origin === 'surface' ? 'Adventure Mode' : 'Continue Adventure', () => startExpedition(adventure), true);
-      add(directExpedition.visited.size > 1 || directExpedition.finished || directExpedition.checkpoint ? 'Continue' : 'Start exploring',
+      actions.append(adventureDropdown());
+      add(directExpedition.visited.size > 1 || directExpedition.finished || directExpedition.checkpoint ? 'Continue exploring' : 'Start exploring',
         () => startExpedition(directExpedition));
       add('Movement Dojo', () => startPlaytest('dojo'));
       add('Predator trials', () => renderScreen('predators'));
@@ -276,7 +300,7 @@
     } else if (screen === 'leaderboard') {
       renderLeaderboard(card);
       if (adventure.finished || (adventure.origin !== 'surface' && !adventure.run)) {
-        add('New timed Adventure', newTimedAdventure);
+        add('New timed Adventure', newAdventure);
       }
       add('Main menu', () => renderScreen('menu'));
     } else if (screen === 'predators') {
@@ -333,7 +357,7 @@
     }
     card.append(actions);
     overlay.append(card);
-    if (focus) card.querySelector('button')?.focus({ preventScroll: true });
+    if (focus) card.querySelector('button, select')?.focus({ preventScroll: true });
   }
 
   function cameraTarget() {
@@ -377,9 +401,12 @@
   function startExpedition(selected) {
     progress = expedition = selected;
     syncSound();
-    if (selected === adventure && adventure.origin === 'surface' && !adventure.run && crypto.randomUUID) {
-      adventure.run = leaderboard.start(crypto.randomUUID());
-      lastRunSave = 0;
+    if (selected === adventure) {
+      if (adventure.origin === 'surface' && !adventure.run && crypto.randomUUID) {
+        adventure.run = leaderboard.start(crypto.randomUUID());
+      }
+      adventure.started = true;
+      lastRunSave = adventure.run?.activeMs || 0;
       saveExpedition();
     }
     if (selected === adventure && adventure.origin !== 'complete') {

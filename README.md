@@ -8,7 +8,7 @@ The current design brief is [NinjaCricket.md](NinjaCricket.md). [CricketJump.md]
 
 ## Adventure Mode
 
-Choose **Adventure Mode** to start in Surface Meadow as a regular cricket. Walk right with **D**, **→**, or the on-screen arrow. You can also touch and hold ahead of the cricket. After the fall, approach the outfit stand and choose **Suit up**. Drag back and release to cross the dojo pit, then choose **Begin the journey** at the arch. **Continue Adventure** resumes from the dojo, the outfit stand, or your most recent underground lantern.
+Choose **Adventure Mode → New Game** to start in Surface Meadow as a regular cricket. Walk right with **D**, **→**, or the on-screen arrow. You can also touch and hold ahead of the cricket. After the fall, approach the outfit stand and choose **Suit up**. Drag back and release to cross the dojo pit, then choose **Begin the journey** at the arch. **Adventure Mode → Continue** resumes from the dojo, the outfit stand, or your most recent underground lantern.
 
 ## First-time playtest
 
