@@ -175,11 +175,14 @@ async function main() {
     await click('Predator trials');
     await click('Crossing Grotto');
     await label('Crossing Grotto');
-    await delay(120);
-    const crossing = physics.create(levels.crossing);
-    const [approach, ...through] = crossingGrotto.lower;
-    await jump(crossing, ...approach);
+    const crossing = physics.create(levels.crossing, levels.crossing.retryPerch);
+    const [first, ...through] = crossingGrotto.perch;
+    await drag(await fieldPoint(400, 330), await fieldPoint(400 - first[0], 330 - first[1]), false);
+    await heading('Lost in the dark');
+    await until('!document.querySelector("#hud").hidden');
     await until('document.querySelector("#hint").textContent.startsWith("The predators are tangled")');
+    await jump(crossing, ...first);
+    await until('document.querySelector("#hint").textContent.startsWith("Root caught")');
     for (const vector of through) await jump(crossing, ...vector);
     await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === "Enter Crystal Vault"');
     await click('Enter Crystal Vault');
@@ -188,7 +191,7 @@ async function main() {
     await label('Crystal Vault');
     await evaluate('document.querySelector("#pause").click()');
     await click('Main menu');
-    console.log('Desktop Chrome: autonomous predator clash, timed escape, and Crystal Vault transition');
+    console.log('Desktop Chrome: quick perch retry, timed root catch, and Crystal Vault transition');
 
     await click('Predator trials');
     await click('Web Hollow');

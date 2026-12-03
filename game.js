@@ -38,6 +38,7 @@
   let activeExit;
   let shownStamina;
   let wrapNotice = 0;
+  let retryAt = 0;
 
   function tone(frequency, end, duration) {
     if (!progress.sound || !window.AudioContext) return;
@@ -195,7 +196,7 @@
         : state.hazard === 'spikes' ? 'Sharp crystals caught the cricket.'
         : state.hazard === 'water' ? 'The current swept the cricket away.'
         : state.hazard === 'pool' ? 'The cricket fell into a spore pool.' : 'The cricket missed a landing.';
-      describe(reason);
+      describe(retryAt ? reason + ' Back to the perch in a moment.' : reason);
       if (state.checkpoint) add('Retry from checkpoint', retry, true);
       add('Return to camp', recover, !state.checkpoint);
     } else {
@@ -223,6 +224,7 @@
     crouchButton.setAttribute('aria-pressed', 'false');
     camera = cameraTarget();
     wrapNotice = 0;
+    retryAt = 0;
     elapsed = 0;
     currentLevel.textContent = state.level.name;
     renderScreen('playing');
@@ -235,15 +237,29 @@
     progress.chamber = chamber;
     progress.visited.add(chamber);
     progress.sound = expedition.sound;
-    recover();
+    const level = levels[chamber];
+    if (level.retryPerch) loadPerch(level);
+    else recover();
   }
 
   function recover() {
     loadState(physics.create(levels[progress.chamber]));
   }
 
+  function loadPerch(level) {
+    const next = physics.create(level, level.retryPerch);
+    next.checkpoint = level.retryPerch;
+    loadState(next);
+    const patrol = state.combat.creatures.find(creature => creature.kind === 'centipede');
+    patrol.x = level.perchPatrolStart;
+  }
+
   function retry() {
     const { level, checkpoint } = state;
+    if (level.retryPerch && checkpoint === level.retryPerch) {
+      loadPerch(level);
+      return;
+    }
     const next = physics.create(level, checkpoint);
     next.checkpoint = checkpoint;
     loadState(next);
@@ -318,7 +334,10 @@
     const closeToClash = clash && Math.abs(state.player.x - clash.guard.x) < 540 &&
       Math.abs(state.player.y - clash.guard.y) < 220;
     const message = wrapNotice > 0 ? 'Wrapped to the opposite edge.'
-      : closeToClash ? 'The predators are tangled. Get past while they’re distracted.'
+      : state.grip && state.level.retryPerch ? 'Root caught. Jump again to keep moving.'
+      : closeToClash ? 'The predators are tangled. Aim for the glowing root beyond them.'
+      : state.level.retryPerch && state.player.y < 780 && Math.abs(state.player.x - state.level.retryPerch[0]) < 125
+        ? 'Watch from the perch. Wait for the clash, or take the upper shelves.'
       : state.combat?.flash && state.combat.result === 'cut' ? 'Web cut. Move before the spider reaches the strand.'
       : canStrike && NinjaCombat.reachableWeb(state) ? 'Strand in reach. Use the sword to cut it.'
       : predator?.mode === 'investigate' ? 'The web spider is checking the strand.'
@@ -476,6 +495,7 @@
   }
 
   function frame(now) {
+    if (screen === 'lost' && retryAt && now >= retryAt && !document.hidden) retry();
     if (screen === 'playing') {
       const delta = Math.min(0.05, (now - previous) / 1000);
       elapsed += delta;
@@ -491,7 +511,7 @@
         if (!bounced && state.springUsed) tone(215, 690, 0.22);
         if (state.broken.size > brokenBefore) tone(570, 135, 0.17);
         if (!inUpdraft && state.inUpdraft) tone(180, 390, 0.3);
-        if (!heldRoot && state.grip) tone(330, 240, 0.12);
+        if (!heldRoot && state.grip) tone(330, state.level.retryPerch ? 720 : 240, 0.12);
         elapsed -= physics.settings.dt;
       }
       if (state.wraps !== wraps) {
@@ -509,6 +529,8 @@
       }
       if (state.status === 'lost') {
         tone(190, 75, 0.25);
+        if (state.level.retryPerch && state.checkpoint === state.level.retryPerch &&
+            ['weaver', 'centipede'].includes(state.hazard) && state.player.x < 2050) retryAt = now + 720;
         renderScreen('lost');
       } else {
         updateHud();

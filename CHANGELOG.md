@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.0 — Crossing Grotto retry perch
+
+- Added an observation perch with rapid retries, a timed root catch across the clash, and food near the perch and the root.
+- The Crossing Grotto trial starts at the perch so players can replay the encounter immediately.
+
 ## 0.16.1 — Slingshot controls
 
 - Drag anywhere on the playfield to aim and release to jump. Hold still to walk.

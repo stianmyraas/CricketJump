@@ -120,6 +120,7 @@
     const { dt, gravity, bounce, floorFriction } = settings;
     const player = state.player;
     if (state.grip) {
+      state.gripFlash = Math.max(0, (state.gripFlash || 0) - dt);
       state.stamina = Math.min(settings.maxStamina, state.stamina + settings.restRate * dt);
       return;
     }
@@ -219,6 +220,7 @@
         Math.hypot(player.x - candidate.x, player.y - candidate.y) <= candidate.radius);
       if (grip) {
         state.grip = grip;
+        state.gripFlash = 0.24;
         Object.assign(player, { x: grip.x, y: grip.y, vx: 0, vy: 0, still: settings.settleTime });
         onGround = true;
       }
@@ -242,9 +244,11 @@
       state.hazard = hazard.kind;
       return;
     }
-    const checkpoint = state.level.checkpoint;
-    if (checkpoint && ready(state) && Math.hypot(player.x - checkpoint[0], player.y - checkpoint[1]) < 48) {
-      state.checkpoint = checkpoint;
+    if (ready(state)) {
+      const { retryPerch, checkpoint } = state.level;
+      for (const beacon of [retryPerch, checkpoint]) {
+        if (beacon && Math.hypot(player.x - beacon[0], player.y - beacon[1]) < 48) state.checkpoint = beacon;
+      }
     }
     const [campX, campY] = state.level.camp;
     if (ready(state) && Math.hypot(player.x - campX, player.y - campY) < 58) {

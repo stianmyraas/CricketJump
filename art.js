@@ -250,10 +250,9 @@
     }
   }
 
-  function checkpointMarker(ctx, state, time) {
-    if (!state.level.checkpoint) return;
-    const [x, y] = state.level.checkpoint;
-    const active = Boolean(state.checkpoint);
+  function checkpointMarker(ctx, beacon, active, time) {
+    if (!beacon) return;
+    const [x, y] = beacon;
     const color = active ? '#aef7ed' : '#578f9e';
     glow(ctx, x, y - 5, active ? 49 + Math.sin(time / 330) * 3 : 28, color + '56');
     line(ctx, '#35454d', 4, [[x, y + 18], [x, y - 17]]);
@@ -526,7 +525,21 @@
     if (state.combat?.clash) drawClash(ctx, state.combat.clash, time);
     crystalFragments(ctx, state.fracture);
     for (const grip of state.level.grips || []) hangingRoot(ctx, grip, state.grip === grip, time);
-    checkpointMarker(ctx, state, time);
+    for (const beacon of [state.level.retryPerch, state.level.checkpoint]) {
+      checkpointMarker(ctx, beacon, state.checkpoint === beacon, time);
+    }
+    if (state.grip && state.gripFlash > 0) {
+      const { x, y } = state.grip;
+      const phase = 1 - state.gripFlash / 0.24;
+      ctx.save();
+      ctx.globalAlpha = 1 - phase;
+      for (let i = 0; i < 7; i++) {
+        const angle = i * 2 * Math.PI / 7;
+        ellipse(ctx, x + Math.cos(angle) * (16 + phase * 27),
+          y + Math.sin(angle) * (16 + phase * 27), 2.5, 2.5, '#ffe4a3');
+      }
+      ctx.restore();
+    }
     lantern(ctx, ...state.level.camp, time);
     for (const exit of state.level.exits) {
       if (state.closedExits?.has(exit)) continue;

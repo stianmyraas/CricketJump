@@ -45,7 +45,9 @@ The territorial spider responds to a touched or cut strand and guards a defined 
 
 Enter from **Web Hollow** or **Crystal Vault** during an expedition, or start directly via **Predator trials → Crossing Grotto**. The cavern spans nearly four screen widths and has an upper route above the patrol floor.
 
-Watch for dust and the tangle prompt when the centipede reaches the spider. Jump past while both are distracted, or take the overhead shelves and cross above the encounter. The clash happens even when you stay back. After it breaks up, the centipede reverses its patrol and the spider can guard the tunnel again.
+The trial starts at a safe perch overlooking the patrol. Watch for dust and the tangle prompt, then aim a shallow jump at the glowing root beyond the predators. Catch it to collect food and aim your next jump. If the predators catch you near the perch, the game returns you there automatically after a brief pause. The overhead shelves remain an alternate route. During an expedition, settle by the perch beacon to activate the same retry point.
+
+For a first-time playtest, ask the player to cross in whichever way they choose. Watch whether they spot the clash, retry after a miss, and replay to try the other route.
 
 ## Try Flooded Tunnels
 

@@ -226,3 +226,34 @@ test('Crossing Grotto can be crossed during the clash or above it, and backtrack
   for (const vector of crossingGrotto.reverse) jump(reverse, ...vector);
   assert.equal(physics.nearbyExit(reverse)?.to, 'web');
 });
+
+
+test('Crossing Grotto perch activates a checkpoint and makes the root shortcut timing meaningful', () => {
+  const { crossingGrotto } = require('./routes.cjs');
+  const level = CricketLevels.crossing;
+  const [first, ...onward] = crossingGrotto.perch;
+  const fromPerch = () => {
+    const state = start(level);
+    [state.player.x, state.player.y] = level.retryPerch;
+    state.combat.creatures.find(creature => creature.kind === 'centipede').x = level.perchPatrolStart;
+    tick(state);
+    assert.equal(state.checkpoint, level.retryPerch);
+    return state;
+  };
+
+  const early = fromPerch();
+  assert.ok(physics.launch(early, ...first));
+  until(early, () => early.status === 'lost');
+  assert.equal(early.hazard, 'weaver');
+
+  const timed = fromPerch();
+  until(timed, () => Boolean(timed.combat.clash));
+  const preview = physics.trajectory(timed, ...first);
+  assert.deepEqual(preview.at(-1), [1748, 858, 'grip']);
+  jump(timed, ...first);
+  assert.equal(timed.grip, level.grips[0]);
+  assert.ok(timed.gripFlash > 0);
+  assert.ok(timed.food.find(food => food.x === 1748).eaten);
+  for (const vector of onward) jump(timed, ...vector);
+  assert.equal(physics.nearbyExit(timed)?.to, 'crystal');
+});
