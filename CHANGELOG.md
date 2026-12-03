@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a depth map and directional passages. Shallower caverns are reached by climbing to raised arches, and deeper caverns are reached through recessed arches.
+
 - New Adventures generate a seed-specific network of caverns, with wall-jump shafts, high galleries, and crawlspaces. Continue restores the same world.
 - Up Arrow suits up and uses passages. Away from an interaction it still hops.
 

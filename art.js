@@ -556,7 +556,7 @@
     ctx.save();
     ctx.translate(-camera, -cameraY);
     if (id === 'origin') dojoDetails(ctx, state, time);
-    for (const tunnel of state.level.tunnels || []) {
+    for (const tunnel of [...(state.level.tunnels || []), ...(state.level.sinks || [])]) {
       if (tunnel.x + tunnel.w < camera || tunnel.x > camera + 960) continue;
       const tunnelShadow = ctx.createLinearGradient(0, tunnel.y, 0, tunnel.y + tunnel.h);
       tunnelShadow.addColorStop(0, '#0e1723f5');

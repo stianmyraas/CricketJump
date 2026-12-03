@@ -88,6 +88,7 @@ test('a generated checkpoint and a discovered passage reload against the saved s
   const world = NinjaWorld.generate(seed);
   const saved = progress.load(undefined, world);
   saved.seed = seed;
+  saved.worldVersion = 2;
   progress.travel(saved, world, world.hush.exits[0], 50, physics);
   let payload;
   const storage = { getItem: () => payload, setItem: (_, value) => { payload = value; } };
@@ -112,4 +113,42 @@ test('low branch tunnels can be crawled through and have a reachable roof route'
   const leaping = physics.create(level, start);
   finishJump(leaping, 14, -60);
   assert.ok(leaping.player.y < tunnel.y);
+});
+
+test('shallower passages are raised and deeper passages have a safe drop and escape', () => {
+  for (const seed of sampleSeeds) {
+    const world = NinjaWorld.generate(seed);
+    assert.equal(world.hush.depth, 4);
+    assert.equal(world.gate.depth, 0);
+    for (const level of Object.values(world)) {
+      for (const exit of level.exits) {
+        if (exit.to === 'surface' || world[exit.to].depth < level.depth) {
+          assert.ok(level.climbs.some(climb => climb.to === exit.to));
+        }
+        if (exit.to === 'surface' || world[exit.to].depth <= level.depth) continue;
+        const sink = level.sinks.find(pit => pit.to === exit.to);
+        const descending = physics.create(level, [sink.x - 47, sink.y - 19]);
+        for (let tick = 0; tick < 180; tick++) physics.step(descending, 1);
+        for (let tick = 0; tick < 80; tick++) physics.step(descending);
+        assert.equal(physics.nearbyExit(descending), exit);
+
+        const escaping = physics.create(level, exit.arrival);
+        finishJump(escaping, 32, -105);
+        assert.equal(escaping.status, 'playing');
+        assert.equal(escaping.player.y, sink.y - 19);
+      }
+    }
+  }
+});
+
+test('an older seeded Adventure retains its original geometry', () => {
+  const seed = 501;
+  const legacy = NinjaWorld.generate(seed, 1);
+  const shaft = legacy.gate.climbs[0];
+  const saved = { seed, chamber: 'gate', checkpoint: [shaft.x, shaft.y - 19] };
+  const restored = progress.load({ getItem: () => JSON.stringify(saved) }, NinjaWorld.generate);
+  assert.equal(restored.worldVersion, 1);
+  assert.deepEqual(restored.checkpoint, saved.checkpoint);
+  assert.equal(legacy.gate.sinks.length, 0);
+  assert.ok(NinjaWorld.generate(seed, 2).gate.sinks.length > 0);
 });

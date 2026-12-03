@@ -20,8 +20,8 @@
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
   const adventureKey = 'ninja-cricket-adventure-v1';
   let adventureWorld;
-  let adventure = progressRules.load(storage, seed => {
-    adventureWorld = seed === undefined ? NinjaExpedition : NinjaWorld.generate(seed);
+  let adventure = progressRules.load(storage, (seed, version) => {
+    adventureWorld = seed === undefined ? NinjaExpedition : NinjaWorld.generate(seed, version);
     return adventureWorld;
   }, adventureKey);
   const leaderboard = NinjaLeaderboard;
@@ -106,22 +106,77 @@
     return element;
   }
 
+  function drawDepthMap(card, chambers) {
+    const map = document.createElement('div');
+    map.className = 'depth-map';
+    map.setAttribute('role', 'group');
+    map.setAttribute('aria-label', 'Cavern depth map. Surface at the top, Hush Grotto at the bottom.');
+    const routes = document.createElement('canvas');
+    routes.width = 600;
+    routes.height = 260;
+    routes.setAttribute('aria-hidden', 'true');
+    const ctx = routes.getContext('2d');
+    const points = Object.fromEntries(Object.entries(chambers).map(([id, level]) =>
+      [id, [300 + 161 * level.column, 57 + 44 * level.depth]]));
+    points.surface = [300, 13];
+    function line(from, to) {
+      ctx.beginPath();
+      ctx.moveTo(...points[from]);
+      ctx.lineTo(...points[to]);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#839b91';
+    ctx.lineWidth = 2;
+    for (const route of progress.routes) {
+      const [from, to] = route.split(':');
+      if (points[from] && points[to]) line(from, to);
+    }
+    if (progress.visited.has('gate')) {
+      if (!progress.finished) ctx.setLineDash([5, 5]);
+      line('gate', 'surface');
+    }
+    map.append(routes);
+    for (const [id, [x, y]] of Object.entries(points).sort(([, first], [, second]) => first[1] - second[1])) {
+      const marker = document.createElement('span');
+      marker.className = 'depth-marker';
+      marker.style.left = (x / 6) + '%';
+      marker.style.top = (y / 2.6) + '%';
+      if (id === 'surface') {
+        marker.classList.add('destination');
+        marker.textContent = 'Surface';
+      } else if (progress.visited.has(id)) {
+        marker.textContent = chambers[id].name;
+        if (id === progress.chamber) marker.setAttribute('aria-current', 'location');
+      } else {
+        marker.classList.add('unknown');
+        marker.textContent = '?';
+        marker.setAttribute('aria-label', 'Undiscovered chamber');
+      }
+      map.append(marker);
+    }
+    card.append(map);
+  }
+
   function renderMap(card) {
     const chambers = progress === expedition ? activeLevels() : CricketLevels;
-    const list = document.createElement('ul');
-    list.className = 'map-legend';
-    for (const [id, chamber] of Object.entries(chambers)) {
-      const row = document.createElement('li');
-      if (progress.chamber === id) {
-        const current = document.createElement('strong');
-        current.textContent = chamber.name + ' · Here';
-        row.append(current);
-      } else {
-        row.textContent = progress.visited.has(id) ? chamber.name : 'Undiscovered chamber';
+    if (chambers.hush.depth !== undefined) {
+      drawDepthMap(card, chambers);
+    } else {
+      const list = document.createElement('ul');
+      list.className = 'map-legend';
+      for (const [id, chamber] of Object.entries(chambers)) {
+        const row = document.createElement('li');
+        if (progress.chamber === id) {
+          const current = document.createElement('strong');
+          current.textContent = chamber.name + ' · Here';
+          row.append(current);
+        } else {
+          row.textContent = progress.visited.has(id) ? chamber.name : 'Undiscovered chamber';
+        }
+        list.append(row);
       }
-      list.append(row);
+      card.append(list);
     }
-    card.append(list);
     const paths = document.createElement('p');
     paths.className = 'map-paths';
     const discovered = [...progress.routes].map(route => {
@@ -227,6 +282,7 @@
     adventureWorld = NinjaWorld.generate(seed);
     adventure = progressRules.load(undefined, adventureWorld, adventureKey);
     adventure.seed = seed;
+    adventure.worldVersion = 2;
     adventure.sound = sound;
     startExpedition(adventure);
   }
@@ -522,6 +578,9 @@
         destination + ' is above. Jump into the rough wall, then jump off toward the opposite side.' :
         destination + ' is above. Follow the ledges and collect amber food as you climb.';
     }
+    const descent = state.level.sinks?.find(pit =>
+      state.player.x > pit.x - 75 && state.player.x < pit.x + pit.w + 75);
+    if (descent) return activeLevels()[descent.to].name + ' lies deeper. Drop between the ledges to reach its arch.';
     const crawlspace = state.level.tunnels?.find(tunnel => tunnel.kind === 'crawl' &&
       state.player.x >= tunnel.x - 110 && state.player.x <= tunnel.x + tunnel.w + 110 &&
       state.player.y > tunnel.y - 35);

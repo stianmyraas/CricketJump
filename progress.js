@@ -11,7 +11,8 @@
       // Storage can be unavailable on local files or in private mode.
     }
     const seed = Number.isInteger(saved?.seed) && saved.seed >= 0 && saved.seed <= 0xffffffff ? saved.seed : undefined;
-    if (typeof levels === 'function') levels = levels(seed);
+    const worldVersion = saved?.worldVersion === 2 ? 2 : 1;
+    if (typeof levels === 'function') levels = levels(seed, worldVersion);
     const known = id => typeof id === 'string' && Object.hasOwn(levels, id);
     const chamber = known(saved?.chamber) ? saved.chamber : start;
     const visited = new Set([start, chamber, ...(Array.isArray(saved?.visited) ? saved.visited.filter(known) : [])]);
@@ -25,7 +26,7 @@
     const climb = level.climbs?.find(candidate => candidate.formerLanternX === savedX);
     const checkpoint = level.checkpoints?.find(([x]) => x === (climb?.x ?? savedX));
     const origin = ['dojo', 'suited', 'complete'].includes(saved?.origin) ? saved.origin : 'surface';
-    return { chamber, visited, routes, checkpoint, origin, seed, started: saved?.started === true, run: saved?.run, finished: saved?.finished === true, sound: saved?.sound === true };
+    return { chamber, visited, routes, checkpoint, origin, seed, worldVersion, started: saved?.started === true, run: saved?.run, finished: saved?.finished === true, sound: saved?.sound === true };
   }
 
   function save(storage, progress, saveKey = key) {

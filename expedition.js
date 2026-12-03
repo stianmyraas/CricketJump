@@ -75,10 +75,12 @@
     return copy;
   }
 
-  function generate(seed) {
+  function generate(seed, version = 2) {
     const random = seededRandom(seed);
     const [a, b, c, d, e, f] = shuffle(Object.keys(layouts).filter(id => id !== 'hush' && id !== 'gate'), random);
     const ring = ['hush', a, b, c, 'gate', d, e, f];
+    const depth = { hush: 4, [a]: 3, [b]: 2, [c]: 1, gate: 0, [d]: 1, [e]: 2, [f]: 3 };
+    const column = { hush: 0, [a]: -1, [b]: -1, [c]: -1, gate: 0, [d]: 1, [e]: 1, [f]: 1 };
     const graph = Object.fromEntries(ring.map(id => [id, []]));
     function connect(from, to) {
       graph[from].push(to);
@@ -112,11 +114,16 @@
           (offset + Math.floor(index / (size - 1) * (sourceSize - 1))) % (sourceSize - 1);
         return elevation(points, sample) + lift;
       });
-      const highDoor = id === 'gate' ? 'surface' : neighbors[random(neighbors.length)];
+      const highDoors = neighbors.filter(to => depth[to] < depth[id]);
+      const candidates = version === 1 ? neighbors : highDoors;
+      const highDoor = id === 'gate' ? 'surface' : candidates[random(candidates.length)];
+      const mirror = random(2) === 1;
+      const raised = version === 1 ?
+        (id === 'gate' ? [] : neighbors.filter(to => to !== highDoor && random(3) === 0)) :
+        highDoors.filter(to => to !== highDoor);
       return [id, build(id, {
-        ...original, size, doors, heights, shaft: highDoor,
-        mirror: random(2) === 1,
-        raised: id === 'gate' ? [] : neighbors.filter(to => to !== highDoor && random(3) === 0),
+        ...original, size, doors, heights, shaft: highDoor, mirror, raised, depth: depth[id], column: column[id],
+        lower: version === 1 ? [] : neighbors.filter(to => depth[to] > depth[id]),
         encounters: Array.from({ length: size }, () => original.encounters[random(original.encounters.length)]).join(''),
         galleryOffset: 4 + random(5),
         branches: Array.from({ length: size }, () => ['crawl', 'tunnel', null, null, null][random(5)])
@@ -167,6 +174,19 @@
     level.climbs.push({ to, kind: 'walls', x: point(205), y, top: y - 304, mirrored });
   }
 
+  function recessedPassage(level, to, x, y, lip) {
+    const bottom = y + 146;
+    level.terrain.push(
+      floor(x, y, 142), floor(x + 142, bottom, 244), floor(x + 386, y, lip - 386),
+      shelf(x + 151, y + 73, 75), shelf(x + 305, y + 73, 75)
+    );
+    const arrival = [x + 252, bottom - 19];
+    level.checkpoints.push([x + 95, y - 19], arrival);
+    level.exits.push({ to, x: arrival[0] + 31, y: arrival[1], arrival });
+    level.sinks.push({ to, x: x + 142, y, w: 244, h: 146, kind: 'descent' });
+    level.food.push([x + 255, bottom - 25]);
+  }
+
   function branchTunnel(level, x, y, kind) {
     const height = kind === 'crawl' ? 52 : 115;
     level.terrain.push(shelf(x + 148, y - height, 197), shelf(x + 365, y - height - 62, 114));
@@ -198,14 +218,15 @@
     const points = contours[id];
     const width = size * span;
     const level = {
-      name: originals[id].name, width, height: Math.max(...(heights || points.map(([, y]) => y))) + 280, hint, terrain: [
+      name: originals[id].name, depth: layout.depth, column: layout.column, width, height: Math.max(...(heights || points.map(([, y]) => y))) + 280, hint, terrain: [
         { x: 0, y: -90, w: width, h: 112 }
-      ], exits: [], hazards: [], grips: [], food: [], checkpoints: [], creatures: [], climbs: [], tunnels: []
+      ], exits: [], hazards: [], grips: [], food: [], checkpoints: [], creatures: [], climbs: [], tunnels: [], sinks: []
     };
     const stations = new Map(Object.entries(doors).map(([to, index]) => [index, to]));
     const campIndex = id === 'hush' ? 0 : stations.keys().next().value;
     const heightAt = index => heights?.[index] ?? elevation(points, index);
-    level.camp = [span * campIndex + 230, heightAt(campIndex) - 19];
+    const campOffset = layout.lower?.includes(stations.get(campIndex)) ? 95 : 230;
+    level.camp = [span * campIndex + campOffset, heightAt(campIndex) - 19];
 
     for (let index = 0; index < size; index++) {
       const x = index * span;
@@ -217,13 +238,17 @@
       // The left and right banks meet the neighboring sections at the same height.
       const gap = clearing ? 106 : kind === 's' ? 155 : kind === 't' ? 220 : 185;
       const lip = 540;
-      level.terrain.push(floor(x, y, lip), floor(x + lip + gap, nextY, span - lip - gap));
+      const descent = to && layout.lower?.includes(to);
+      if (!descent) level.terrain.push(floor(x, y, lip));
+      level.terrain.push(floor(x + lip + gap, nextY, span - lip - gap));
       level.hazards.push(hazard(x + lip - 7, Math.max(y, nextY) + 57, gap + 14, layout.hazard || 'spikes'));
       level.food.push([x + 505, y - 25], [x + 790, nextY - 25]);
 
       if (clearing) {
         level.food.push([x + 365, y - 25]);
-        if (to && to === layout.shaft) {
+        if (descent) {
+          recessedPassage(level, to, x, y, lip);
+        } else if (to && to === layout.shaft) {
           tunnelShaft(level, to, x, y, layout.mirror);
         } else if ((layout.raised || raisedArches[id]).includes(to)) {
           archClimb(level, to, x, y);
