@@ -18,7 +18,10 @@
   const currentLevel = document.querySelector('#current-level');
   let storage;
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
-  const expedition = progressRules.load(storage, NinjaExpedition);
+  const adventureKey = 'ninja-cricket-adventure-v1';
+  const adventure = progressRules.load(storage, NinjaExpedition, adventureKey);
+  const directExpedition = progressRules.load(storage, NinjaExpedition);
+  let expedition = directExpedition;
   let progress = expedition;
   let playtestRoom;
   let trialExit;
@@ -40,6 +43,14 @@
   let shownStamina;
   let wrapNotice = 0;
   let retryAt = 0;
+
+  function inOrigin() {
+    return state.level === NinjaOrigin.level;
+  }
+
+  function saveExpedition() {
+    progressRules.save(storage, expedition, expedition === adventure ? adventureKey : undefined);
+  }
 
   function activeLevels() {
     return progress === expedition ? NinjaExpedition : trials;
@@ -128,10 +139,11 @@
     const playing = screen === 'playing';
     hud.hidden = !playing;
     crouchButton.hidden = !playing || !['dojo', 'flood'].includes(progress.chamber);
-    walkControls.hidden = !playing || !(progress.chamber === 'dojo' || state.combat);
+    walkControls.hidden = !playing || !(inOrigin() || progress.chamber === 'dojo' || state.combat);
     sword.hidden = !playing || !state.combat;
     hint.hidden = !playing;
-    camp.hidden = !playing;
+    camp.hidden = !playing || inOrigin();
+    document.querySelector('#map').hidden = inOrigin();
     passage.hidden = true;
     activeExit = undefined;
     if (playing) {
@@ -159,7 +171,9 @@
     };
     if (screen === 'menu') {
       describe('Deep beneath the roots, find your way to daylight.');
-      add(progress.visited.size > 1 || progress.finished || progress.checkpoint ? 'Continue' : 'Start exploring', resumeExpedition, true);
+      add(adventure.origin === 'surface' ? 'Adventure Mode' : 'Continue Adventure', () => startExpedition(adventure), true);
+      add(directExpedition.visited.size > 1 || directExpedition.finished || directExpedition.checkpoint ? 'Continue' : 'Start exploring',
+        () => startExpedition(directExpedition));
       add('Movement Dojo', () => startPlaytest('dojo'));
       add('Predator trials', () => renderScreen('predators'));
       add('Playtests', () => renderScreen('playtests'));
@@ -192,9 +206,9 @@
       renderMap(card);
       add('Back to chamber', () => renderScreen('playing'), true);
     } else if (screen === 'paused') {
-      describe(state.level.name);
+      describe(currentLevel.textContent);
       add('Resume', () => renderScreen('playing'), true);
-      add('Return to camp', recover);
+      if (!inOrigin()) add('Return to camp', recover);
       add('Main menu', () => renderScreen('menu'));
     } else if (screen === 'lost') {
       const reason = state.hazard === 'weaver' ? 'The web spider caught you in its territory.'
@@ -233,7 +247,12 @@
     wrapNotice = 0;
     retryAt = 0;
     elapsed = 0;
-    currentLevel.textContent = state.level.name;
+    if (inOrigin()) {
+      NinjaOrigin.configure(state, adventure.origin);
+      currentLevel.textContent = adventure.origin === 'surface' ? state.level.name : 'Hidden Ninja Dojo';
+    } else {
+      currentLevel.textContent = state.level.name;
+    }
     renderScreen('playing');
   }
 
@@ -249,6 +268,36 @@
     else recover();
   }
 
+  function startExpedition(selected) {
+    progress = expedition = selected;
+    syncSound();
+    if (selected === adventure && adventure.origin !== 'complete') {
+      enterOrigin();
+    } else {
+      resumeExpedition();
+    }
+  }
+
+  function enterOrigin() {
+    const start = adventure.origin === 'suited' ? [NinjaOrigin.outfit.x, NinjaOrigin.outfit.y] :
+      adventure.origin === 'dojo' ? NinjaOrigin.landing : undefined;
+    loadState(physics.create(NinjaOrigin.level, start));
+  }
+
+  function advanceOrigin(exit) {
+    if (exit === NinjaOrigin.outfit) {
+      adventure.origin = 'suited';
+      NinjaOrigin.configure(state, adventure.origin);
+      tone(295, 690, 0.3);
+      updateHud();
+    } else {
+      adventure.origin = 'complete';
+      tone(280, 435, 0.3);
+      resumeExpedition();
+    }
+    saveExpedition();
+  }
+
   function resumeExpedition() {
     const level = NinjaExpedition[expedition.chamber];
     const next = physics.create(level, expedition.checkpoint);
@@ -257,6 +306,10 @@
   }
 
   function recover() {
+    if (inOrigin() && progress === adventure && adventure.origin !== 'complete') {
+      enterOrigin();
+      return;
+    }
     loadState(physics.create(activeLevels()[progress.chamber]));
   }
 
@@ -283,6 +336,10 @@
     if (screen !== 'playing' || aim) return;
     const exit = physics.nearbyExit(state);
     if (!exit) return;
+    if (inOrigin()) {
+      advanceOrigin(exit);
+      return;
+    }
     if (exit.to === 'finish') {
       renderScreen('crossed');
       return;
@@ -294,7 +351,7 @@
       return;
     }
     const next = progressRules.travel(progress, activeLevels(), exit, state.stamina, physics);
-    if (progress === expedition) progressRules.save(storage, expedition);
+    if (progress === expedition) saveExpedition();
     if (exit.to === 'surface') {
       tone(330, 820, 0.45);
       renderScreen(playtestRoom === 'gate' ? 'crossed' : 'won');
@@ -305,6 +362,11 @@
   }
 
   function openingHint() {
+    if (inOrigin()) {
+      if (adventure.origin === 'surface') return state.player.y > NinjaOrigin.surface + 20 ? 'A warm light flickers below.' : 'Hold right or touch and hold ahead to walk.';
+      if (adventure.origin === 'dojo') return 'Walk to the lit stand and put on the ninja outfit.';
+      return 'Drag back and release to jump the training pit. The tunnel beyond leads to Hush Grotto.';
+    }
     if (state.level !== CricketLevels.hush || progress.visited.size !== 1) return state.level.hint;
     const { x } = state.player;
     if (x < 343) return 'Hold the ground to the right to walk. You can also use the arrow keys.';
@@ -334,7 +396,9 @@
       activeExit = exit;
       passage.hidden = !exit;
       if (exit) {
-        passage.textContent = exit.to === 'surface' ? 'Reach the surface'
+        passage.textContent = exit === NinjaOrigin.outfit ? 'Suit up'
+          : exit === NinjaOrigin.departure ? 'Begin the journey'
+          : exit.to === 'surface' ? 'Reach the surface'
           : exit.to === 'finish' ? (state.combat ? 'Leave ' + state.level.name : 'Finish training')
           : exit.link ? 'Enter upper passage' : 'Enter ' + activeLevels()[exit.to].name;
       }
@@ -403,7 +467,7 @@
     if (walkPointer?.id === event.pointerId) {
       const dx = walkPointer.clientX - event.clientX;
       const dy = walkPointer.clientY - event.clientY;
-      if (Math.hypot(dx, dy) < dragThreshold) return;
+      if ((inOrigin() && !state.player.suited) || Math.hypot(dx, dy) < dragThreshold) return;
       aim = walkPointer;
       walkPointer = undefined;
       lastSwordTap = undefined;
@@ -492,7 +556,7 @@
   mute.addEventListener('click', () => {
     expedition.sound = !expedition.sound;
     progress.sound = expedition.sound;
-    progressRules.save(storage, expedition);
+    saveExpedition();
     syncSound();
     tone(370, 630, 0.13);
   });
@@ -507,7 +571,7 @@
       walkKeys.add(key);
       return;
     }
-    if (screen === 'playing' && key === 'arrowup') {
+    if (screen === 'playing' && key === 'arrowup' && (!inOrigin() || state.player.suited)) {
       event.preventDefault();
       if (!event.repeat && !aim && !touchCrouch && !walkKeys.has('arrowdown') && physics.hop(state)) tone(165, 235, 0.12);
       return;
@@ -516,7 +580,7 @@
     if (key === 'escape' && screen === 'playing') renderScreen('paused');
     else if (key === 'escape' && ['paused', 'map'].includes(screen)) renderScreen('playing');
     else if (key === 'm' && screen === 'map') renderScreen('playing');
-    else if (key === 'm' && screen === 'playing') renderScreen('map');
+    else if (key === 'm' && screen === 'playing' && !inOrigin()) renderScreen('map');
     else if (key === 'r' && screen === 'playing') recover();
     else if (key === 'e' && screen === 'playing') traverse();
     else if (key === 'f') swingSword();
@@ -557,9 +621,16 @@
         if (!heldRoot && state.grip) tone(330, state.level.retryPerch ? 720 : 240, 0.12);
         elapsed -= physics.settings.dt;
       }
+      if (inOrigin() && adventure.origin === 'surface' && NinjaOrigin.landed(state)) {
+        adventure.origin = 'dojo';
+        currentLevel.textContent = 'Hidden Ninja Dojo';
+        NinjaOrigin.configure(state, adventure.origin);
+        tone(160, 240, 0.18);
+        saveExpedition();
+      }
       if (progress === expedition && state.checkpoint && expedition.checkpoint !== state.checkpoint) {
         expedition.checkpoint = state.checkpoint;
-        progressRules.save(storage, expedition);
+        saveExpedition();
       }
       if (state.wraps !== wraps) {
         camera = cameraTarget();
@@ -585,7 +656,7 @@
     }
     previous = now;
     const menu = screen === 'menu';
-    CricketArt.draw(ctx, menu ? backdrop : state, menu ? 'hush' : progress.chamber,
+    CricketArt.draw(ctx, menu ? backdrop : state, menu ? 'hush' : inOrigin() ? 'origin' : progress.chamber,
       menu ? 0 : camera.x, aim, dots, now, menu, activeExit, menu ? 0 : camera.y, walkPointer?.canWalk && now - walkPointer.started >= walkDelay ? walkPointer : undefined);
     requestAnimationFrame(frame);
   }

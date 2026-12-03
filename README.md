@@ -6,9 +6,13 @@ An original underground exploration game. Guide a cricket from Hush Grotto to th
 
 The current design brief is [NinjaCricket.md](NinjaCricket.md). [CricketJump.md](CricketJump.md) describes the earlier five-chamber proof of concept, preserved at the local Git tag `ninja-cricket-proof-of-concept`. This milestone uses Canvas 2D and fixed-step physics so it runs from disk with no build step. See the [roadmap](ROADMAP.md) for the engine decision and development phases.
 
+## Adventure Mode
+
+Choose **Adventure Mode** to start in Surface Meadow as a regular cricket. Walk right with **D**, **→**, or the on-screen arrow. You can also touch and hold ahead of the cricket. After the fall, approach the outfit stand and choose **Suit up**. Drag back and release to cross the dojo pit, then choose **Begin the journey** at the arch. **Continue Adventure** resumes from the dojo, the outfit stand, or your most recent underground lantern.
+
 ## First-time playtest
 
-Choose **Start exploring** to start at the lantern in Hush Grotto. Jump the first ravine and choose your own route to Daybreak Shaft. Arches sit several screens apart, so reaching a route involves crossing hazards and predator territory. You can jump over patrols via higher shelves or use the sword to stagger them.
+Choose **Start exploring** to skip the intro and start at the lantern in Hush Grotto. Jump the first ravine and choose your own route to Daybreak Shaft. Arches sit several screens apart, so reaching a route involves crossing hazards and predator territory. You can jump over patrols via higher shelves or use the sword to stagger them.
 
 Pass a lantern on the ground to save there. Use **Retry from checkpoint** after a fall or **Continue** after closing the game. Pick up amber food to restore jump stamina. The shorter chamber layouts remain playable from **Playtests** and **Predator trials**.
 
@@ -115,7 +119,7 @@ Progress is stored per browser and address. If the browser restricts storage whe
 
 Plain Canvas 2D, Pointer Events, and optional Web Audio allow the prototype to open directly from disk. The simulation runs at a fixed time step and uses the same launch rules for guidance and live play.
 
-- `expedition.js` builds the full campaign. `levels.js` defines the shorter practice layouts.
+- `origin.js` defines the meadow, shaft, and hidden dojo. `expedition.js` builds the full campaign. `levels.js` defines the shorter practice layouts.
 - `physics.js` handles movement, jump stamina, contact, and prediction.
 - `combat.js` handles patrol movement, sword range, stamina, stagger, and predator contact. `spider.js` handles sight, pursuit, and surface routes.
 - `art.js` renders the caverns and characters. `game.js` handles input, camera, screens, and audio.

@@ -3,10 +3,10 @@
   const start = 'hush';
   const routeKey = (a, b, link) => [...[a, b].sort(), ...(link ? [link] : [])].join(':');
 
-  function load(storage, levels) {
+  function load(storage, levels, saveKey = key) {
     let saved;
     try {
-      saved = JSON.parse(storage.getItem(key));
+      saved = JSON.parse(storage.getItem(saveKey));
     } catch {
       // Storage can be unavailable on local files or in private mode.
     }
@@ -18,13 +18,14 @@
         .map(exit => routeKey(id, exit.to, exit.link))));
     const routes = new Set(Array.isArray(saved?.routes) ? saved.routes.filter(route => validRoutes.has(route)) : []);
     const checkpoint = levels[chamber].checkpoints?.find(([x, y]) => x === saved?.checkpoint?.[0] && y === saved?.checkpoint?.[1]);
-    return { chamber, visited, routes, checkpoint, finished: saved?.finished === true, sound: saved?.sound === true };
+    const origin = ['dojo', 'suited', 'complete'].includes(saved?.origin) ? saved.origin : 'surface';
+    return { chamber, visited, routes, checkpoint, origin, finished: saved?.finished === true, sound: saved?.sound === true };
   }
 
-  function save(storage, progress) {
+  function save(storage, progress, saveKey = key) {
     const { visited, routes } = progress;
     try {
-      storage.setItem(key, JSON.stringify({ ...progress, visited: [...visited], routes: [...routes] }));
+      storage.setItem(saveKey, JSON.stringify({ ...progress, visited: [...visited], routes: [...routes] }));
     } catch {
       // Exploration continues with in-memory progress.
     }

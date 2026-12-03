@@ -4,6 +4,7 @@ const { resolve } = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { CricketPhysics: physics } = require('../physics.js');
 const { CricketLevels: levels, NinjaPatrol, NinjaSpiderHollow } = require('../levels.js');
+const { NinjaOrigin: origin } = require('../origin.js');
 const { NinjaExpedition: campaign } = require('../expedition.js');
 const { fromCamp, sporeWell, crystalVault, daybreakShaft, rootGallery, crossingGrotto } = require('./routes.cjs');
 
@@ -476,8 +477,52 @@ async function main() {
     assert.equal(await evaluate(`document.elementFromPoint(${start.x}, ${start.y}).id`), 'field');
     await jump(physics.create(campaign.hush), 70, -65, true);
     await until('!document.querySelector("#hud").hidden');
-    assert.deepEqual(failures, []);
     console.log('Mobile-sized Chrome portrait: map controls fit at 390px and 320px; touch jump works at 320px');
+    await evaluate('document.querySelector("#pause").click()');
+    await click('Main menu');
+    await evaluate('localStorage.removeItem("ninja-cricket-adventure-v1")');
+    await reload();
+    await heading('Ninja Cricket');
+    await metrics(844, 390, true);
+    await click('Adventure Mode');
+    await label('Surface Meadow');
+    const walkRight = await evaluate('document.querySelector("#walk-controls button:last-child").getBoundingClientRect().toJSON()');
+    const holdRight = async condition => {
+      await send('Input.dispatchTouchEvent', {
+        type: 'touchStart', touchPoints: [{ x: walkRight.x + walkRight.width / 2, y: walkRight.y + walkRight.height / 2 }]
+      });
+      await until(condition, 150);
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    await holdRight('document.querySelector("#current-level").textContent === "Hidden Ninja Dojo"');
+    await reload();
+    await heading('Ninja Cricket');
+    await click('Continue Adventure');
+    await label('Hidden Ninja Dojo');
+    await send('Input.dispatchTouchEvent', {
+      type: 'touchStart', touchPoints: [{ x: walkRight.x + walkRight.width / 2, y: walkRight.y + walkRight.height / 2 }]
+    });
+    await delay(1630);
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === "Suit up"');
+    await click('Suit up');
+    await reload();
+    await heading('Ninja Cricket');
+    await click('Continue Adventure');
+    await label('Hidden Ninja Dojo');
+    await jump(physics.create(origin.level, [origin.outfit.x, origin.outfit.y]), 80, -70, true);
+    await click('Begin the journey');
+    await label('Hush Grotto');
+    const adventure = JSON.parse(await evaluate('localStorage.getItem("ninja-cricket-adventure-v1")'));
+    assert.equal(adventure.origin, 'complete');
+    assert.equal(adventure.chamber, 'hush');
+    await reload();
+    await heading('Ninja Cricket');
+    await click('Continue Adventure');
+    await label('Hush Grotto');
+    assert.equal(JSON.parse(await evaluate('localStorage.getItem("cricket-jump-expedition-v1")')).chamber, 'hush');
+    console.log('Mobile-sized Chrome: surface walk, fall, dojo save, suit-up, training jump and adventure handoff');
+    assert.deepEqual(failures, []);
   } finally {
     socket.close();
   }

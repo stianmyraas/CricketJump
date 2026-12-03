@@ -1,5 +1,6 @@
 (function () {
   const palettes = {
+    origin: ['#141a26', '#27313a', '#354650', '#cfb184'],
     hush: ['#111d2b', '#213c44', '#31515a', '#779696'],
     roots: ['#231c26', '#483438', '#574448', '#af8b6d'],
     well: ['#17192e', '#302745', '#4b3b62', '#a495c7'],
@@ -90,6 +91,59 @@
     }
   }
 
+  function originScenery(ctx, camera, cameraY, time) {
+    const horizon = NinjaOrigin.surface - cameraY;
+    if (horizon < 0) return;
+    const sky = ctx.createLinearGradient(0, -cameraY, 0, horizon);
+    sky.addColorStop(0, '#536c91');
+    sky.addColorStop(1, '#e7ba80');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 960, horizon);
+    const sun = 780 - camera * 0.12;
+    glow(ctx, sun, 100 - cameraY, 105, '#fff0b389');
+    ellipse(ctx, sun, 100 - cameraY, 37, 37, '#f9dfa4');
+    for (const [depth, color, crest] of [[0.19, '#768780', 226], [0.38, '#5d7669', 267], [0.59, '#475e50', 299]]) {
+      ctx.beginPath();
+      ctx.moveTo(0, horizon);
+      for (let x = 0; x <= 960; x += 12) {
+        const hill = (x + camera * depth) / 110;
+        ctx.lineTo(x, crest - cameraY + Math.sin(hill) * 20 + Math.cos(hill * 0.46) * 14);
+      }
+      ctx.lineTo(960, horizon);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    for (let i = 0; i < 7; i++) {
+      const x = (i * 183 + 95) - camera * 0.23 + Math.sin(time / 2100 + i) * 12;
+      ellipse(ctx, x, 145 + noise(i) * 38 - cameraY, 6, 1.2, '#ffdfae');
+    }
+  }
+
+  function dojoDetails(ctx, state, time) {
+    const { outfit } = NinjaOrigin;
+    ctx.fillStyle = '#262633';
+    ctx.fillRect(635, 748, 620, 122);
+    for (const x of [650, 830, 1010, 1196]) {
+      ctx.fillStyle = '#664839';
+      ctx.fillRect(x, 747, 14, 123);
+      ctx.fillStyle = '#967050';
+      ctx.fillRect(x + 2, 747, 3, 123);
+    }
+    ctx.fillStyle = '#82583d';
+    ctx.fillRect(626, 744, 624, 13);
+    for (const x of [676, 1000, 1210]) lantern(ctx, x, 802, time);
+    const { x, y } = outfit;
+    line(ctx, '#ae7951', 4, [[x - 24, y + 18], [x + 24, y + 18]]);
+    line(ctx, '#976543', 4, [[x, y + 17], [x, y - 25]]);
+    if (!state.player.suited) {
+      glow(ctx, x, y - 9, 100, '#f5b5656d');
+      ctx.fillStyle = '#293449';
+      ctx.fillRect(x - 13, y - 16, 26, 29);
+      line(ctx, '#d15058', 5, [[x - 15, y - 20], [x + 16, y - 20], [x + 23, y - 11]]);
+      line(ctx, '#d0b591', 4, [[x - 19, y + 11], [x + 14, y - 25]]);
+    }
+  }
+
   function terrain(ctx, box, theme) {
     const { x, y, w, h, kind } = box;
     const [dark, , rock, trim] = theme;
@@ -177,7 +231,7 @@
     line(ctx, '#af834d', 2, [[x - 17, y - 7], [x - 5, y - 7]]);
   }
 
-  function cricket(ctx, player, pose, time) {
+  function cricket(ctx, player, pose, time, suited = true) {
     const airborne = pose === 'air';
     const crawling = player.crouched && pose === 'walk';
     const walking = pose === 'walk';
@@ -205,15 +259,19 @@
     ellipse(ctx, -6, -2, 17, 9, '#75a744', -0.18);
     ellipse(ctx, -9, -2, 12, 5, '#aaca58', -0.25);
     line(ctx, '#456c37', 1.4, [[-18, 2], [-8, -3], [2, -5]]);
-    line(ctx, '#1b2639', 8, [[-20, 4], [3, -11]]);
-    line(ctx, '#d2b18a', 2, [[-20, 4], [-15, 1]]);
-    ellipse(ctx, -5, 3, 14, 8, '#223047', -0.15);
-    ellipse(ctx, 11, -6, 11, 12, '#202d42');
+    if (suited) {
+      line(ctx, '#1b2639', 8, [[-20, 4], [3, -11]]);
+      line(ctx, '#d2b18a', 2, [[-20, 4], [-15, 1]]);
+      ellipse(ctx, -5, 3, 14, 8, '#223047', -0.15);
+    }
+    ellipse(ctx, 11, -6, 11, 12, suited ? '#202d42' : '#648847');
     ellipse(ctx, 13, -8, 8.5, 4.3, '#a6cb66');
     ellipse(ctx, 16, -8, 3.5, 3.4, '#fff6cd');
     ellipse(ctx, 17, -8, 1.7, 2.6, '#202b38');
-    line(ctx, '#bb5156', 4, [[2, -13], [14, -15], [20, -13]]);
-    line(ctx, '#bb5156', 3, [[4, -12], [-9, -15], [-22, -10 + (airborne ? -4 : 0)]]);
+    if (suited) {
+      line(ctx, '#bb5156', 4, [[2, -13], [14, -15], [20, -13]]);
+      line(ctx, '#bb5156', 3, [[4, -12], [-9, -15], [-22, -10 + (airborne ? -4 : 0)]]);
+    }
     line(ctx, '#6c8d53', 2, [[11, -16], [13, -24], [21, -29]]);
     line(ctx, '#6c8d53', 2, [[7, -16], [5, -23], [1, -28]]);
     ctx.restore();
@@ -476,8 +534,10 @@
   function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit, cameraY = 0, walkTarget) {
     const theme = palettes[id] || palettes.hush;
     scenery(ctx, camera, palettes[id] ? id : 'hush', time, cameraY);
+    if (id === 'origin') originScenery(ctx, camera, cameraY, time);
     ctx.save();
     ctx.translate(-camera, -cameraY);
+    if (id === 'origin') dojoDetails(ctx, state, time);
     for (const column of state.level.waterColumns || []) waterfall(ctx, column, time, cameraY);
     if (state.level.updraft) updraft(ctx, state.level.updraft, time, state.inUpdraft);
     for (const box of state.level.terrain) {
@@ -490,7 +550,14 @@
         crystalBarrier(ctx, box);
         continue;
       }
-      terrain(ctx, box, theme);
+      terrain(ctx, box, box.meadow ? ['#282a28', '#5a5937', '#5d593a', '#a1a66a'] : theme);
+      if (box.meadow) {
+        for (let x = box.x + 12; x < box.x + box.w - 5; x += 11) {
+          const blade = 6 + noise(x) * 15;
+          line(ctx, '#829453', 1.7, [[x, box.y], [x - 4 + Math.sin(time / 410 + x) * 4, box.y - blade]]);
+        }
+        continue;
+      }
       const wall = NinjaMaterials[box.material];
       if (wall) {
         for (const x of [box.x + 3, box.x + box.w - 3]) {
@@ -547,8 +614,8 @@
     }
     lantern(ctx, ...state.level.camp, time);
     for (const exit of state.level.exits) {
-      if (state.closedExits?.has(exit)) continue;
-      const title = exit.to === 'finish' ? 'Training exit' : exit.link ? 'Upper passage' : CricketLevels[exit.to]?.name || 'Surface';
+      if (state.closedExits?.has(exit) || exit.to === 'suit') continue;
+      const title = exit.title || (exit.to === 'finish' ? 'Training exit' : exit.link ? 'Upper passage' : CricketLevels[exit.to]?.name || 'Surface');
       portal(ctx, exit, time, exit === activeExit, title);
     }
     for (const food of state.food) {
@@ -622,7 +689,7 @@
         : state.grounded && Math.abs(state.player.vx) > 16 ? 'walk'
         : state.player.still && state.player.still < CricketPhysics.settings.settleTime ? 'land'
         : Math.abs(state.player.vy) > 32 ? 'air' : 'idle';
-      cricket(ctx, state.player, pose, time);
+      cricket(ctx, state.player, pose, time, state.player.suited !== false);
       if (state.combat) drawSword(ctx, state);
     }
     ctx.restore();
