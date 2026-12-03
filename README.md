@@ -2,13 +2,15 @@
 
 [Play Ninja Cricket in your browser](https://stianmyraas.github.io/CricketJump/).
 
-An original underground exploration game. Guide a cricket from Hush Grotto to the surface through eight interconnected chambers. See the [design document](CricketJump.md) for the chamber network and movement rules.
+An original underground exploration game. Guide a cricket from Hush Grotto to the surface through eight interconnected chambers. The main expedition targets 15–30 minutes for a first completion.
 
 The current design brief is [NinjaCricket.md](NinjaCricket.md). [CricketJump.md](CricketJump.md) describes the earlier five-chamber proof of concept, preserved at the local Git tag `ninja-cricket-proof-of-concept`. This milestone uses Canvas 2D and fixed-step physics so it runs from disk with no build step. See the [roadmap](ROADMAP.md) for the engine decision and development phases.
 
 ## First-time playtest
 
-Choose **Start exploring**. Hush Grotto introduces walking, a short hop, food, and a longer jump before the first route choice. Share the browser link and let a new player try without coaching. Ask what each arch seemed to lead to, and whether they picked a route deliberately.
+Choose **Start exploring** to start at the lantern in Hush Grotto. Jump the first ravine and choose your own route to Daybreak Shaft. Arches sit several screens apart, so reaching a route involves crossing hazards and predator territory. You can jump over patrols via higher shelves or use the sword to stagger them.
+
+Pass a lantern on the ground to save there. Use **Retry from checkpoint** after a fall or **Continue** after closing the game. Pick up amber food to restore jump stamina. The shorter chamber layouts remain playable from **Playtests** and **Predator trials**.
 
 ## Try the Movement Dojo
 
@@ -18,7 +20,7 @@ Choose **Movement Dojo** from the title screen. Use **A/D** or **←/→** to wa
 2. While sliding, pull toward the wall and down, then release to launch up and away. The aim preview follows your slide. Aim high enough to catch dry stone on the opposite side.
 3. Blue wet stone won't hold a grip. Use the higher dry section or find a stable landing. Reach the training arch to finish.
 
-The dojo is separate from the five-chamber expedition save.
+The dojo is separate from the expedition save.
 
 ## Try Patrol Tunnel
 
@@ -34,7 +36,7 @@ Use **F** or **Sword** to stagger it if it gets close, or reach the far arch abo
 
 ## Try Web Hollow
 
-Enter from **Root Gallery** or **Spore Well** during an expedition. To start directly, choose **Predator trials → Web Hollow**. The camera follows both the lower tunnel and the higher cavern, across more than three screen widths. The Spore Well exit and Root Gallery entrance both work in either direction.
+Choose **Predator trials → Web Hollow** to practice the web cut or upper root route. The trial spans more than three screen widths.
 
 - **Lower route.** Approach the hanging web, face it, and press **F** or **Sword** when the strand is in reach. The cut opens the tunnel and alerts the spider. Keep moving, or use a second strike once the sword recovers.
 - **Upper route.** Climb the rough stone shelves and aim for a glowing root grip above the curtain. Follow the food and the checkpoint beacon toward the far end.
@@ -43,9 +45,9 @@ The territorial spider responds to a touched or cut strand and guards a defined 
 
 ## Try Crossing Grotto
 
-Enter from **Web Hollow** or **Crystal Vault** during an expedition, or start directly via **Predator trials → Crossing Grotto**. The cavern spans nearly four screen widths and has an upper route above the patrol floor.
+Choose **Predator trials → Crossing Grotto** for a cavern that spans nearly four screen widths and has an upper route above the patrol floor.
 
-The trial starts at a safe perch overlooking the patrol. Watch for dust and the tangle prompt, then aim a shallow jump at the glowing root beyond the predators. Catch it to collect food and aim your next jump. If the predators catch you near the perch, the game returns you there automatically after a brief pause. The overhead shelves remain an alternate route. During an expedition, settle by the perch beacon to activate the same retry point.
+The trial starts at a safe perch overlooking the patrol. Watch for dust and the tangle prompt, then aim a shallow jump at the glowing root beyond the predators. Catch it to collect food and aim your next jump. If the predators catch you near the perch, the game returns you there automatically after a brief pause. The overhead shelves remain an alternate route.
 
 For a first-time playtest, ask the player to cross in whichever way they choose. Watch whether they spot the clash, retry after a miss, and replay to try the other route.
 
@@ -107,13 +109,13 @@ python3 -m http.server 8000 --bind 0.0.0.0
 
 In iPhone Safari, open `http://MAC_IP:8000/` using the Mac's local address shown in Wi-Fi settings. Use a trusted network because this serves the project folder to other devices on that network. Stop the server with **Ctrl+C**. For Mac-only use, bind to `127.0.0.1` and open `http://127.0.0.1:8000/`.
 
-Progress is stored per browser and address. If the browser restricts storage when opening files from disk, use the local server. Reloading resumes from camp in the saved chamber.
+Progress is stored per browser and address. If the browser restricts storage when opening files from disk, use the local server. Continue resumes at the most recent expedition lantern, or at camp if the save predates lanterns.
 
 ## Implementation
 
 Plain Canvas 2D, Pointer Events, and optional Web Audio allow the prototype to open directly from disk. The simulation runs at a fixed time step and uses the same launch rules for guidance and live play.
 
-- `levels.js` defines chambers, terrain, passages, food, and camps.
+- `expedition.js` builds the full campaign. `levels.js` defines the shorter practice layouts.
 - `physics.js` handles movement, jump stamina, contact, and prediction.
 - `combat.js` handles patrol movement, sword range, stamina, stagger, and predator contact. `spider.js` handles sight, pursuit, and surface routes.
 - `art.js` renders the caverns and characters. `game.js` handles input, camera, screens, and audio.
@@ -141,7 +143,7 @@ In a second terminal, substitute the port from Chrome's **DevTools listening** l
 node tests/browser.cjs PORT
 ```
 
-The test uses the first page in that Chrome instance and resets the game's save there. The simulation covers all 29 directed passages including the surface opening, and three continuous expeditions including reverse passages. Browser coverage includes desktop play to the surface, hazard and camp recovery, map and save behavior, and mobile-sized touch emulation. The simulation also covers hazard prediction, checkpoint recovery, all three Spore Well routes, both routes through Crystal Vault, Daybreak Shaft, and Root Gallery, and matching movement previews to live play. Physical iPhone and Mobile Safari play remain unverified.
+The test uses the first page in that Chrome instance and resets the game's save there. The simulation covers all 29 directed passages in the compact layouts, including the surface opening, and three continuous routes through those layouts. Browser coverage includes trial movement and combat, campaign passage travel and surface completion from a saved lantern, map and save behavior, and mobile-sized touch emulation. The simulation also covers hazard prediction, checkpoint recovery, all three Spore Well routes, both routes through Crystal Vault, Daybreak Shaft, and Root Gallery, and matching movement previews to live play. The expanded expedition has separate checks for bidirectional jumps across every gap, reciprocal arches, alternate routes to daylight, and lantern persistence. Physical iPhone and Mobile Safari play remain unverified.
 
 ## Earlier prototype
 

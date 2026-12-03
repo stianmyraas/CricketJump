@@ -1,5 +1,5 @@
 (function () {
-  const levels = { ...CricketLevels, dojo: NinjaTraining, patrol: NinjaPatrol, spiders: NinjaSpiderHollow };
+  const trials = { ...CricketLevels, dojo: NinjaTraining, patrol: NinjaPatrol, spiders: NinjaSpiderHollow };
   const physics = CricketPhysics;
   const progressRules = CricketProgress;
   const field = document.querySelector('#field');
@@ -18,13 +18,13 @@
   const currentLevel = document.querySelector('#current-level');
   let storage;
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
-  const expedition = progressRules.load(storage, CricketLevels);
+  const expedition = progressRules.load(storage, NinjaExpedition);
   let progress = expedition;
   let playtestRoom;
   let trialExit;
-  const playtestTargets = { dojo: 'finish', patrol: 'finish', spiders: 'finish', web: 'well', crossing: 'crystal', flood: 'roots', roots: 'crystal', well: 'gate', crystal: 'gate', gate: 'surface' };
+  const playtestTargets = { dojo: 'finish', patrol: 'finish', spiders: 'finish', web: 'well', crossing: 'crystal', hush: 'well', flood: 'roots', roots: 'crystal', well: 'gate', crystal: 'gate', gate: 'surface' };
   let screen = 'menu';
-  let state = physics.create(levels[progress.chamber]);
+  let state = physics.create(NinjaExpedition[progress.chamber]);
   let camera = { x: 0, y: 0 };
   const walkControls = document.querySelector('#walk-controls');
   const walkKeys = new Set();
@@ -40,6 +40,10 @@
   let shownStamina;
   let wrapNotice = 0;
   let retryAt = 0;
+
+  function activeLevels() {
+    return progress === expedition ? NinjaExpedition : trials;
+  }
 
   function tone(frequency, end, duration) {
     if (!progress.sound || !window.AudioContext) return;
@@ -82,9 +86,10 @@
   }
 
   function renderMap(card) {
+    const chambers = progress === expedition ? NinjaExpedition : CricketLevels;
     const list = document.createElement('ul');
     list.className = 'map-legend';
-    for (const [id, chamber] of Object.entries(CricketLevels)) {
+    for (const [id, chamber] of Object.entries(chambers)) {
       const row = document.createElement('li');
       if (progress.chamber === id) {
         const current = document.createElement('strong');
@@ -100,10 +105,10 @@
     paths.className = 'map-paths';
     const discovered = [...progress.routes].map(route => {
       const [first, second, link] = route.split(':');
-      const name = levels[first].name + ' ↔ ' + levels[second].name;
+      const name = chambers[first].name + ' ↔ ' + chambers[second].name;
       return link ? name + ' (upper passage)' : name;
     });
-    if (progress.finished) discovered.push(levels.gate.name + ' → Surface');
+    if (progress.finished) discovered.push(chambers.gate.name + ' → Surface');
     paths.textContent = discovered.length ? discovered.join(' · ') : 'Passages appear here as you travel through them.';
     card.append(paths);
   }
@@ -139,7 +144,7 @@
     heading.textContent = {
       menu: 'Ninja Cricket', playtests: 'Choose a playtest', predators: 'Predator trials', map: 'Cavern map', paused: 'Paused',
       lost: 'Lost in the dark', crossed: playtestRoom === 'dojo' ? 'Training complete' : playtestRoom === 'gate' ? 'You reached the surface'
-        : playtestRoom ? 'You crossed ' + levels[playtestRoom].name : '', won: 'You reached the surface'
+        : playtestRoom ? 'You crossed ' + activeLevels()[playtestRoom].name : '', won: 'You reached the surface'
     }[screen];
     card.append(heading);
 
@@ -154,7 +159,7 @@
     };
     if (screen === 'menu') {
       describe('Deep beneath the roots, find your way to daylight.');
-      add(progress.visited.size > 1 || progress.finished ? 'Continue' : 'Start exploring', recover, true);
+      add(progress.visited.size > 1 || progress.finished || progress.checkpoint ? 'Continue' : 'Start exploring', resumeExpedition, true);
       add('Movement Dojo', () => startPlaytest('dojo'));
       add('Predator trials', () => renderScreen('predators'));
       add('Playtests', () => renderScreen('playtests'));
@@ -168,7 +173,7 @@
       const choices = document.createElement('div');
       choices.className = 'playtest-actions';
       for (const room of Object.keys(playtestTargets).filter(room => !['web', 'crossing'].includes(room) && playtestTargets[room] !== 'finish')) {
-        choices.append(button(levels[room].name + ' playtest', () => startPlaytest(room)));
+        choices.append(button(activeLevels()[room].name + ' playtest', () => startPlaytest(room)));
       }
       card.append(choices);
       add('Main menu', () => renderScreen('menu'));
@@ -177,7 +182,7 @@
       add('Try another route', () => startPlaytest(playtestRoom), true);
       const destination = trialExit || playtestTargets[playtestRoom];
       if (destination !== 'surface' && destination !== 'finish') {
-        add('Continue to ' + levels[destination].name, () => {
+        add('Continue to ' + activeLevels()[destination].name, () => {
           renderScreen('playing');
           traverse(true);
         });
@@ -202,7 +207,7 @@
       if (state.checkpoint) add('Retry from checkpoint', retry, true);
       add('Return to camp', recover, !state.checkpoint);
     } else {
-      describe(progress.visited.size + ' of ' + Object.keys(CricketLevels).length + ' chambers explored.');
+      describe(progress.visited.size + ' of ' + Object.keys(NinjaExpedition).length + ' chambers explored.');
       add('Keep exploring', recover, true);
       add('Main menu', () => renderScreen('menu'));
     }
@@ -233,19 +238,26 @@
   }
 
   function startPlaytest(chamber) {
-    if (progress === expedition) progress = progressRules.load(undefined, levels);
+    if (progress === expedition) progress = progressRules.load(undefined, trials);
     playtestRoom = chamber;
     trialExit = undefined;
     progress.chamber = chamber;
     progress.visited.add(chamber);
     progress.sound = expedition.sound;
-    const level = levels[chamber];
+    const level = activeLevels()[chamber];
     if (level.retryPerch) loadPerch(level);
     else recover();
   }
 
+  function resumeExpedition() {
+    const level = NinjaExpedition[expedition.chamber];
+    const next = physics.create(level, expedition.checkpoint);
+    next.checkpoint = expedition.checkpoint;
+    loadState(next);
+  }
+
   function recover() {
-    loadState(physics.create(levels[progress.chamber]));
+    loadState(physics.create(activeLevels()[progress.chamber]));
   }
 
   function loadPerch(level) {
@@ -281,7 +293,7 @@
       renderScreen('crossed');
       return;
     }
-    const next = progressRules.travel(progress, levels, exit, state.stamina, physics);
+    const next = progressRules.travel(progress, activeLevels(), exit, state.stamina, physics);
     if (progress === expedition) progressRules.save(storage, expedition);
     if (exit.to === 'surface') {
       tone(330, 820, 0.45);
@@ -293,7 +305,7 @@
   }
 
   function openingHint() {
-    if (state.level !== levels.hush || progress.visited.size !== 1) return state.level.hint;
+    if (state.level !== CricketLevels.hush || progress.visited.size !== 1) return state.level.hint;
     const { x } = state.player;
     if (x < 343) return 'Hold the ground to the right to walk. You can also use the arrow keys.';
     if (x < 422) return 'Try a short drag anywhere to hop the crack. On a keyboard, press ↑ while walking.';
@@ -324,13 +336,16 @@
       if (exit) {
         passage.textContent = exit.to === 'surface' ? 'Reach the surface'
           : exit.to === 'finish' ? (state.combat ? 'Leave ' + state.level.name : 'Finish training')
-          : exit.link ? 'Enter upper passage' : 'Enter ' + levels[exit.to].name;
+          : exit.link ? 'Enter upper passage' : 'Enter ' + activeLevels()[exit.to].name;
       }
     }
     const canStrike = NinjaCombat.canStrike(state);
     if (state.combat) sword.disabled = !canStrike;
     const target = canStrike ? NinjaCombat.targets(state)[0] : undefined;
-    const predator = state.combat?.creatures.find(creature => creature.stagger > 0) || target || state.combat?.creatures[0];
+    const creatures = state.combat?.creatures;
+    const nearby = state.level.checkpoints ? creatures?.filter(creature =>
+      Math.abs(creature.x - state.player.x) < 390 && Math.abs(creature.y - state.player.y) < 190) : creatures;
+    const predator = nearby?.find(creature => creature.stagger > 0) || target || nearby?.[0];
     const name = predator?.kind === 'weaver' ? 'Web spider' : predator?.kind === 'spider' ? 'Spider' : 'Centipede';
     const clash = state.combat?.clash;
     const closeToClash = clash && Math.abs(state.player.x - clash.guard.x) < 540 &&
@@ -542,6 +557,10 @@
         if (!heldRoot && state.grip) tone(330, state.level.retryPerch ? 720 : 240, 0.12);
         elapsed -= physics.settings.dt;
       }
+      if (progress === expedition && state.checkpoint && expedition.checkpoint !== state.checkpoint) {
+        expedition.checkpoint = state.checkpoint;
+        progressRules.save(storage, expedition);
+      }
       if (state.wraps !== wraps) {
         camera = cameraTarget();
         wrapNotice = 0.9;
@@ -571,7 +590,7 @@
     requestAnimationFrame(frame);
   }
 
-  const backdrop = physics.create(levels.hush);
+  const backdrop = physics.create(CricketLevels.hush);
   syncSound();
   renderScreen('menu', false);
   requestAnimationFrame(frame);

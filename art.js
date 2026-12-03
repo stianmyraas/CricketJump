@@ -481,7 +481,7 @@
     for (const column of state.level.waterColumns || []) waterfall(ctx, column, time, cameraY);
     if (state.level.updraft) updraft(ctx, state.level.updraft, time, state.inUpdraft);
     for (const box of state.level.terrain) {
-      if (state.broken.has(box)) continue;
+      if (state.broken.has(box) || box.x + box.w < camera - 35 || box.x > camera + 995) continue;
       if (box.kind === 'web') {
         webCurtain(ctx, box);
         continue;
@@ -503,7 +503,8 @@
           }
         }
       }
-      for (let offset = 35; offset < box.w - 25; offset += 89) {
+      for (let offset = 35 + 89 * Math.max(0, Math.floor((camera - box.x - 65) / 89));
+        offset < Math.min(box.w - 25, camera + 990 - box.x); offset += 89) {
         const x = box.x + offset;
         const seed = noise(x + box.y);
         if (id === 'crystal' || seed > 0.67) {
@@ -514,10 +515,13 @@
       }
     }
 
-    for (const box of state.level.hazards || []) hazard(ctx, box, time, camera);
+    for (const box of state.level.hazards || []) {
+      if (box.x + box.w >= camera - 20 && box.x <= camera + 980) hazard(ctx, box, time, camera);
+    }
     if (state.level.spring) springMushroom(ctx, state.level.spring, state.springFlash, time);
     if (state.combat) {
       for (const creature of state.combat.creatures) {
+        if (creature.x < camera - 120 || creature.x > camera + 1080) continue;
         if (creature.kind === 'spider' || creature.kind === 'weaver') drawSpider(ctx, { angle: 0, ...creature }, time);
         else drawCentipede(ctx, creature, time);
       }
@@ -525,7 +529,8 @@
     if (state.combat?.clash) drawClash(ctx, state.combat.clash, time);
     crystalFragments(ctx, state.fracture);
     for (const grip of state.level.grips || []) hangingRoot(ctx, grip, state.grip === grip, time);
-    for (const beacon of [state.level.retryPerch, state.level.checkpoint]) {
+    for (const beacon of state.level.checkpoints || [state.level.retryPerch, state.level.checkpoint]) {
+      if (!beacon || beacon[0] < camera - 60 || beacon[0] > camera + 1020) continue;
       checkpointMarker(ctx, beacon, state.checkpoint === beacon, time);
     }
     if (state.grip && state.gripFlash > 0) {
@@ -547,7 +552,7 @@
       portal(ctx, exit, time, exit === activeExit, title);
     }
     for (const food of state.food) {
-      if (food.eaten) continue;
+      if (food.eaten || food.x < camera - 40 || food.x > camera + 1000) continue;
       const y = food.y + Math.sin(time / 460 + food.x) * 3;
       glow(ctx, food.x, y, 36, '#ffbc658c');
       ellipse(ctx, food.x - 4, y + 1, 5, 7, '#d98c45', -0.45);

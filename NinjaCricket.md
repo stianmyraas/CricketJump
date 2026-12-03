@@ -22,7 +22,9 @@ The long-term vision is a substantial 2D underground exploration game combining:
 
 The game draws mechanical inspiration from Angry Birds and world-design inspiration from Hollow Knight while maintaining its own original identity, characters, environments, and gameplay.
 
-The ultimate objective is to escape the underground world and reach the surface.
+The objective is to reach the surface in an expedition designed for a 15–30 minute first completion. Eight large caverns have multiple routes that converge on Daybreak Shaft. Arches sit in separate clearings several screens apart, with platforming and predators between them. All underground passages support backtracking.
+
+The expedition has centipede patrols, territorial web spiders, and hunting spiders. Upper shelves offer a way around enemies, while the sword creates an opening at ground level. Ravines, spore pools, and flooded cuts interrupt both directions of travel. Lanterns mark safe checkpoints and save the expedition. Amber food is the primary way to regain jump stamina. The original compact challenges remain available as practice trials.
 
 2. The Protagonist
 

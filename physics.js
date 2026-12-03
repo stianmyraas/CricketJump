@@ -244,14 +244,15 @@
       state.hazard = hazard.kind;
       return;
     }
-    if (ready(state)) {
+    if (state.level.checkpoints ? state.grounded : ready(state)) {
       const { retryPerch, checkpoint } = state.level;
-      for (const beacon of [retryPerch, checkpoint]) {
+      for (const beacon of state.level.checkpoints || [retryPerch, checkpoint]) {
         if (beacon && Math.hypot(player.x - beacon[0], player.y - beacon[1]) < 48) state.checkpoint = beacon;
       }
     }
     const [campX, campY] = state.level.camp;
-    if (ready(state) && Math.hypot(player.x - campX, player.y - campY) < 58) {
+    if (ready(state) && (Math.hypot(player.x - campX, player.y - campY) < 58 ||
+        state.checkpoint && Math.hypot(player.x - state.checkpoint[0], player.y - state.checkpoint[1]) < 58)) {
       state.stamina = Math.min(settings.maxStamina, state.stamina + settings.restRate * dt);
     }
     for (const food of state.food) {

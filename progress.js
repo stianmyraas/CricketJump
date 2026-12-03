@@ -17,7 +17,8 @@
       level.exits.filter(exit => known(exit.to) && visited.has(id) && visited.has(exit.to))
         .map(exit => routeKey(id, exit.to, exit.link))));
     const routes = new Set(Array.isArray(saved?.routes) ? saved.routes.filter(route => validRoutes.has(route)) : []);
-    return { chamber, visited, routes, finished: saved?.finished === true, sound: saved?.sound === true };
+    const checkpoint = levels[chamber].checkpoints?.find(([x, y]) => x === saved?.checkpoint?.[0] && y === saved?.checkpoint?.[1]);
+    return { chamber, visited, routes, checkpoint, finished: saved?.finished === true, sound: saved?.sound === true };
   }
 
   function save(storage, progress) {
@@ -44,6 +45,7 @@
     const entrance = destination.exits.find(candidate => candidate.to === progress.chamber && candidate.link === exit.link);
     progress.routes.add(routeKey(progress.chamber, exit.to, exit.link));
     progress.chamber = exit.to;
+    progress.checkpoint = destination.checkpoints?.find(([x, y]) => x === entrance.arrival[0] && y === entrance.arrival[1]);
     progress.visited.add(exit.to);
     return physics.create(destination, entrance.arrival, stamina);
   }

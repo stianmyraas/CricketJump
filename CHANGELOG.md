@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Expanded the main expedition to eight large chambers with 166 predators and 272 hazard gaps.
+- Separated passage arches by several screens and added routes that converge on the Daybreak Shaft ascent.
+- Added lantern checkpoints that persist between browser sessions. The compact chambers remain available as trials.
+
 - Double-click or double-tap the playfield to swing the sword.
 - Increased sword reach from 74 to 112 world units.
 

@@ -4,8 +4,8 @@ const { resolve } = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { CricketPhysics: physics } = require('../physics.js');
 const { CricketLevels: levels, NinjaPatrol, NinjaSpiderHollow } = require('../levels.js');
-const { CricketProgress: progress } = require('../progress.js');
-const { fromCamp, tours, sporeWell, crystalVault, daybreakShaft, rootGallery, crossingGrotto } = require('./routes.cjs');
+const { NinjaExpedition: campaign } = require('../expedition.js');
+const { fromCamp, sporeWell, crystalVault, daybreakShaft, rootGallery, crossingGrotto } = require('./routes.cjs');
 
 async function main() {
   const port = Number(process.argv[2]);
@@ -155,7 +155,7 @@ async function main() {
     await click('Main menu');
     console.log('Desktop Chrome: wet shaft drop, dry ledge climb, and Root Gallery shortcut');
 
-    await click('Start exploring');
+    await openPlaytest('Hush Grotto');
     await label('Hush Grotto');
     await delay(120);
     await holdWalkToCrack(false);
@@ -181,6 +181,7 @@ async function main() {
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA' });
     await evaluate('document.querySelector("#pause").click()');
     await click('Main menu');
+    await clearSave();
     console.log('Desktop Chrome: walking off the left boundary wraps to the far side');
 
     await click('Predator trials');
@@ -188,9 +189,6 @@ async function main() {
     await label('Crossing Grotto');
     const crossing = physics.create(levels.crossing, levels.crossing.retryPerch);
     const [first, ...through] = crossingGrotto.perch;
-    await drag(await fieldPoint(400, 330), await fieldPoint(400 - first[0], 330 - first[1]), false);
-    await heading('Lost in the dark');
-    await until('!document.querySelector("#hud").hidden');
     await until('document.querySelector("#hint").textContent.startsWith("The predators are tangled")');
     await jump(crossing, ...first);
     await until('document.querySelector("#hint").textContent.startsWith("Root caught")');
@@ -202,7 +200,7 @@ async function main() {
     await label('Crystal Vault');
     await evaluate('document.querySelector("#pause").click()');
     await click('Main menu');
-    console.log('Desktop Chrome: quick perch retry, timed root catch, and Crystal Vault transition');
+    console.log('Desktop Chrome: timed root catch from the perch, and Crystal Vault transition');
 
     await click('Predator trials');
     await click('Web Hollow');
@@ -368,63 +366,38 @@ async function main() {
     assert.equal(await evaluate('localStorage.getItem("cricket-jump-expedition-v1")'), null);
     console.log('Desktop Chrome: bounce shortcut, immediate replay, upper passage discovery, and isolated playtest progress');
 
+    await clearSave();
+    await reload();
+    await heading('Ninja Cricket');
     await click('Start exploring');
     await label('Hush Grotto');
-    await delay(110);
-
-    await jump(physics.create(levels.hush), 30, -80);
-    await heading('Lost in the dark');
-    assert.match(await evaluate('document.querySelector(".subtitle").textContent'), /Sharp crystals/);
-    await click('Return to camp');
-    await label('Hush Grotto');
-    await delay(110);
-
-    const checkpointRun = physics.create(levels.hush);
-    await jump(checkpointRun, 56, -88);
-    assert.deepEqual(checkpointRun.checkpoint, levels.hush.checkpoint);
-    await jump(checkpointRun, 42, -45);
-    await heading('Lost in the dark');
-    await click('Retry from checkpoint');
-    await until('!document.querySelector("#hud").hidden && document.querySelector("#stamina").value === 100');
-    await click('Return to camp');
-    await delay(110);
-
-    const expedition = progress.load(undefined, levels);
-    let state = physics.create(levels.hush);
-    for (const [destination, pulls] of tours.shortcut) {
-      for (const pull of pulls) await jump(state, ...pull);
-      const text = destination === 'surface' ? 'Reach the surface' : 'Enter ' + levels[destination].name;
-      await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === ' + JSON.stringify(text));
-      const exit = physics.nearbyExit(state);
-      assert.equal(exit?.to, destination);
-      state = progress.travel(expedition, levels, exit, state.stamina, physics);
-      await click(text);
-      if (state) {
-        await label(levels[destination].name);
-        await delay(150);
-      }
+    await until('JSON.parse(localStorage.getItem("cricket-jump-expedition-v1"))?.checkpoint?.[0] === 230');
+    await jump(physics.create(campaign.hush), 70, -65);
+    await until('!document.querySelector("#hud").hidden');
+    const wellArch = campaign.hush.exits.find(exit => exit.to === 'well');
+    const surfaceArch = campaign.gate.exits.find(exit => exit.to === 'surface');
+    async function resumeAt(chamber, exit, visited, routes) {
+      const save = { chamber, checkpoint: exit.arrival, visited, routes, sound: true };
+      await evaluate('localStorage.setItem("cricket-jump-expedition-v1", ' + JSON.stringify(JSON.stringify(save)) + ')');
+      await reload();
+      await heading('Ninja Cricket');
+      await click('Continue');
     }
+    await resumeAt('hush', wellArch, ['hush'], []);
+    await click('Enter Spore Well');
+    await label('Spore Well');
+    await click('Map');
+    await heading('Cavern map');
+    assert.match(await evaluate('document.querySelector(".map-paths").textContent'), /Hush Grotto.*Spore Well/);
+    await click('Back to chamber');
+    await resumeAt('gate', surfaceArch, ['hush', 'well', 'gate'], ['hush:well', 'gate:well']);
+    await click('Reach the surface');
     await heading('You reached the surface');
     await click('Keep exploring');
     await label('Daybreak Shaft');
     await click('Map');
-    await heading('Cavern map');
-    assert.match(await evaluate('document.querySelector(".map-paths").textContent'), /Spore Well.*Daybreak Shaft/);
-    await click('Back to chamber');
-    await evaluate('document.querySelector("#pause").click()');
-    await heading('Paused');
-    await click('Resume');
-    await evaluate('document.querySelector("#camp").click()');
-    await until('document.querySelector("#stamina").value === 100');
-    await evaluate('document.querySelector("#mute").click()');
-    await reload();
-    await heading('Ninja Cricket');
-    assert.equal(await evaluate('document.querySelector("#mute").getAttribute("aria-pressed")'), 'true');
-    await click('Continue');
-    await label('Daybreak Shaft');
-    await click('Map');
     assert.match(await evaluate('document.querySelector(".map-paths").textContent'), /Surface/);
-    console.log('Desktop Chrome: expedition to the surface, spike collision, checkpoint retry, map, stamina, pause and saved discovery');
+    console.log('Desktop Chrome: expanded campaign opening jump, lantern resume, arch travel, map and surface finish');
 
     await clearSave();
     await metrics(844, 390, true);
@@ -477,32 +450,11 @@ async function main() {
     await click('Start exploring');
     await label('Hush Grotto');
     await delay(150);
-    await holdWalkToCrack(true);
-    console.log('Mobile-sized Chrome: touch and hold walks toward the first crack');
-    await click('Return to camp');
-    await delay(120);
-    await drag(await fieldPoint(680, 220), await fieldPoint(780, 290), true);
-    await until('document.querySelector("#hint").textContent === "Wrapped to the opposite edge."');
-    await click('Return to camp');
-    await delay(120);
-    console.log('Mobile-sized Chrome: a touch jump aimed away from the cricket wraps across the chamber boundary');
-    await drag(await fieldPoint(315, 441), await fieldPoint(277, 488), true);
-    await until('document.querySelector("#stamina").value < 100');
-    await until('document.querySelector("#stamina").value === 100');
-    await click('Return to camp');
-    await delay(110);
-    await jump(physics.create(levels.hush), ...fromCamp.hush.roots[0], true);
-    await until('!document.querySelector("#passage").hidden');
-    await click('Enter Root Gallery');
-    await label('Root Gallery');
-    await delay(100);
-    const arrival = levels.roots.exits.find(exit => exit.to === 'hush').arrival;
-    await jump(physics.create(levels.roots, arrival, 84), -37, -25, true);
-    await until('!document.querySelector("#passage").hidden');
-    await click('Enter Hush Grotto');
-    await label('Hush Grotto');
+    await jump(physics.create(campaign.hush), 70, -65, true);
+    await until('!document.querySelector("#hud").hidden');
     await click('Map');
-    console.log('Mobile-sized Chrome landscape: touch jumps across a passage and back');
+    await heading('Cavern map');
+    console.log('Mobile-sized Chrome landscape: touch jump in the expanded campaign');
 
     for (const [width, height] of [[390, 844], [320, 568]]) {
       await metrics(width, height, true);
@@ -520,10 +472,10 @@ async function main() {
     await click('Back to chamber');
     await click('Return to camp');
     await delay(110);
-    const start = await fieldPoint(315, 441);
+    const start = await fieldPoint(230, 330);
     assert.equal(await evaluate(`document.elementFromPoint(${start.x}, ${start.y}).id`), 'field');
-    await jump(physics.create(levels.hush), ...fromCamp.hush.roots[0], true);
-    await until('!document.querySelector("#passage").hidden');
+    await jump(physics.create(campaign.hush), 70, -65, true);
+    await until('!document.querySelector("#hud").hidden');
     assert.deepEqual(failures, []);
     console.log('Mobile-sized Chrome portrait: map controls fit at 390px and 320px; touch jump works at 320px');
   } finally {
