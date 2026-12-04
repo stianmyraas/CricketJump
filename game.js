@@ -737,6 +737,7 @@
     const climb = state.level.climbs?.find(chamber =>
       Math.abs(state.player.x - (chamber.x + 125)) < 255 && state.player.y >= chamber.top - 30);
     if (climb) {
+      if (climb.kind === 'practice-walls') return 'Jump into a rough wall to catch it, then aim away and release.';
       const destination = climb.to === 'surface' ? 'Surface' : activeLevels()[climb.to].name;
       return climb.kind === 'walls' ?
         destination + ' is above. Jump into the rough wall, then jump off toward the opposite side.' :

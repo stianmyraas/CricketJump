@@ -151,19 +151,29 @@
   function linearAdventure(random, withCart) {
     const ninja = verticalChamber('hush', ['frost'], { hush: 4, frost: 3 }, { hush: 0 }, random);
     ninja.name = 'Ninja Cricket · Root Shaft';
-    const arch = ninja.exits[0];
-    const top = ninja.terrain.filter(box => box.kind === 'ledge').at(-1);
-    arch.x = top.x + 110;
-    arch.y = top.y - 19;
-    arch.arrival = [top.x + 69, arch.y];
-    ninja.checkpoints.push(arch.arrival);
+    const ledges = ninja.terrain.filter(box => box.kind === 'ledge');
+    const top = ledges.at(-1);
+    const oldTop = [top.x + 69, top.y - 19];
+    top.x = 19;
+    top.w = 231;
+    const bottom = ninja.camp[1] + 19;
+    ninja.terrain.push(
+      { x: 10, y: bottom - 240, w: 29, h: 176, material: 'rough' },
+      { x: 501, y: bottom - 240, w: 29, h: 176, material: 'roots' },
+      shelf(180, ledges.at(-2).y, 180)
+    );
+    ninja.climbs.push({ kind: 'practice-walls', x: 145, y: bottom, top: bottom - 240 });
+    ninja.checkpoints = ninja.checkpoints.filter(([, y]) => y !== oldTop[1]);
+    ninja.exits.length = 0;
+    tunnelShaft(ninja, 'frost', 0, top.y, false);
+    ninja.exits[0].title = 'Ski Cricket';
+    ninja.formerWallLantern = { point: oldTop, current: ninja.checkpoints.at(-2) };
     function course(name, mode, to, depth, height, start, end, column) {
       return { name, arcade: mode, depth, column, width: 540, height, vertical: true,
         camp: [270, start], exits: [{ to, x: 270, y: end, title: to === 'pantry' ? 'Chef Cricket' : to === 'cart' ? 'Cart Cricket' : to === 'gate' ? 'Kite Cricket' : 'Surface' }],
         terrain: [], hazards: [], food: [], checkpoints: [[270, start]], oneWay: true };
     }
     ninja.oneWay = true;
-    arch.title = 'Ski Cricket';
     const frost = course('Ski Cricket · Frost Chute', 'ski', 'pantry', 3, 4250, 245, 4000, -1);
     frost.obstacles = Array.from({ length: 36 }, (_, index) => ({
       x: 35 + random(470), y: 560 + 94 * index, radius: 18 + random(12)

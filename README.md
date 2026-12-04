@@ -14,7 +14,7 @@ Choose **Adventure Mode → New Game** to start in Surface Meadow as a regular c
 
 New Adventures follow a one-way route. Finish each challenge and press **↑** or tap the exit to continue.
 
-- **Ninja Cricket · Root Shaft.** Use slingshot jumps and the sword to climb out.
+- **Ninja Cricket · Root Shaft.** Use slingshot jumps and the sword to climb out. Catch the rough walls near camp to practice, then jump between the walls in the final shaft to reach the ski exit.
 - **Ski Cricket · Frost Chute.** Point downhill to build speed. Carve sideways to slow down, and hop over snow-covered obstacles with **Space** or a tap.
 - **Chef Cricket · Ant Pantry.** Turn with **← / →**, thrust with **↑**, brake with **↓**, and throw food with **Space**. On touch, hold the field to thrust toward your finger, or tap to throw. The cricket coasts and wraps around the arena.
 - **Cart Cricket · Acorn Tramway.** Ride an acorn-shell cart from left to right. Tap or press **Space** near a rail edge to jump. Hold longer for more height. Land on a higher rail to take that route. The ride builds from simple gaps to fallen timber and a faster final descent. A lantern halfway along the track saves your place.

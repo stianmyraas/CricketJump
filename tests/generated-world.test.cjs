@@ -212,3 +212,32 @@ test('Daybreak Shaft can be reached from the stack and climbed to daylight', () 
     assert.equal(physics.nearbyExit(state)?.to, 'surface');
   }
 });
+
+test('the campaign Ninja can catch a practice wall and rebound toward the center', () => {
+  const level = NinjaWorld.generate(501, 6).hush;
+  const state = physics.create(level);
+  finishJump(state, 64, -84);
+  assert.equal(state.wall?.box.material, 'roots');
+  assert.equal(physics.launch(state, 48, -75), false);
+  assert.ok(physics.launch(state, -68, -80));
+  assert.equal(state.wall, undefined);
+  assert.ok(state.player.vx < 0 && state.player.vy < 0);
+});
+
+test('the Ninja reaches the ski exit by jumping between walls', () => {
+  for (const seed of sampleSeeds) {
+    const levels = NinjaWorld.generate(seed, 6);
+    const level = levels.hush;
+    const shaft = level.climbs.find(climb => climb.kind === 'walls');
+    const entry = physics.create(level, [shaft.x, shaft.y - 19]);
+    for (const [index, [dx, dy]] of wallClimb.entries()) {
+      finishJump(entry, dx, dy);
+      assert.equal(entry.wall?.box.material, ['rough', 'dry', 'rough', undefined][index]);
+    }
+    assert.equal(physics.nearbyExit(entry)?.to, 'frost');
+    assert.equal(level.exits.length, 1);
+    const legacy = { seed, worldVersion: 6, chamber: 'hush', checkpoint: level.formerWallLantern.point };
+    const resumed = progress.load({ getItem: () => JSON.stringify(legacy) }, NinjaWorld.generate);
+    assert.deepEqual(resumed.checkpoint, [shaft.x, shaft.y - 19]);
+  }
+});

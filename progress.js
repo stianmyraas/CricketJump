@@ -27,8 +27,10 @@
     const savedY = saved?.checkpoint?.[1];
     const formerCartCheckpoint = level.track &&
       (savedX === level.track.midpoint[0] || savedY === level.track.midpoint[0] && [162, 378].includes(savedX));
+    const former = level.formerWallLantern;
+    const wallLantern = former && former.point[0] === savedX && former.point[1] === savedY ? former.current : undefined;
     const checkpoint = level.checkpoints?.find(([x, y]) => x === savedX && y === savedY) ||
-      (formerCartCheckpoint ? level.track.midpoint : undefined) ||
+      wallLantern || (formerCartCheckpoint ? level.track.midpoint : undefined) ||
       (!level.vertical && level.checkpoints?.find(([x]) => x === (climb?.x ?? savedX))) || undefined;
     const origin = ['dojo', 'suited', 'complete'].includes(saved?.origin) ? saved.origin : 'surface';
     return { chamber, visited, routes, checkpoint, origin, seed, worldVersion, health: saved?.health, started: saved?.started === true, run: saved?.run, finished: saved?.finished === true, sound: saved?.sound === true };
