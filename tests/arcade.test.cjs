@@ -97,7 +97,7 @@ test('the cart changes rails only at junctions and hitting an open gap costs hea
   arcade.step(state, { x: 0, y: direction }, dt);
   assert.equal(state.arcade.lane, 1 - initial);
   const gap = level.track.gaps.find(gap => gap.lane === state.arcade.lane);
-  state.player.x = gap.start;
+  state.player.x = gap.start + 13;
   arcade.step(state, { x: 0, y: 0 }, dt);
   assert.equal(state.health, 4);
   assert.ok(state.arcade.jump > 0);
@@ -109,11 +109,12 @@ test('timed hops clear the whole tramway and the halfway save resumes on the rai
     const level = levels.cart;
     const state = start(level);
     let hops = 0;
-    for (let frame = 0; frame < 2400 && state.closedExits.size && state.status === 'playing'; frame++) {
-      if (level.track.gaps.some(gap => gap.lane === state.arcade.lane &&
-          gap.start - state.player.x >= 0 && gap.start - state.player.x < 22)) {
-        if (arcade.act(state)) hops++;
-      }
+    for (let frame = 0; frame < 2800 && state.closedExits.size && state.status === 'playing'; frame++) {
+      const jumpGap = level.track.gaps.some(gap => gap.lane === state.arcade.lane &&
+        gap.start - state.player.x >= 0 && gap.start - state.player.x < 30);
+      const jumpBlock = level.track.blocks.some(block => block.lane === state.arcade.lane &&
+        block.x - state.player.x >= 0 && block.x - state.player.x < 60);
+      if ((jumpGap || jumpBlock) && !state.arcade.action && arcade.act(state)) hops++;
       arcade.step(state, { x: 0, y: 0 }, dt);
     }
     assert.ok(hops >= 5);
@@ -141,4 +142,23 @@ test('the side-scrolling course keeps old halfway saves and rolls toward the doc
   const exit = level.exits[0];
   assert.equal(arcade.railY(level.track, 0, exit.x), exit.y);
   assert.equal(arcade.railY(level.track, 1, exit.x), exit.y);
+});
+
+test('cart jumps buffer near landing and the finale accelerates', () => {
+  const level = NinjaWorld.generate(501, 6).cart;
+  const state = start(level);
+  arcade.step(state, { x: 0, y: 0 }, dt);
+  const openingSpeed = state.player.vx;
+  assert.ok(arcade.act(state));
+  assert.equal(arcade.act(state), false);
+  state.arcade.jump = 0.06;
+  state.arcade.action = 0.12;
+  assert.ok(arcade.act(state));
+  assert.equal(state.arcade.takeoffs, 1);
+  for (let frame = 0; frame < 17; frame++) arcade.step(state, { x: 0, y: 0 }, dt);
+  assert.equal(state.arcade.takeoffs, 2);
+  assert.equal(state.arcade.queuedHop, false);
+  state.player.x = 4080;
+  arcade.step(state, { x: 0, y: 0 }, dt);
+  assert.ok(state.player.vx > openingSpeed + 70);
 });

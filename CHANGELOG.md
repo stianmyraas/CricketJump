@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a gentler opening, marked gap approaches, fallen timber, buffered jumps, and a faster final descent to the Acorn Tramway.
+
 - Reworked the Acorn Tramway as a left-to-right track with hills, upper and lower rails, and timed gap jumps.
 
 - Added Test Mode for replaying the opening and each Adventure chapter independently.

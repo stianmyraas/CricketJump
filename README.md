@@ -17,7 +17,7 @@ New Adventures follow a one-way route. Finish each challenge and press **↑** o
 - **Ninja Cricket · Root Shaft.** Use slingshot jumps and the sword to climb out.
 - **Ski Cricket · Frost Chute.** Steer downhill and hop over snow-covered obstacles with **Space** or a tap.
 - **Chef Cricket · Ant Pantry.** Move with the arrows or by holding a point on the field. Tap an ant to throw food toward it, or press **Space** to throw in your direction of travel.
-- **Cart Cricket · Acorn Tramway.** Ride an acorn-shell cart from left to right. Hold up or down at a lit junction to switch tracks. Tap or press **Space** to jump gaps. A lantern halfway down saves your place.
+- **Cart Cricket · Acorn Tramway.** Ride an acorn-shell cart from left to right. Hold up or down at a lit junction to switch tracks. Tap or press **Space** to jump at the amber markers. The ride builds from simple gaps to fallen timber and a faster final descent. A lantern halfway along the track saves your place.
 - **Kite Cricket · Daybreak Shaft.** Steer upward through brambles. Tap or press **Space** to spend stamina on a boost.
 
 The challenge layouts are seeded. **Continue** resumes the same stage and layout. Earlier Adventure saves keep their original route. **Start exploring** opens the older expedition separately.

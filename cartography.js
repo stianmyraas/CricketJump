@@ -33,7 +33,10 @@
     const railGaps = (level.track?.gaps || []).map(gap => ({
       x: gap.start, y: level.track.lanes[gap.lane] - 13, w: gap.end - gap.start, h: 26
     }));
-    const hazards = railGaps.concat((level.obstacles || []).map(obstacle => ({
+    const blocks = (level.track?.blocks || []).map(block => ({
+      x: block.x - 12, y: level.track.lanes[block.lane] - 14, w: 24, h: 28
+    }));
+    const hazards = railGaps.concat(blocks, (level.obstacles || []).map(obstacle => ({
       x: obstacle.x - obstacle.radius, y: obstacle.y - obstacle.radius, w: obstacle.radius * 2, h: obstacle.radius * 2
     })), level.hazards || []).filter(within);
     const heights = [...shape, ...corridors, ...hazards].flatMap(box => [box.y, box.y + Math.min(box.h, 120)]);

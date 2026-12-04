@@ -612,15 +612,43 @@
         line(ctx, '#ffe0a3', 4, [[x - 7, y], [x + 7, y]]);
       }
     }
+    const warning = (x, lane) => {
+      if (x < left - 50 || x > right + 65) return;
+      const y = rail(lane, x - 27);
+      glow(ctx, x - 27, y - 13, 25, '#f6ad595e');
+      line(ctx, '#fac276', 4, [[x - 35, y - 10], [x - 27, y - 19], [x - 19, y - 10]]);
+    };
+    for (const gap of track.gaps) {
+      warning(gap.start, gap.lane);
+      if (gap.start > right || gap.end < left) continue;
+      for (let i = 0; i < 5; i++) {
+        const x = gap.start - 12 + (gap.end - gap.start + 24) * i / 4;
+        const y = rail(gap.lane, x) - 24 - Math.sin(i / 4 * Math.PI) * 36;
+        ellipse(ctx, x, y, 2.8, 2.8, '#ffdb91bb');
+      }
+    }
+    for (const block of track.blocks) {
+      warning(block.x - 42, block.lane);
+      if (block.x < left - 24 || block.x > right + 24) continue;
+      const y = rail(block.lane, block.x);
+      line(ctx, '#412a30', 13, [[block.x - 13, y - 6], [block.x + 12, y - 27]]);
+      line(ctx, '#b98261', 8, [[block.x - 14, y - 9], [block.x + 10, y - 28]]);
+      line(ctx, '#ebbf8c', 2, [[block.x - 12, y - 12], [block.x + 8, y - 30]]);
+    }
     const [x, y] = track.midpoint;
     if (x >= left && x <= right) lantern(ctx, x, y - 35, time);
   }
 
   function drawAcornCart(ctx, player, arcade, time) {
     const { x } = player;
-    const lift = arcade.jump ? Math.sin(arcade.jump / 0.76 * Math.PI) * 65 : 0;
+    const lift = OrdinaryArcade.cartLift(arcade);
     const y = player.y - lift;
     ellipse(ctx, x, player.y + 19, 33, 8, '#1e192773');
+    if (arcade.landing > 0) {
+      const travel = (0.18 - arcade.landing) * 180;
+      for (let i = 0; i < 5; i++) ellipse(ctx, x - 24 - travel - i * 5,
+        player.y + 17 - noise(i) * travel, 2, 2, '#ffe4a1');
+    }
     for (const offset of [-19, 19]) {
       ellipse(ctx, x + offset, y + 11, 9, 8, '#25242b');
       ellipse(ctx, x + offset, y + 11, 3.3, 3.3, '#c79460');
@@ -660,6 +688,12 @@
     const [exit] = level.exits;
     if (!state.closedExits.has(exit)) portal(ctx, exit, time, true, exit.title);
     if (state.damageGrace > 0) ctx.globalAlpha = 0.55 + 0.25 * Math.sin(time / 75);
+    const ahead = OrdinaryArcade.railY(level.track, arcade.lane, player.x + 18);
+    const behind = OrdinaryArcade.railY(level.track, arcade.lane, player.x - 18);
+    const pivot = player.y - OrdinaryArcade.cartLift(arcade);
+    ctx.translate(player.x, pivot);
+    ctx.rotate(Math.atan2(ahead - behind, 36) * 0.65);
+    ctx.translate(-player.x, -pivot);
     drawAcornCart(ctx, player, arcade, time);
     ctx.restore();
   }

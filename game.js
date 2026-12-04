@@ -517,6 +517,7 @@
         : state.hazard === 'ant' ? 'The ants crowded the pantry.'
         : state.hazard === 'snow' ? 'The cricket crashed on the slope.'
         : state.hazard === 'rail' ? 'The acorn cart came off the rails.'
+        : state.hazard === 'timber' ? 'The cart hit fallen timber.'
         : state.hazard === 'bramble' ? 'The kite caught on the brambles.' : 'The cricket missed a landing.';
       describe(retryAt ? reason + ' Back to the perch in a moment.' : reason);
       if (state.checkpoint) add('Retry from checkpoint', retry, true);
@@ -537,7 +538,7 @@
   }
 
   function cameraTarget() {
-    const xAnchor = state.level.track ? field.width * 0.29 : portrait ? field.width * 0.48 : 400;
+    const xAnchor = state.level.track ? field.width * 0.24 : portrait ? field.width * 0.48 : 400;
     const falling = inOrigin() && progress.origin === 'surface' && state.player.y > NinjaOrigin.surface;
     const yAnchor = portrait ? field.height * (falling ? 0.42 : 0.56) : 330;
     const top = portrait && inOrigin() ? Math.min(0, NinjaOrigin.surface - field.height * 0.6)
@@ -720,7 +721,14 @@
 
   function openingHint() {
     if (state.arcade?.mode === 'chef') return state.arcade.ants.length + ' ants left. Tap an ant to throw food, or move and press Space.';
-    if (state.arcade?.mode === 'cart') return 'Tap or press Space to jump. Hold up or down at a lit junction to switch tracks.';
+    if (state.level.track) {
+      const { x } = state.player;
+      if (x < 650) return 'Tap or press Space at the amber markers to jump the gap.';
+      if (x < 880) return 'Hold up or down at lit junctions to switch tracks.';
+      if (x > 3810) return 'Final descent. Watch for the last broken rails.';
+      if (state.checkpoint && Math.abs(x - state.level.track.midpoint[0]) < 145) return 'Checkpoint. More gaps and fallen timber ahead.';
+      return 'Jump the amber-marked gaps and timber.';
+    }
     if (state.arcade?.mode === 'ski') return 'Steer left and right. Tap or press Space to hop over rocks.';
     if (state.arcade?.mode === 'kite') return 'Steer in the updraft. Tap or press Space to boost.';
 
@@ -786,7 +794,7 @@
       }
     }
     if (state.arcade) {
-      arcadeAction.disabled = Boolean(state.arcade.action) || Boolean(exit);
+      arcadeAction.disabled = !OrdinaryArcade.canAct(state) || Boolean(exit);
       const message = exit ? 'The exit is open.' : openingHint();
       if (hint.textContent !== message) hint.textContent = message;
       return;
@@ -969,7 +977,8 @@
     tone(370, 630, 0.13);
   });
   function arcadeInteract(target) {
-    if (screen === 'playing' && OrdinaryArcade.act(state, target)) tone(215, 430, 0.11);
+    if (screen !== 'playing' || !OrdinaryArcade.act(state, target)) return;
+    if (!state.arcade.queuedHop) tone(215, 430, 0.11);
   }
 
   function arcadeInput() {
@@ -1068,7 +1077,11 @@
         const inUpdraft = state.inUpdraft;
         const heldRoot = state.grip;
         if (state.arcade) {
+          const takeoffs = state.arcade.takeoffs;
+          const landing = state.arcade.landing;
           OrdinaryArcade.step(state, arcadeInput(), physics.settings.dt);
+          if (state.arcade.takeoffs !== takeoffs) tone(190, 395, 0.11);
+          if (state.arcade.landing > (landing || 0)) tone(116, 78, 0.08);
         } else {
           physics.step(state, walkInput(), touchCrouch || walkKeys.has('arrowdown'));
           NinjaCombat.step(state, physics.settings.dt);

@@ -1,5 +1,7 @@
 (function (root) {
   const physics = typeof module === 'object' ? require('./physics.js').CricketPhysics : CricketPhysics;
+  const cartFlight = 0.76;
+  const cartBuffer = 0.17;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const wrap = (value, width) => (value % width + width) % width;
   const distanceX = (a, b, width) => wrap(a - b + width / 2, width) - width / 2;
@@ -15,9 +17,34 @@
     };
   }
 
+  function hopCart(game) {
+    game.jump = cartFlight;
+    game.action = cartFlight + 0.06;
+    game.queuedHop = false;
+    game.takeoffs = (game.takeoffs || 0) + 1;
+  }
+
+  function cartLift(game) {
+    return game.jump ? Math.sin(game.jump / cartFlight * Math.PI) * 65 : 0;
+  }
+
+  function canAct(state) {
+    const game = state.arcade;
+    if (!game || state.status !== 'playing' || state.closedExits.size === 0 && state.grounded) return false;
+    return game.mode === 'cart' ? game.action <= cartBuffer && !game.queuedHop : !game.action;
+  }
+
   function act(state, target) {
     const game = state.arcade;
-    if (!game || state.status !== 'playing' || game.action > 0 || state.closedExits.size === 0 && state.grounded) return false;
+    if (!canAct(state)) return false;
+    if (game.mode === 'cart') {
+      if (!game.action) {
+        hopCart(game);
+        return true;
+      }
+      game.queuedHop = true;
+      return true;
+    }
     if (game.mode === 'chef') {
       const { player, level } = state;
       const dx = target ? distanceX(target[0], player.x, level.width) : Math.cos(game.angle);
@@ -27,9 +54,9 @@
       game.angle = Math.atan2(dy, dx);
       game.cakes.push({ x: player.x, y: player.y, vx: dx * 420 / magnitude, vy: dy * 420 / magnitude, life: 1.6 });
       game.action = 0.26;
-    } else if (game.mode === 'ski' || game.mode === 'cart') {
-      game.jump = game.mode === 'cart' ? 0.76 : 0.72;
-      game.action = game.mode === 'cart' ? 0.97 : 1.05;
+    } else if (game.mode === 'ski') {
+      game.jump = 0.72;
+      game.action = 1.05;
     } else {
       if (state.stamina < 20) return false;
       state.stamina -= 20;
@@ -68,13 +95,20 @@
     const target = railY(track, game.lane, player.x);
     player.vy = (target - player.y) * 9;
     player.y += player.vy * Math.min(dt, 1 / 9);
-    player.vx = 265;
+    const grade = railY(track, game.lane, oldX + 18) - railY(track, game.lane, oldX - 18);
+    const baseSpeed = 226 + clamp((oldX - 790) / 260, 0, 1) * 29 +
+      clamp((oldX - 2400) / 330, 0, 1) * 8 + clamp((oldX - 3050) / 1100, 0, 1) * 63;
+    player.vx = baseSpeed + clamp(grade * 3.2, -22, 24);
     player.x += player.vx * dt;
     if (oldX < track.midpoint[0] && player.x >= track.midpoint[0]) state.checkpoint = track.midpoint;
 
-    const missingRail = track.gaps.some(gap => gap.lane === game.lane && player.x >= gap.start && player.x < gap.end);
-    if (missingRail && !game.jump && physics.damage(state, 'rail') && state.status === 'playing') {
+    const missingRail = track.gaps.some(gap => gap.lane === game.lane && player.x >= gap.start + 12 && player.x < gap.end - 8);
+    const hitsBlock = cartLift(game) < 24 && track.blocks.some(block =>
+      block.lane === game.lane && Math.abs(player.x - block.x) < 16);
+    const hit = missingRail && !game.jump ? 'rail' : hitsBlock ? 'timber' : '';
+    if (hit && physics.damage(state, hit) && state.status === 'playing') {
       game.jump = 0.46;
+      game.action = Math.max(game.action, game.jump);
     }
     if (state.status === 'playing' && player.x >= exit.x) finish(state, exit);
   }
@@ -87,7 +121,12 @@
     const [exit] = level.exits;
     game.elapsed += dt;
     game.action = Math.max(0, game.action - dt);
+    const wasAirborne = game.jump > 0;
     game.jump = Math.max(0, game.jump - dt);
+    if (game.mode === 'cart') {
+      game.landing = wasAirborne && !game.jump ? 0.18 : Math.max(0, (game.landing || 0) - dt);
+      if (game.queuedHop && !game.action) hopCart(game);
+    }
     state.damageGrace = Math.max(0, state.damageGrace - dt);
     state.grounded = false;
     if (game.mode === 'cart') {
@@ -140,5 +179,5 @@
     if (state.status === 'playing' && (skiing ? player.y >= exit.y : player.y <= exit.y)) finish(state, exit);
   }
 
-  root.OrdinaryArcade = { create, act, step, railY };
+  root.OrdinaryArcade = { create, act, step, railY, cartLift, canAct };
 })(typeof module === 'object' ? module.exports : globalThis);
