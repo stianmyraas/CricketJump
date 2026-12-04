@@ -194,13 +194,14 @@
         .map(([start, end]) => ({ start, end, lane: 1 }))
     };
     if (!withCannon) return { hush: parkour, frost, pantry, cart, gate };
-    const cannon = course('Cannon Cricket · Shale Gate', 'cannon', 'gate', 1, 300, 247, 247, 1);
-    cannon.camp[0] = 72;
-    cannon.exits[0].x = 469;
+    const cannon = course('Cannon Cricket · Shale Gate', 'cannon', 'gate', 1, 495, 429, 429, 1);
+    cannon.width = 1320;
+    cannon.camp[0] = 90;
+    cannon.exits[0].x = 1250;
     cannon.battery = {
-      muzzle: [72, 223],
-      bunker: { x: 469, y: 221, radius: 22, armor: 3 },
-      ridge: 153 + random(14)
+      muzzle: [105, 398],
+      bunker: { x: 1250, y: 403, radius: 38, armor: 3 },
+      ridge: 232 + random(24)
     };
     return { hush: parkour, frost, pantry, cart, cannon, gate };
   }

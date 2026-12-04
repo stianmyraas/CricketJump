@@ -140,3 +140,30 @@ meter::-webkit-meter-suboptimum-value, meter::-webkit-meter-even-less-good-value
 }
 
 .section-test-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 540px; }
+
+#cannon-controls {
+  position: absolute;
+  left: 50%;
+  bottom: 13%;
+  transform: translateX(-50%);
+  width: min(480px, 88%);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #c0b79955;
+  border-radius: 10px;
+  background: #151e28ed;
+}
+#cannon-controls label { display: grid; color: #f2e4c8; font-size: 13px; }
+#cannon-controls label span { display: flex; justify-content: space-between; gap: 5px; }
+#cannon-controls output { font-variant-numeric: tabular-nums; }
+#cannon-controls input { width: 100%; min-height: 28px; margin: 0; accent-color: #ebca81; }
+#cannon-controls button { min-height: 44px; }
+#stage:has(#cannon-controls:not([hidden])) #hint { bottom: calc(13% + 68px); }
+@media (orientation: portrait) {
+  #cannon-controls { bottom: max(66px, calc(56px + env(safe-area-inset-bottom))); }
+  #stage:has(#cannon-controls:not([hidden])) #hint { bottom: max(135px, calc(125px + env(safe-area-inset-bottom))); }
+}

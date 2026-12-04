@@ -690,7 +690,7 @@
     ctx.translate(0, -cameraY);
     for (let row = 85; row < 760; row += 62) {
       line(ctx, '#d0c1a631', 4, [[0, row], [33 + noise(row) * 22, row + 13], [67, row + 38]]);
-      line(ctx, '#d0c1a631', 4, [[540, row], [493 - noise(row + 9) * 23, row + 13], [465, row + 40]]);
+      line(ctx, '#d0c1a631', 4, [[width, row], [width - 47 - noise(row + 9) * 23, row + 13], [width - 75, row + 40]]);
     }
     const [exit] = level.exits;
     const { bunker, muzzle } = level.battery;
@@ -707,20 +707,20 @@
     if (sealed) {
       ctx.fillStyle = '#343a45';
       ctx.beginPath();
-      ctx.roundRect(bunker.x - 23, bunker.y - 21, 46, 49, [11, 11, 2, 2]);
+      ctx.roundRect(bunker.x - 38, bunker.y - 35, 76, 69, [11, 11, 2, 2]);
       ctx.fill();
-      line(ctx, '#b8afa0', 3, [[bunker.x - 21, bunker.y - 12], [bunker.x + 21, bunker.y - 12]]);
+      line(ctx, '#b8afa0', 3, [[bunker.x - 36, bunker.y - 19], [bunker.x + 36, bunker.y - 19]]);
       for (let i = 0; i < bunker.armor; i++) {
-        ellipse(ctx, bunker.x - 11 + i * 11, bunker.y + 2, 3, 4, i < cannon.armor ? '#ffbd7a' : '#565158');
+        ellipse(ctx, bunker.x - 17 + i * 17, bunker.y + 2, 5, 6, i < cannon.armor ? '#ffbd7a' : '#565158');
       }
     } else {
       portal(ctx, exit, time, true, exit.title);
     }
     for (const shell of cannon.shells) {
-      const [x, y] = OrdinaryArcade.cannonPoint(level, shell.aim, shell.age);
-      const tail = OrdinaryArcade.cannonPoint(level, shell.aim, Math.max(0, shell.age - 0.045));
+      const [x, y] = OrdinaryArcade.cannonPoint(level, shell, shell.age);
+      const tail = OrdinaryArcade.cannonPoint(level, shell, Math.max(0, shell.age - 0.045));
       line(ctx, '#c3e3a866', 3, [[x, y], tail]);
-      ellipse(ctx, x, y, 7, 4.5, '#d8c995', Math.atan2(y - tail[1], x - tail[0]));
+      ellipse(ctx, x, y, 11, 7, '#d8c995', Math.atan2(y - tail[1], x - tail[0]));
     }
     for (const blast of cannon.blasts) {
       const radius = OrdinaryArcade.blastRadius(blast.age);
@@ -733,24 +733,15 @@
       ctx.stroke();
     }
     if (sealed) {
-      const [x, y] = cannon.aim;
-      const tip = OrdinaryArcade.cannonPoint(level, cannon.aim, 0.06);
-      const angle = Math.atan2(tip[1] - muzzle[1], tip[0] - muzzle[0]);
-      line(ctx, '#84906d', 14, [muzzle, [muzzle[0] + Math.cos(angle) * 25, muzzle[1] + Math.sin(angle) * 25]]);
-      ellipse(ctx, muzzle[0], muzzle[1] + 11, 21, 13, '#7b653f');
-      cricket(ctx, { ...player, x: 42, y: 237 }, 'idle', time, false);
-      for (let t = 0.05; t < 1.28; t += 0.025) {
-        const [px, py] = OrdinaryArcade.cannonPoint(level, cannon.aim, t);
-        if (px > level.width || py > level.height || OrdinaryArcade.cannonImpact(state, px, py)) break;
-        ellipse(ctx, px, py, 2, 2, '#f0dba97c');
+      const angle = -cannon.angle * Math.PI / 180;
+      line(ctx, '#84906d', 20, [muzzle, [muzzle[0] + Math.cos(angle) * 36, muzzle[1] + Math.sin(angle) * 36]]);
+      ellipse(ctx, muzzle[0], muzzle[1] + 15, 28, 18, '#7b653f');
+      cricket(ctx, { ...player, x: 63, y: 420 }, 'idle', time, false);
+      for (let t = 0.08; t < 0.58; t += 0.055) {
+        const [px, py] = OrdinaryArcade.cannonPoint(level, cannon, t);
+        if (OrdinaryArcade.cannonImpact(state, px, py)) break;
+        ellipse(ctx, px, py, 3, 3, '#f0dba9a6');
       }
-      ctx.strokeStyle = '#f2dca6';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(x, y, 10, 0, Math.PI * 2);
-      ctx.stroke();
-      line(ctx, '#f2dca6', 1, [[x - 16, y], [x - 7, y]]);
-      line(ctx, '#f2dca6', 1, [[x + 7, y], [x + 16, y]]);
     } else {
       cricket(ctx, player, 'idle', time, false);
     }

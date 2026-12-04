@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added independent angle and velocity controls and a longer firing range to Cannon Cricket.
 - Reworked Cannon Cricket into artillery with destructible dirt and an armored bunker.
 - Added Cannon Cricket, a shale interception and gate-opening chapter after the tramway.
 

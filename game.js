@@ -8,6 +8,12 @@
   const crouchButton = document.querySelector('#crouch');
   let touchCrouch = false;
   const arcadeAction = document.querySelector('#arcade-action');
+  const cannonControls = document.querySelector('#cannon-controls');
+  const cannonAngle = document.querySelector('#cannon-angle');
+  const cannonPower = document.querySelector('#cannon-power');
+  const cannonAngleValue = document.querySelector('#cannon-angle-value');
+  const cannonPowerValue = document.querySelector('#cannon-power-value');
+  const cannonFire = document.querySelector('#cannon-fire');
   const sword = document.querySelector('#sword');
   const hud = document.querySelector('#hud');
   const hint = document.querySelector('#hint');
@@ -407,7 +413,9 @@
     walkControls.hidden = !playing || !!state.level.track || state.arcade?.mode === 'cannon' ||
       !(inOrigin() || progress.chamber === 'dojo' || state.level.parkour || state.combat || state.arcade);
     sword.hidden = !playing || !state.combat || !!state.level.unarmed;
-    arcadeAction.hidden = !playing || !state.arcade;
+    const usingCannon = playing && state.arcade?.mode === 'cannon';
+    cannonControls.hidden = !usingCannon;
+    arcadeAction.hidden = !playing || !state.arcade || usingCannon;
     if (state.arcade) arcadeAction.textContent = { ski: 'Hop', cart: 'Jump', chef: 'Throw', cannon: 'Fire', kite: 'Boost' }[state.arcade.mode];
     hint.hidden = !playing;
     camp.hidden = !playing || inOrigin();
@@ -719,8 +727,8 @@
   function openingHint() {
     if (state.arcade?.mode === 'cannon') {
       const armor = state.arcade.cannon.armor;
-      return 'Lob seeds over the hill and dig through the dirt. Bunker armor ' + armor +
-        '/3. Tap to aim and fire, or use arrow keys and Space.';
+      return 'Clear the hill and breach the bunker. Armor ' + armor +
+        '/3. ↑/↓ Angle, ←/→ Velocity, Space to fire.';
     }
     if (state.arcade?.mode === 'chef') return state.arcade.ants.length + ' ants left. Hold the field to thrust, tap to throw. On keyboard, turn with ← / →, thrust with ↑, and throw with Space.';
     if (state.level.track) {
@@ -796,6 +804,15 @@
     }
     if (state.arcade) {
       arcadeAction.disabled = (!state.level.track && !OrdinaryArcade.canAct(state)) || Boolean(exit);
+      if (state.arcade.cannon) {
+        const { angle, speed } = state.arcade.cannon;
+        cannonAngle.value = Math.round(angle);
+        cannonPower.value = Math.round(speed);
+        cannonAngleValue.value = cannonAngle.value + '°';
+        cannonPowerValue.value = cannonPower.value;
+        cannonFire.disabled = arcadeAction.disabled;
+        cannonControls.hidden = Boolean(exit);
+      }
       const message = exit ? 'The exit is open.' : openingHint();
       if (hint.textContent !== message) hint.textContent = message;
       return;
@@ -848,7 +865,7 @@
   const doubleTapRadius = 24;
 
   field.addEventListener('pointerdown', event => {
-    if (screen !== 'playing' || aim || walkPointer || event.button !== 0) return;
+    if (screen !== 'playing' || state.arcade?.mode === 'cannon' || aim || walkPointer || event.button !== 0) return;
     const [x, y] = point(event);
     const bounds = field.getBoundingClientRect();
     const targetRadius = Math.max(31, 24 * field.width / bounds.width);
@@ -996,6 +1013,16 @@
     return { x: walkTouch || Number(right) - Number(left), y: Number(down) - Number(up), target };
   }
 
+  for (const control of [cannonAngle, cannonPower]) {
+    control.addEventListener('input', () => {
+      if (screen !== 'playing' || !state.arcade?.cannon) return;
+      const { angle, speed } = state.arcade.cannon;
+      OrdinaryArcade.aimCannon(state, control === cannonAngle ? cannonAngle.valueAsNumber : angle,
+        control === cannonPower ? cannonPower.valueAsNumber : speed);
+    });
+  }
+  cannonFire.addEventListener('click', () => arcadeInteract());
+
   arcadeAction.addEventListener('pointerdown', event => {
     if (!state.level.track) return;
     arcadeAction.setPointerCapture(event.pointerId);
@@ -1014,6 +1041,7 @@
   document.querySelector('#pause').addEventListener('click', () => renderScreen('paused'));
   window.addEventListener('keydown', event => {
     const key = event.key.toLowerCase();
+    if ((event.target === cannonAngle || event.target === cannonPower) && key.startsWith('arrow')) return;
     if (screen === 'playing' && state.arcade) {
       if (key === ' ' || key === 'arrowup') {
         event.preventDefault();

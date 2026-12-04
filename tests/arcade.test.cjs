@@ -206,22 +206,24 @@ test('Cannon Cricket craters the hill and clears the bunker to open its only exi
     const state = start(NinjaWorld.generate(seed, 7).cannon);
     const { cannon } = state.arcade;
     const countDirt = () => cannon.dirt.flat().filter(Boolean).length;
-    const shoot = target => {
-      assert.ok(arcade.act(state, target));
-      for (let frame = 0; frame < 240; frame++) arcade.step(state, {}, dt);
+    const shoot = ignoredTarget => {
+      assert.ok(arcade.act(state, ignoredTarget));
+      for (let frame = 0; frame < 600 && state.arcade.cannon.shells.length; frame++) arcade.step(state, {}, dt);
       assert.equal(cannon.shells.length, 0);
     };
     const originalDirt = countDirt();
-    shoot([269, 224]);
-    assert.ok(countDirt() < originalDirt);
-    const afterHill = countDirt();
     const { bunker } = state.level.battery;
     shoot([bunker.x, bunker.y]);
+    assert.equal(cannon.armor, 3);
+    assert.ok(countDirt() < originalDirt);
+    const afterHill = countDirt();
+    arcade.aimCannon(state, 45, 692);
+    shoot();
     assert.ok(countDirt() < afterHill);
     assert.equal(cannon.armor, 3);
     assert.equal(physics.nearbyExit(state), undefined);
     for (const armor of [2, 1, 0]) {
-      shoot([bunker.x, bunker.y]);
+      shoot();
       assert.equal(cannon.armor, armor);
     }
     assert.equal(physics.nearbyExit(state)?.to, 'gate');
@@ -233,7 +235,12 @@ test('Cannon Cricket craters the hill and clears the bunker to open its only exi
 test('keyboard aiming adjusts the cannon trajectory and can fire without a touch target', () => {
   const state = start(NinjaWorld.generate(501, 7).cannon);
   for (let frame = 0; frame < 60; frame++) arcade.step(state, { x: -1, y: -1 }, dt);
-  assert.deepEqual(state.arcade.cannon.aim.map(Math.round), [354, 133]);
+  const { cannon } = state.arcade;
+  assert.equal(Math.round(cannon.angle), 54);
+  assert.equal(cannon.speed, 300);
   assert.ok(arcade.act(state));
-  assert.deepEqual(state.arcade.cannon.shells[0].aim, state.arcade.cannon.aim);
+  const [shot] = cannon.shells;
+  const trajectory = arcade.cannonPoint(state.level, shot, 1);
+  arcade.aimCannon(state, 75, 820);
+  assert.deepEqual(arcade.cannonPoint(state.level, shot, 1), trajectory);
 });

@@ -18,7 +18,7 @@ New Adventures follow a one-way route. Finish each challenge and press **↑** o
 - **Ski Cricket · Frost Chute.** Point downhill to build speed. Carve sideways to slow down, and hop over snow-covered obstacles with **Space** or a tap.
 - **Chef Cricket · Ant Pantry.** Turn with **← / →**, thrust with **↑**, brake with **↓**, and throw food with **Space**. On touch, hold the field to thrust toward your finger, or tap to throw. The cricket coasts and wraps around the arena.
 - **Cart Cricket · Acorn Tramway.** Ride an acorn-shell cart from left to right. Tap or press **Space** near a rail edge to jump. Hold longer for more height. Land on a higher rail to take that route. The ride builds from simple gaps to fallen timber and a faster final descent. A lantern halfway along the track saves your place.
-- **Cannon Cricket · Shale Gate.** Lob seed shells over the hill and crater the dirt shielding the bunker. Land three hits on the bunker to open the gate. Tap to aim and fire, or use the arrow keys and **Space**.
+- **Cannon Cricket · Shale Gate.** Lob seed shells over the hill and crater the dirt shielding the bunker. Land three hits on the bunker to open the gate. Set the angle and velocity with the sliders, then press **Fire**. On keyboard, use **↑/↓** for angle, **←/→** for velocity, and **Space** to fire.
 - **Kite Cricket · Daybreak Shaft.** Steer upward through brambles. Tap or press **Space** to spend stamina on a boost.
 
 The challenge layouts are seeded. **Continue** resumes the same stage and layout. Earlier Adventure saves keep their original route. **Start exploring** opens the older expedition separately.

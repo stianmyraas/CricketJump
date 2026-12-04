@@ -15,7 +15,7 @@
       mode, action: 0, jump: 0, lane, onRail: Boolean(level.track), angle: -Math.PI / 2, cakes: [],
       ants: (level.ants || []).map(ant => ({ ...ant })), elapsed: 0,
       cannon: level.battery ? {
-        aim: [level.battery.bunker.x, level.battery.bunker.y],
+        angle: 35, speed: 400,
         armor: level.battery.bunker.armor,
         shells: [], blasts: [], dirt: makeDirt(level)
       } : undefined
@@ -47,8 +47,7 @@
     }
     if (game.mode === 'cannon') {
       const cannon = game.cannon;
-      if (target) cannon.aim = [clamp(target[0], 100, 525), clamp(target[1], 85, 279)];
-      cannon.shells.push({ aim: [...cannon.aim], age: 0 });
+      cannon.shells.push({ angle: cannon.angle, speed: cannon.speed, age: 0 });
       game.action = 0.55;
       return true;
     }
@@ -163,25 +162,31 @@
     return craterRadius * Math.min(1, age / 0.14, (0.48 - age) / 0.12);
   }
 
-  const dirtSize = 6;
-  const craterRadius = 47;
+  const dirtSize = 9;
+  const craterRadius = 74;
 
   function makeDirt(level) {
     const columns = Math.ceil(level.width / dirtSize);
     const rows = Math.ceil(level.height / dirtSize);
     return Array.from({ length: rows }, (_, row) => Array.from({ length: columns }, (_, column) => {
       const x = column * dirtSize;
-      const hill = Math.max(0, 1 - Math.abs(x - 269) / 163);
-      const berm = Math.max(0, 1 - Math.abs(x - 431) / 29);
-      return row * dirtSize >= 254 - (254 - level.battery.ridge) * hill - 94 * berm;
+      const hill = Math.max(0, 1 - Math.abs(x - 670) / 410);
+      const berm = Math.max(0, 1 - Math.abs(x - 1170) / 53);
+      return row * dirtSize >= 437 - (437 - level.battery.ridge) * hill - 113 * berm;
     }));
   }
 
-  function cannonPoint(level, aim, fraction) {
+  function cannonPoint(level, shot, time) {
     const [x, y] = level.battery.muzzle;
-    const arc = 94 + (aim[0] - x) * 0.09;
-    return [x + (aim[0] - x) * fraction,
-      y + (aim[1] - y) * fraction - 4 * arc * fraction * (1 - fraction)];
+    const angle = shot.angle * Math.PI / 180;
+    return [x + shot.speed * Math.cos(angle) * time,
+      y - shot.speed * Math.sin(angle) * time + 210 * time * time];
+  }
+
+  function aimCannon(state, angle, speed) {
+    const { cannon } = state.arcade;
+    cannon.angle = clamp(angle, 15, 75);
+    cannon.speed = clamp(speed, 300, 820);
   }
 
   function cannonImpact(state, x, y) {
@@ -193,15 +198,16 @@
 
   function stepCannon(state, input, dt, exit) {
     const { level, arcade: { cannon } } = state;
-    cannon.aim[0] = clamp(cannon.aim[0] + (input.x || 0) * 230 * dt, 100, 525);
-    cannon.aim[1] = clamp(cannon.aim[1] + (input.y || 0) * 175 * dt, 85, 279);
+    if (input.x || input.y) {
+      aimCannon(state, cannon.angle - (input.y || 0) * 38 * dt, cannon.speed + (input.x || 0) * 240 * dt);
+    }
     for (const blast of cannon.blasts) blast.age += dt;
     cannon.blasts = cannon.blasts.filter(blast => blast.age < 0.48);
     for (const shell of cannon.shells) {
-      const end = shell.age + dt / 1.2;
+      const end = shell.age + dt;
       // Sample each short segment so a fast shot cannot skip a dirt tile.
       for (let t = shell.age; t < end; t = Math.min(end, t + 0.005)) {
-        const [x, y] = cannonPoint(level, shell.aim, t);
+        const [x, y] = cannonPoint(level, shell, t);
         const impact = cannonImpact(state, x, y);
         if (impact || x > level.width || y > level.height) {
           shell.done = true;
@@ -309,5 +315,5 @@
     if (state.status === 'playing' && (skiing ? player.y >= exit.y : player.y <= exit.y)) finish(state, exit);
   }
 
-  root.OrdinaryArcade = { create, act, step, railY, canAct, hasRail, blastRadius, dirtSize, cannonPoint, cannonImpact };
+  root.OrdinaryArcade = { create, act, step, railY, canAct, hasRail, blastRadius, dirtSize, cannonPoint, cannonImpact, aimCannon };
 })(typeof module === 'object' ? module.exports : globalThis);

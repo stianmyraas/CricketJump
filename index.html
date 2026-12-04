@@ -43,6 +43,15 @@
     </div>
   </div>
   <p id="hint" hidden></p>
+  <div id="cannon-controls" hidden>
+    <label for="cannon-angle"><span>Angle <output id="cannon-angle-value">35°</output></span>
+      <input id="cannon-angle" type="range" min="15" max="75" value="35">
+    </label>
+    <label for="cannon-power"><span>Velocity <output id="cannon-power-value">400</output></span>
+      <input id="cannon-power" type="range" min="300" max="820" value="400">
+    </label>
+    <button type="button" id="cannon-fire" class="primary">Fire</button>
+  </div>
   <div id="walk-controls" hidden>
     <button type="button" data-walk="-1" aria-label="Walk left">←</button>
     <button type="button" data-walk="1" aria-label="Walk right">→</button>
