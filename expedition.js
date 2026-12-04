@@ -199,16 +199,12 @@
     const top = 215;
     const camp = [205, bottom - 19];
     const level = {
-      ...original, name: 'Parkour Cricket · Root Shaft', parkour: true, oneWay: true, camp,
-      hint: 'Climb between the two walls. Pull toward the wall you’re holding to jump up and away.',
-      terrain: [
-        floor(0, bottom, original.width),
-        { x: 0, y: top - 30, w: 84, h: bottom - top + 30, material: 'rough' },
-        { x: 375, y: top, w: 165, h: bottom - top, material: 'roots' }
-      ],
+      ...original, name: 'Parkour Cricket · Root Shaft', parkour: true, unarmed: true, oneWay: true, camp,
+      hint: 'Climb either side of the rock pillars. Knock loose stones into predators.',
+      terrain: [floor(0, bottom, original.width)],
       exits: [{ to: 'frost', x: 450, y: top - 19, title: 'Ski Cricket' }],
       checkpoints: [camp, [426, top - 19]], creatures: [], hazards: [], grips: [],
-      food: [], climbs: [], tunnels: [{ x: 84, y: top, w: 291, h: bottom - top }]
+      food: [], climbs: [], props: [], branches: [], tunnels: [{ x: 84, y: top, w: 291, h: bottom - top }]
     };
     let left = true;
     for (let y = bottom - 650; y > top + 260; y -= 590) {
@@ -218,6 +214,49 @@
       level.food.push([lip + 27, y - 26]);
       left = !left;
     }
+    for (const [index, depth] of [470, 1130, 1850].entries()) {
+      const base = bottom - depth;
+      const y = base - 310;
+      const center = { x: 207, y, w: 46, h: 310, material: index % 2 ? 'roots' : 'rough' };
+      level.terrain.push(center);
+      level.branches.push(center);
+      const left = index % 2 === 0;
+      const lip = left ? 36 : 429;
+      level.terrain.push(shelf(lip, base - 182, 38));
+      const spikeX = left ? 143 : 309;
+      level.terrain.push(shelf(spikeX - 9, y + 151, 33));
+      level.hazards.push(hazard(spikeX, y + 139, 15, 'spikes'));
+      const ledgeX = left ? 253 : 132;
+      level.terrain.push(shelf(ledgeX, base + 72, 78));
+      const stone = [ledgeX + 39, base + 72 - 14];
+      level.props.push({ x: stone[0], y: stone[1], radius: 14, kind: index === 1 ? 'seed' : 'stone' });
+      const lane = left ? [275, 346] : [112, 180];
+      level.creatures.push({
+        kind: 'spider', path: [[lane[0], base - 46], [lane[1], base - 46], [lane[1], y + 45], [lane[0], y + 45]],
+        home: 43, direction: 1, halfWidth: 17, speed: 133, returnSpeed: 96, sight: 105, notice: 0.49, memory: 0.37
+      });
+      for (const x of [188, 272]) level.food.push([x, y + 78], [x, y + 228]);
+    }
+    // Recesses widen the passages beside each pillar before the routes reconnect.
+    const alcoves = level.branches.map(branch => [branch.y - 100, branch.y + branch.h + 95]).reverse();
+    let edge = top;
+    level.terrain.push({ x: 0, y: top - 30, w: 84, h: 30, material: 'rough' });
+    function walls(from, to, pocket) {
+      const left = pocket ? 36 : 84;
+      const right = pocket ? 467 : 375;
+      level.terrain.push(
+        { x: 0, y: from, w: left, h: to - from, material: 'rough' },
+        { x: right, y: from, w: 540 - right, h: to - from, material: 'roots' }
+      );
+    }
+    for (const [start, finish] of alcoves) {
+      walls(edge, start, false);
+      walls(start, finish, true);
+      level.tunnels.push({ x: 36, y: start, w: 431, h: finish - start });
+      edge = finish;
+    }
+    walls(edge, bottom, false);
+    level.props.push({ x: 285, y: bottom - 16, radius: 16, kind: 'seed' });
     for (let y = bottom - 110; y > top - 30; y -= 123) {
       level.food.push([103, y], [356, y - 60]);
     }

@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { NinjaWorld } = require('../expedition.js');
 const { CricketPhysics: physics } = require('../physics.js');
+const { NinjaCombat: combat } = require('../combat.js');
 const { CricketProgress: progress } = require('../progress.js');
 
 const wallClimb = [[-60, -92], [100, -92], [-60, -76], [60, -76]];
@@ -213,28 +214,64 @@ test('Daybreak Shaft can be reached from the stack and climbed to daylight', () 
   }
 });
 
-test('Parkour Cricket climbs a continuous tunnel from its floor to the ski exit', () => {
+test('Parkour Cricket can climb the reconnecting branches from camp to the ski exit', () => {
   const level = NinjaWorld.generate(501, 6).hush;
   assert.equal(level.name, 'Parkour Cricket · Root Shaft');
-  const walls = level.terrain.filter(box => box.material);
-  assert.equal(walls.length, 2);
-  assert.ok(walls.every(wall => wall.y < 250 && wall.y + wall.h >= level.camp[1] + 19));
+  assert.equal(level.branches.length, 3);
+  assert.equal(level.creatures.length, 3);
   assert.equal(level.exits.length, 1);
+
   const state = physics.create(level);
   physics.enableHealth(state);
-  const pulls = [[42, -125], [-65, -125], [65, -125], [-65, -125], [65, -125], [-65, -125],
-    [65, -125], [-65, -125], [65, -125], [-88, -125], [65, -125], [-65, -94]];
-  const contacts = new Set();
+  state.combat = combat.create(level);
+  const pulls = [[42, -125], [-8, -125], [-42, -125], [20, -125], [-24, -125],
+    [30, -125], [-118, -94], [65, -125], [-42, -125], [20, -125], [-118, -103], [65, -125], [-76, -103]];
+  function step() {
+    physics.step(state);
+    combat.step(state, physics.settings.dt);
+  }
   for (const [dx, dy] of pulls) {
     if (state.wall && state.stamina < 45) {
-      for (let tick = 0; tick < 240 && state.wall && state.stamina < 46; tick++) physics.step(state);
+      for (let tick = 0; tick < 240 && state.wall && state.stamina < 46; tick++) step();
     }
-    finishJump(state, dx, dy);
-    if (state.wall) contacts.add(state.wall.box.material);
+    assert.ok(physics.launch(state, dx, dy));
+    for (let tick = 0; tick < 340 && !physics.ready(state) && state.status === 'playing'; tick++) step();
   }
-  assert.deepEqual(contacts, new Set(['roots', 'rough']));
   assert.equal(state.health, 5);
   assert.equal(physics.nearbyExit(state)?.to, 'frost');
+
+  const left = physics.create(level);
+  const first = level.branches[0];
+  let insideLeft = false;
+  for (const [dx, dy] of [[42, -125], [-118, -113], [76, -125], [-16, -125], [-20, -125], [12, -125], [30, -125]]) {
+    finishJump(left, dx, dy);
+    if (left.player.y > first.y && left.player.y < first.y + first.h && left.player.x < first.x) insideLeft = true;
+  }
+  assert.ok(insideLeft);
+  assert.ok(left.player.y < first.y, 'the left route reconnects above the pillar');
+});
+
+test('loose seeds move on impact and moving rocks stagger predators', () => {
+  const level = NinjaWorld.generate(501, 6).hush;
+  const state = physics.create(level);
+  physics.enableHealth(state);
+  state.combat = combat.create(level);
+  const seed = state.props.at(-1);
+  const before = seed.x;
+  const layoutBefore = level.props.at(-1).x;
+  const previewBefore = { ...seed };
+  physics.trajectory(state, 90, -20);
+  assert.deepEqual(seed, previewBefore);
+  for (let tick = 0; tick < 145; tick++) physics.step(state, 1);
+  assert.ok(seed.x > before + 30);
+  assert.ok(Math.abs(seed.spin) > 1);
+  assert.equal(level.props.at(-1).x, layoutBefore);
+
+  const spider = state.combat.creatures[0];
+  state.props[0] = { x: spider.x, y: spider.y, radius: 14, vx: 160, vy: 0 };
+  combat.step(state, physics.settings.dt);
+  assert.ok(spider.stagger > 0);
+  assert.equal(combat.canStrike(state), false);
 });
 
 test('older Root Shaft lanterns resume on a nearby ledge in the Parkour tunnel', () => {

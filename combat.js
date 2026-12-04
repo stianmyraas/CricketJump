@@ -23,7 +23,7 @@
   }
 
   function canStrike(state) {
-    return state.status === 'playing' && state.combat && state.combat.cooldown <= 0 && state.stamina >= settings.cost;
+    return state.status === 'playing' && !state.level.unarmed && state.combat && state.combat.cooldown <= 0 && state.stamina >= settings.cost;
   }
 
   function reachableWeb(state) {
@@ -108,6 +108,10 @@
     const clash = combat.clash;
     for (const creature of combat.creatures) {
       creature.stagger = Math.max(0, creature.stagger - dt);
+      if (state.props?.some(prop => Math.hypot(prop.vx, prop.vy) > 124 &&
+          Math.hypot(prop.x - creature.x, prop.y - creature.y) < prop.radius + creature.halfWidth)) {
+        creature.stagger = Math.max(creature.stagger, 0.9);
+      }
       creature.retreat = Math.max(0, (creature.retreat || 0) - dt);
       creature.rematch = Math.max(0, (creature.rematch || 0) - dt);
       if (clash && (creature === clash.guard || creature === clash.patrol)) continue;

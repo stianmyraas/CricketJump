@@ -851,6 +851,21 @@
       }
     }
 
+    for (const prop of state.props || []) {
+      if (prop.x < camera - 36 || prop.x > camera + width + 36 ||
+          prop.y < cameraY - 36 || prop.y > cameraY + height + 36) continue;
+      const { x, y, radius } = prop;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(prop.spin);
+      ellipse(ctx, 0, 0, radius, radius * 0.94, prop.kind === 'seed' ? '#9e7350' : '#87928b');
+      ellipse(ctx, -radius * 0.29, -radius * 0.33, radius * 0.58, radius * 0.3,
+        prop.kind === 'seed' ? '#d1a777' : '#bec5af', -0.35);
+      line(ctx, '#3b4148a3', 1.8, [[-radius * 0.6, radius * 0.13], [radius * 0.16, radius * 0.32],
+        [radius * 0.59, -radius * 0.15]]);
+      ctx.restore();
+    }
+
     for (const box of state.level.hazards || []) {
       if (box.x + box.w >= camera - 20 && box.x <= camera + 980) hazard(ctx, box, time, camera);
     }

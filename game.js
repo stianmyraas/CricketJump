@@ -406,7 +406,7 @@
       (!state.level.tunnels?.length && !['dojo', 'flood'].includes(progress.chamber));
     walkControls.hidden = !playing || !!state.level.track ||
       !(inOrigin() || progress.chamber === 'dojo' || state.level.parkour || state.combat || state.arcade);
-    sword.hidden = !playing || !state.combat;
+    sword.hidden = !playing || !state.combat || !!state.level.unarmed;
     arcadeAction.hidden = !playing || !state.arcade;
     if (state.arcade) arcadeAction.textContent = { ski: 'Hop', cart: 'Jump', chef: 'Throw', kite: 'Boost' }[state.arcade.mode];
     hint.hidden = !playing;

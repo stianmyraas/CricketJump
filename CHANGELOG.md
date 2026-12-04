@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added branching tunnels, spiders, spike ledges, and loose physical objects to Parkour Cricket.
+
 - Renamed Root Shaft to Parkour Cricket and rebuilt it as a continuous wall-jump tunnel with resting ledges.
 
 - Added practice walls and a final wall-jump shaft to the Ninja chapter.

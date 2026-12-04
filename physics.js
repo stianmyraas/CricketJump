@@ -14,7 +14,8 @@
   function create(level, start = level.camp, stamina = settings.maxStamina) {
     return {
       level, player: { x: start[0], y: start[1], vx: 0, vy: 0, still: settings.settleTime },
-      stamina, grounded: true, broken: new Set(), food: level.food.map(([x, y]) => ({ x, y, eaten: false })), status: 'playing'
+      stamina, grounded: true, broken: new Set(),
+      props: level.props?.map(prop => ({ ...prop, vx: 0, vy: 0, spin: 0 })), food: level.food.map(([x, y]) => ({ x, y, eaten: false })), status: 'playing'
     };
   }
 
@@ -148,6 +149,50 @@
     return true;
   }
 
+  function stepProps(state, radius) {
+    const { player, level } = state;
+    const { dt, gravity } = settings;
+    for (const prop of state.props) {
+      prop.vy += gravity * dt;
+      prop.x += prop.vx * dt;
+      prop.y += prop.vy * dt;
+      for (const box of level.terrain) {
+        if (state.broken.has(box)) continue;
+        const contact = circleContact(prop, box, prop.radius);
+        if (!contact) continue;
+        const [nx, ny, depth] = contact;
+        prop.x += nx * depth;
+        prop.y += ny * depth;
+        const impact = -(prop.vx * nx + prop.vy * ny);
+        if (impact > 0) {
+          const bounce = impact > 70 ? 1.36 : 1;
+          prop.vx += nx * impact * bounce;
+          prop.vy += ny * impact * bounce;
+        }
+        if (ny < -0.7) prop.vx *= 0.976;
+      }
+      prop.spin += prop.vx * dt / prop.radius;
+      const dx = prop.x - player.x;
+      const dy = prop.y - player.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance >= radius + prop.radius) continue;
+      const nx = distance ? dx / distance : (player.facing || 1);
+      const ny = distance ? dy / distance : 0;
+      const overlap = radius + prop.radius - distance;
+      player.x -= nx * overlap * 0.40;
+      player.y -= ny * overlap * 0.40;
+      prop.x += nx * overlap * 0.60;
+      prop.y += ny * overlap * 0.60;
+      const impact = (player.vx - prop.vx) * nx + (player.vy - prop.vy) * ny;
+      if (impact > 0) {
+        prop.vx += nx * impact * 0.83;
+        prop.vy += ny * impact * 0.83;
+        player.vx -= nx * impact * 0.43;
+        player.vy -= ny * impact * 0.43;
+      }
+    }
+  }
+
   function step(state, walk = 0, crouch = false) {
     if (state.status !== 'playing') return;
     const { dt, gravity, bounce, floorFriction } = settings;
@@ -250,6 +295,7 @@
         player.vx *= floorFriction;
       }
     }
+    if (state.props?.length) stepProps(state, radius);
     const released = state.releasedGrip;
     if (released && Math.hypot(player.x - released.x, player.y - released.y) > released.radius) {
       state.releasedGrip = undefined;
@@ -336,7 +382,7 @@
   }
 
   function trajectory(state, dx, dy, fromGround = false) {
-    const preview = { ...state, health: undefined, broken: new Set(state.broken), player: { ...state.player }, food: state.food.map(food => ({ ...food })) };
+    const preview = { ...state, props: state.props?.map(prop => ({ ...prop })), health: undefined, broken: new Set(state.broken), player: { ...state.player }, food: state.food.map(food => ({ ...food })) };
     if (!launch(preview, dx, dy, fromGround)) return [];
     const points = [];
     for (let frame = 1; frame <= 360 && preview.status === 'playing'; frame++) {
