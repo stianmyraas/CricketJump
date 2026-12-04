@@ -555,7 +555,7 @@ async function main() {
     const adventure = JSON.parse(await evaluate('localStorage.getItem("ninja-cricket-adventure-v1")'));
     assert.equal(adventure.origin, 'complete');
     assert.equal(adventure.chamber, 'hush');
-    assert.equal(adventure.worldVersion, 7);
+    assert.equal(adventure.worldVersion, 8);
     assert.equal(await evaluate('document.querySelector("#field").width'), 540);
     assert.equal(await evaluate('document.querySelector("#sword").hidden'), true);
     await reload();
@@ -592,6 +592,7 @@ async function main() {
       ['Chef Cricket · Ant Pantry', 'Chef Cricket · Ant Pantry'],
       ['Cart Cricket · Acorn Tramway', 'Cart Cricket · Acorn Tramway'],
       ['Cannon Cricket · Shale Gate', 'Cannon Cricket · Shale Gate'],
+      ['Ninja Cricket · Spore Forge', 'Ninja Cricket · Spore Forge'],
       ['Kite Cricket · Daybreak Shaft', 'Kite Cricket · Daybreak Shaft']
     ]) {
       await click(choice);

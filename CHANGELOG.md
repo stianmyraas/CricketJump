@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added Ninja Cricket and the Spore Forge, with three swipe-to-slice waves and brittle crystal hazards.
 - Integrated gear racks and exit landings into the playable chambers and kept the cricket’s position at the end of each arcade challenge.
 - Added gear racks at the start of each Arcade and Parkour chapter and walkable exit landings after arcade challenges.
 - Added independent angle and velocity controls and a longer firing range to Cannon Cricket.

@@ -857,8 +857,74 @@
     ctx.restore();
   }
 
+  function drawSporeForge(ctx, state, cameraY, time, width, height, walkTarget) {
+    const { level, arcade: { slicing }, player } = state;
+    const fog = ctx.createLinearGradient(0, 0, 0, height);
+    fog.addColorStop(0, '#302449');
+    fog.addColorStop(0.58, '#192e3e');
+    fog.addColorStop(1, '#292339');
+    ctx.fillStyle = fog;
+    ctx.fillRect(0, 0, width, height);
+    ctx.save();
+    ctx.translate(0, -cameraY);
+    for (let i = 0; i < 20; i++) {
+      const x = 25 + noise(i * 7 + 191) * (width - 50);
+      const y = 270 + noise(i * 13 + 43) * 430;
+      ellipse(ctx, x, y + Math.sin(time / 1200 + i) * 7, 1.5, 1.5, '#9fdccc63');
+    }
+    for (const x of [20, width - 20]) {
+      for (let row = 120; row < 775; row += 96) {
+        line(ctx, '#514462', 8, [[x, row + 45], [x + (x < 40 ? 9 : -9), row], [x, row - 27]]);
+      }
+    }
+    arcadeDecks(ctx, state);
+    const [exit] = level.exits;
+    if (!state.closedExits.has(exit)) portal(ctx, exit, time, true, exit.title);
+    if (state.sectionWalk) drawArcadeWalker(ctx, state, time, walkTarget);
+    else cricket(ctx, player, 'idle', time, true);
+
+    for (const target of slicing.targets) {
+      const { x, y, crystal } = target;
+      if (crystal) {
+        glow(ctx, x, y, 37, '#ed78815e');
+        ctx.fillStyle = '#eb8c92';
+        ctx.beginPath();
+        ctx.moveTo(x - 18, y - 3);
+        ctx.lineTo(x - 8, y - 21);
+        ctx.lineTo(x + 2, y - 12);
+        ctx.lineTo(x + 13, y - 17);
+        ctx.lineTo(x + 18, y + 6);
+        ctx.lineTo(x + 2, y + 19);
+        ctx.lineTo(x - 14, y + 11);
+        ctx.closePath();
+        ctx.fill();
+        line(ctx, '#703e6c', 3, [[x - 8, y - 15], [x + 2, y + 3], [x + 10, y - 9], [x + 4, y + 14]]);
+      } else {
+        glow(ctx, x, y, 44, '#73e8c896');
+        ellipse(ctx, x, y, 23, 16, '#367b77', -0.28);
+        ellipse(ctx, x - 1, y - 4, 20, 11, '#a4ebca', -0.28);
+        line(ctx, '#4da99b', 2, [[x - 14, y + 4], [x - 3, y - 4], [x + 12, y - 7]]);
+        ellipse(ctx, x - 5, y - 7, 4, 3, '#f6f6cb');
+      }
+    }
+    for (const mark of slicing.trails) {
+      ctx.globalAlpha = mark.life / 0.15;
+      line(ctx, '#dbfff3', 4, [mark.from, mark.to]);
+    }
+    for (const mark of slicing.sparks) {
+      ctx.globalAlpha = mark.life / 0.42;
+      const travel = (0.42 - mark.life) * 125;
+      for (let i = 0; i < 7; i++) {
+        const angle = i * Math.PI * 2 / 7;
+        ellipse(ctx, mark.x + Math.cos(angle) * travel, mark.y + Math.sin(angle) * travel,
+          3.5, 2, mark.crystal ? '#ff9a9c' : '#ccffe0', angle);
+      }
+    }
+    ctx.restore();
+  }
+
   const gearColors = {
-    ski: '#8ac7de', chef: '#f7e6c1', cart: '#d4a16b', cannon: '#aebd84', kite: '#c195c1', parkour: '#dd9165'
+    slice: '#b6a0d9', ski: '#8ac7de', chef: '#f7e6c1', cart: '#d4a16b', cannon: '#aebd84', kite: '#c195c1', parkour: '#dd9165'
   };
 
   function gearRack(ctx, state) {
@@ -917,6 +983,7 @@
     if (!menu && state.arcade) {
       if (state.level.track) drawTramway(ctx, state, camera, cameraY, time, width, height, walkTarget);
       else if (state.level.battery) drawCannon(ctx, state, cameraY, time, width, height, walkTarget);
+      else if (state.level.slicing) drawSporeForge(ctx, state, cameraY, time, width, height, walkTarget);
       else drawArcade(ctx, state, cameraY, time, width, height, walkTarget);
       return;
     }

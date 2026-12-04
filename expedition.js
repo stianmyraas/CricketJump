@@ -77,7 +77,7 @@
 
   function generate(seed, version = 2) {
     const random = seededRandom(seed);
-    if (version >= 5 && version <= 7) return linearAdventure(random, version);
+    if (version >= 5 && version <= 8) return linearAdventure(random, version);
     const [a, b, c, d, e, f] = shuffle(Object.keys(layouts).filter(id => id !== 'hush' && id !== 'gate'), random);
     const ring = ['hush', a, b, c, 'gate', d, e, f];
     const depth = { hush: 4, [a]: 3, [b]: 2, [c]: 1, gate: 0, [d]: 1, [e]: 2, [f]: 3 };
@@ -198,6 +198,7 @@
     };
     if (!withCannon) return { hush: parkour, frost, pantry, cart, gate };
     const cannon = course('Cannon Cricket · Shale Gate', 'cannon', 'gate', 1, 495, 429, 429, 1);
+    if (version >= 8) Object.assign(cannon.exits[0], { to: 'ninja', title: 'Ninja Cricket' });
     cannon.width = 1320;
     cannon.camp[0] = 90;
     cannon.checkpoints = [cannon.camp];
@@ -207,7 +208,11 @@
       bunker: { x: 1250, y: 403, radius: 38, armor: 3 },
       ridge: 232 + random(24)
     };
-    return { hush: parkour, frost, pantry, cart, cannon, gate };
+    if (version === 7) return { hush: parkour, frost, pantry, cart, cannon, gate };
+    const ninja = course('Ninja Cricket · Spore Forge', 'slice', 'gate', 1, 785, 680, 680, -1);
+    ninja.exits[0].x = 462;
+    ninja.slicing = { quotas: [4, 5, 6], offset: random(5) };
+    return { hush: parkour, frost, pantry, cart, cannon, ninja, gate };
   }
 
   function parkourTunnel(original) {

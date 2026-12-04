@@ -28,7 +28,7 @@
   const currentLevel = document.querySelector('#current-level');
   let storage;
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
-  const currentAdventureVersion = 7;
+  const currentAdventureVersion = 8;
   const adventureKey = 'ninja-cricket-adventure-v1';
   let adventureWorld;
   let adventure = progressRules.load(storage, (seed, version) => {
@@ -514,6 +514,7 @@
         : state.hazard === 'spikes' ? 'Sharp crystals caught the cricket.'
         : state.hazard === 'water' ? 'The current swept the cricket away.'
         : state.hazard === 'pool' ? 'The cricket fell into a spore pool.'
+        : state.hazard === 'shard' ? 'The brittle crystals shattered into the forge.'
         : state.hazard === 'ant' ? 'The ants crowded the pantry.'
         : state.hazard === 'snow' ? 'The cricket crashed on the slope.'
         : state.hazard === 'rail' ? 'The acorn cart came off the rails.'
@@ -566,11 +567,11 @@
   function syncSectionControls(playing) {
     const arcadeActive = playing && state.arcade && !state.sectionWalk;
     walkControls.hidden = !playing || (!state.sectionWalk &&
-      (state.level.track || state.arcade?.mode === 'cannon' ||
+      (state.level.track || ['cannon', 'slice'].includes(state.arcade?.mode) ||
       !(inOrigin() || progress.chamber === 'dojo' || state.level.parkour || state.combat || state.arcade)));
     cannonControls.hidden = !arcadeActive || state.arcade.mode !== 'cannon';
-    arcadeAction.hidden = !arcadeActive || state.arcade.mode === 'cannon';
-    if (arcadeActive) arcadeAction.textContent = { ski: 'Hop', cart: 'Jump', chef: 'Throw', cannon: 'Fire', kite: 'Boost' }[state.arcade.mode];
+    arcadeAction.hidden = !arcadeActive || ['cannon', 'slice'].includes(state.arcade.mode);
+    if (!arcadeAction.hidden) arcadeAction.textContent = { ski: 'Hop', cart: 'Jump', chef: 'Throw', cannon: 'Fire', kite: 'Boost' }[state.arcade.mode];
   }
 
   function loadState(next, restoreHealth = false) {
@@ -745,6 +746,12 @@
   }
 
   function openingHint() {
+    if (state.arcade?.slicing) {
+      const { round, cut } = state.arcade.slicing;
+      const quotas = state.level.slicing.quotas;
+      return 'Wave ' + (round + 1) + '/' + quotas.length + ' · Pods ' + cut + '/' + quotas[round] +
+        '. Swipe through glowing pods. Avoid jagged crystals.';
+    }
     if (state.arcade?.mode === 'cannon') {
       const armor = state.arcade.cannon.armor;
       return 'Clear the hill and breach the bunker. Armor ' + armor +
@@ -909,6 +916,12 @@
   });
 
   function updateGesture(event) {
+    if (state.arcade?.slicing && !state.sectionWalk && walkPointer?.id === event.pointerId) {
+      const next = point(event);
+      if (OrdinaryArcade.slice(state, [walkPointer.x, walkPointer.y], next)) tone(435, 740, 0.09);
+      [walkPointer.x, walkPointer.y] = next;
+      return;
+    }
     if (state.arcade || state.sectionWalk) {
       if (walkPointer?.id === event.pointerId) {
         if (Math.hypot(event.clientX - walkPointer.clientX, event.clientY - walkPointer.clientY) > dragThreshold) {

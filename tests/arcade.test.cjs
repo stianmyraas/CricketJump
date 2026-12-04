@@ -27,7 +27,7 @@ function walkToExit(state) {
 }
 
 test('each challenge has a gear rack that requires walking before suiting up', () => {
-  const levels = NinjaWorld.generate(501, 7);
+  const levels = NinjaWorld.generate(501, 8);
   for (const level of Object.values(levels)) {
     const state = start(level);
     arcade.prepareSection(state);
@@ -41,7 +41,7 @@ test('each challenge has a gear rack that requires walking before suiting up', (
     assert.ok(arcade.suitUp(state));
     assert.deepEqual([state.player.x, state.player.y], level.camp);
     assert.ok(!state.sectionWalk);
-    if (state.arcade) assert.equal(arcade.canAct(state), true);
+    if (state.arcade && !state.arcade.slicing) assert.equal(arcade.canAct(state), true);
   }
   const cart = levels.cart;
   const resumed = physics.create(cart, cart.track.midpoint);
@@ -227,7 +227,7 @@ test('Chef Cricket rotates, thrusts, and coasts with momentum across the arena e
   assert.ok(state.player.x < 25 && state.player.vx > 95);
 });
 
-test('new Adventures place Cannon Cricket between the tramway and the kite', () => {
+test('version 7 Adventures place Cannon Cricket between the tramway and the kite', () => {
   const current = NinjaWorld.generate(501, 7);
   const old = NinjaWorld.generate(501, 6);
   assert.equal(current.cart.exits[0].to, 'cannon');
@@ -279,4 +279,42 @@ test('keyboard aiming adjusts the cannon trajectory and can fire without a touch
   const trajectory = arcade.cannonPoint(state.level, shot, 1);
   arcade.aimCannon(state, 75, 820);
   assert.deepEqual(arcade.cannonPoint(state.level, shot, 1), trajectory);
+});
+
+
+test('Spore Forge links Cannon Cricket to the kite in new Adventures', () => {
+  const seed = 501;
+  const current = NinjaWorld.generate(seed, 8);
+  assert.equal(current.cannon.exits[0].to, 'ninja');
+  assert.equal(current.ninja.exits[0].to, 'gate');
+  assert.equal(NinjaWorld.generate(seed, 7).cannon.exits[0].to, 'gate');
+  const payload = { seed, worldVersion: 8, chamber: 'ninja', checkpoint: current.ninja.camp };
+  const restored = progress.load({ getItem: () => JSON.stringify(payload) }, NinjaWorld.generate);
+  assert.equal(restored.chamber, 'ninja');
+  assert.deepEqual(restored.checkpoint, current.ninja.camp);
+});
+
+test('swipes cut spores across all waves, crystals hurt, and the player walks out', () => {
+  const state = start(NinjaWorld.generate(501, 8).ninja);
+  const { slicing } = state.arcade;
+  assert.equal(arcade.act(state), false);
+  const slash = target => arcade.slice(state, [target.x - 30, target.y], [target.x + 30, target.y]);
+  const crystal = { x: 450, y: 410, radius: 19, crystal: true };
+  slicing.targets = [crystal];
+  assert.equal(arcade.slice(state, [450, 410], [450, 410]), 0);
+  assert.equal(slash(crystal), 1);
+  assert.equal(state.health, 4);
+  assert.equal(slicing.cut, 0);
+  for (let frame = 0; frame < 3000 && !state.sectionWalk; frame++) {
+    arcade.step(state, {}, dt);
+    for (const pod of slicing.targets.filter(target => !target.crystal && target.y < 607)) {
+      const unsafe = slicing.targets.some(target => target.crystal &&
+        Math.abs(target.x - pod.x) < 55 && Math.abs(target.y - pod.y) < 22);
+      if (!unsafe && slicing.targets.includes(pod)) slash(pod);
+    }
+  }
+  assert.equal(slicing.round, 3);
+  assert.equal(state.health, 4);
+  assert.deepEqual([state.player.x, state.player.y], state.level.camp);
+  assert.equal(walkToExit(state)?.to, 'gate');
 });

@@ -14,6 +14,7 @@
     return {
       mode, action: 0, jump: 0, lane, onRail: Boolean(level.track), angle: -Math.PI / 2, cakes: [],
       ants: (level.ants || []).map(ant => ({ ...ant })), elapsed: 0,
+      slicing: level.slicing ? { round: 0, cut: 0, burst: 0, next: 0.6, targets: [], trails: [], sparks: [] } : undefined,
       cannon: level.battery ? {
         angle: 35, speed: 400,
         armor: level.battery.bunker.armor,
@@ -59,6 +60,7 @@
   function walkSection(state, direction, dt) {
     const { player, sectionWalk } = state;
     if (state.arcade?.cannon) ageBlasts(state.arcade.cannon, dt);
+    if (state.arcade?.slicing) ageSlashes(state.arcade.slicing, dt);
     if (!state.grounded) {
       const gap = sectionWalk.y - player.y;
       const travel = 410 * dt;
@@ -89,7 +91,7 @@
 
   function canAct(state) {
     const game = state.arcade;
-    if (!game || state.sectionWalk || state.status !== 'playing' || state.closedExits.size === 0 && state.grounded) return false;
+    if (!game || game.slicing || state.sectionWalk || state.status !== 'playing' || state.closedExits.size === 0 && state.grounded) return false;
     return game.mode === 'cart' ? game.onRail || game.airTime > 0.23 && !game.queuedHop : !game.action;
   }
 
@@ -288,6 +290,68 @@
     if (!cannon.armor) finish(state, exit);
   }
 
+  function ageSlashes(slicing, dt) {
+    for (const mark of [...slicing.trails, ...slicing.sparks]) mark.life -= dt;
+    slicing.trails = slicing.trails.filter(mark => mark.life > 0);
+    slicing.sparks = slicing.sparks.filter(mark => mark.life > 0);
+  }
+
+  function slice(state, from, to) {
+    const slicing = state.arcade?.slicing;
+    if (!slicing || state.sectionWalk || state.status !== 'playing' ||
+        slicing.round >= state.level.slicing.quotas.length) return 0;
+    const dx = to[0] - from[0];
+    const dy = to[1] - from[1];
+    const lengthSquared = dx * dx + dy * dy;
+    if (lengthSquared < 4) return 0;
+    slicing.trails.push({ from, to, life: 0.15 });
+    let hits = 0;
+    slicing.targets = slicing.targets.filter(target => {
+      const t = clamp(((target.x - from[0]) * dx + (target.y - from[1]) * dy) / lengthSquared, 0, 1);
+      if (Math.hypot(target.x - from[0] - dx * t, target.y - from[1] - dy * t) > target.radius) return true;
+      hits++;
+      slicing.sparks.push({ x: target.x, y: target.y, crystal: target.crystal, life: 0.42 });
+      if (target.crystal) physics.damage(state, 'shard');
+      else slicing.cut++;
+      return false;
+    });
+    if (slicing.cut >= state.level.slicing.quotas[slicing.round] && state.status === 'playing') {
+      slicing.round++;
+      slicing.cut = 0;
+      slicing.targets = [];
+      slicing.next = 0.9;
+    }
+    return hits;
+  }
+
+  function stepSlicing(state, dt, exit) {
+    const { arcade: { slicing }, level } = state;
+    ageSlashes(slicing, dt);
+    if (slicing.round >= level.slicing.quotas.length) {
+      finish(state, exit);
+      return;
+    }
+    slicing.next -= dt;
+    if (slicing.next <= 0) {
+      const beat = slicing.burst++ + level.slicing.offset;
+      const count = slicing.round ? 4 : 3;
+      const crystalSlot = (beat * 3 + 1) % count;
+      for (let i = 0; i < count; i++) {
+        const crystal = (slicing.round > 0 || beat % 2 === 1) && i === crystalSlot;
+        slicing.targets.push({ x: 62 + i * (416 / (count - 1)),
+          y: level.camp[1] + 22, vx: (i === 0 ? 54 : i === count - 1 ? -54 : (beat % 2 ? -38 : 38)),
+          vy: -405 - ((beat * 19 + i * 57) % 100), crystal, radius: crystal ? 19 : 23 });
+      }
+      slicing.next = 1.85 - slicing.round * 0.15;
+    }
+    for (const target of slicing.targets) {
+      target.x += target.vx * dt;
+      target.vy += 370 * dt;
+      target.y += target.vy * dt;
+    }
+    slicing.targets = slicing.targets.filter(target => target.y < level.camp[1] + 40);
+  }
+
   function step(state, input, dt) {
     const game = state.arcade;
     if (state.sectionWalk || state.status !== 'playing' || state.closedExits.size === 0 && state.grounded) return;
@@ -299,6 +363,10 @@
     game.jump = Math.max(0, game.jump - dt);
     state.damageGrace = Math.max(0, state.damageGrace - dt);
     state.grounded = false;
+    if (game.slicing) {
+      stepSlicing(state, dt, exit);
+      return;
+    }
     if (game.mode === 'cannon') {
       stepCannon(state, input, dt, exit);
       return;
@@ -373,5 +441,5 @@
     if (state.status === 'playing' && (skiing ? player.y >= exit.y : player.y <= exit.y)) finish(state, exit);
   }
 
-  root.OrdinaryArcade = { create, act, step, railY, canAct, hasRail, blastRadius, dirtSize, cannonPoint, cannonImpact, aimCannon, prepareSection, nearbyOutfit, suitUp, walkSection, exitLanding };
+  root.OrdinaryArcade = { create, act, step, railY, canAct, hasRail, blastRadius, dirtSize, cannonPoint, cannonImpact, aimCannon, prepareSection, nearbyOutfit, suitUp, walkSection, exitLanding, slice };
 })(typeof module === 'object' ? module.exports : globalThis);
