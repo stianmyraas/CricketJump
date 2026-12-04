@@ -31,7 +31,7 @@
     const course = level.arcade ? [{ x: 57, y: 105, w: level.width - 114, h: level.height - 195 }] : [];
     const corridors = [...course, ...(level.tunnels || []), ...(level.sinks || []), ...shafts].filter(within);
     const railGaps = (level.track?.gaps || []).map(gap => ({
-      x: level.track.lanes[gap.lane] - 13, y: gap.start, w: 26, h: gap.end - gap.start
+      x: gap.start, y: level.track.lanes[gap.lane] - 13, w: gap.end - gap.start, h: 26
     }));
     const hazards = railGaps.concat((level.obstacles || []).map(obstacle => ({
       x: obstacle.x - obstacle.radius, y: obstacle.y - obstacle.radius, w: obstacle.radius * 2, h: obstacle.radius * 2

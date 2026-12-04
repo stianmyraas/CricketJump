@@ -7,7 +7,8 @@
   function create(level, player) {
     const mode = level.arcade;
     if (!mode) return undefined;
-    const lane = level.track ? Number((player?.x ?? level.camp[0]) > level.width / 2) : undefined;
+    const lane = level.track ?
+      Number((player?.y ?? level.camp[1]) > (level.track.lanes[0] + level.track.lanes[1]) / 2) : undefined;
     return {
       mode, action: 0, jump: 0, lane, angle: -Math.PI / 2, cakes: [],
       ants: (level.ants || []).map(ant => ({ ...ant })), elapsed: 0
@@ -44,25 +45,38 @@
     state.closedExits.delete(exit);
   }
 
+  function railY(track, lane, x) {
+    const points = track.profile;
+    const next = points.findIndex(([end]) => x <= end);
+    if (next <= 0) return track.lanes[lane] + (next === 0 ? points[0][1] : points.at(-1)[1]);
+    const [from, before] = points[next - 1];
+    const [to, after] = points[next];
+    const height = track.lanes[lane] + before + (after - before) * (x - from) / (to - from);
+    const { dock } = track;
+    const merge = clamp((x - dock.start) / (dock.x - dock.start), 0, 1);
+    return height + (dock.y - height) * merge;
+  }
+
   function rideCart(state, input, dt, exit) {
-    const { player, arcade: game, level: { width, track } } = state;
-    const oldY = player.y;
-    const direction = input.target ? Math.sign(input.target[0] - width / 2) : Math.sign(input.x);
-    if (direction && track.switches.some(switchY => Math.abs(player.y - switchY) <= 76)) {
+    const { player, arcade: game, level: { track } } = state;
+    const oldX = player.x;
+    const midpoint = (railY(track, 0, player.x) + railY(track, 1, player.x)) / 2;
+    const direction = input.target ? Math.sign(input.target[1] - midpoint) : Math.sign(input.y);
+    if (direction && track.switches.some(switchX => Math.abs(player.x - switchX) <= 76)) {
       game.lane = direction > 0 ? 1 : 0;
     }
-    const target = track.lanes[game.lane];
-    player.vx = (target - player.x) * 9;
-    player.x += player.vx * Math.min(dt, 1 / 9);
-    player.vy = 265;
-    player.y += player.vy * dt;
-    if (oldY < track.midpoint[1] && player.y >= track.midpoint[1]) state.checkpoint = track.midpoint;
+    const target = railY(track, game.lane, player.x);
+    player.vy = (target - player.y) * 9;
+    player.y += player.vy * Math.min(dt, 1 / 9);
+    player.vx = 265;
+    player.x += player.vx * dt;
+    if (oldX < track.midpoint[0] && player.x >= track.midpoint[0]) state.checkpoint = track.midpoint;
 
-    const missingRail = track.gaps.some(gap => gap.lane === game.lane && player.y >= gap.start && player.y < gap.end);
+    const missingRail = track.gaps.some(gap => gap.lane === game.lane && player.x >= gap.start && player.x < gap.end);
     if (missingRail && !game.jump && physics.damage(state, 'rail') && state.status === 'playing') {
       game.jump = 0.46;
     }
-    if (state.status === 'playing' && player.y >= exit.y) finish(state, exit);
+    if (state.status === 'playing' && player.x >= exit.x) finish(state, exit);
   }
 
   function step(state, input, dt) {
@@ -126,5 +140,5 @@
     if (state.status === 'playing' && (skiing ? player.y >= exit.y : player.y <= exit.y)) finish(state, exit);
   }
 
-  root.OrdinaryArcade = { create, act, step };
+  root.OrdinaryArcade = { create, act, step, railY };
 })(typeof module === 'object' ? module.exports : globalThis);

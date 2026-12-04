@@ -575,74 +575,102 @@
     }
   }
 
-  function drawRails(ctx, track, cameraY, height, lane, time) {
-    const top = Math.max(0, cameraY - 20);
-    const bottom = cameraY + height + 25;
-    for (const [index, x] of track.lanes.entries()) {
-      const gaps = track.gaps.filter(gap => gap.lane === index && gap.start < bottom && gap.end > top);
-      for (let y = Math.ceil(top / 28) * 28; y <= bottom; y += 28) {
-        if (gaps.some(gap => y >= gap.start && y < gap.end)) continue;
-        line(ctx, '#684737', 8, [[x - 30, y], [x + 30, y]]);
+  function drawRails(ctx, track, left, right, lane, time) {
+    const rail = (index, x) => OrdinaryArcade.railY(track, index, x) + 19;
+    for (const index of [0, 1]) {
+      const gaps = track.gaps.filter(gap => gap.lane === index && gap.start < right && gap.end > left);
+      for (let x = Math.ceil(left / 29) * 29; x <= right; x += 29) {
+        if (gaps.some(gap => x >= gap.start && x < gap.end)) continue;
+        const y = rail(index, x);
+        line(ctx, '#634837', 7, [[x - 7, y - 3], [x + 8, y + 12]]);
       }
-      let from = top;
-      for (const gap of [...gaps, { start: bottom, end: bottom }]) {
+      let from = left;
+      for (const gap of [...gaps, { start: right, end: right }]) {
         if (gap.start > from) {
-          for (const offset of [-17, 17]) {
-            line(ctx, index === lane ? '#d3b482' : '#9b8d7d', 4, [[x + offset, from], [x + offset, gap.start]]);
+          for (const offset of [0, 7]) {
+            const points = [[from, rail(index, from) + offset]];
+            for (let x = from + 21; x < gap.start; x += 21) points.push([x, rail(index, x) + offset]);
+            points.push([gap.start, rail(index, gap.start) + offset]);
+            line(ctx, offset ? '#705346' : index === lane ? '#e0c68f' : '#a79480', 3, points);
           }
         }
         from = Math.max(from, gap.end);
       }
       for (const gap of gaps) {
-        for (const y of [gap.start - 5, gap.end + 5]) {
-          line(ctx, '#eb8f64', 4, [[x - 22, y], [x + 22, y]]);
+        for (const x of [gap.start - 5, gap.end + 5]) {
+          const y = rail(index, x);
+          line(ctx, '#ed976f', 4, [[x, y - 6], [x, y + 8]]);
         }
       }
     }
-    const [left, right] = track.lanes;
-    for (const y of track.switches) {
-      if (y < top - 76 || y > bottom + 76) continue;
-      for (const offset of [-7, 7]) {
-        line(ctx, '#94765b', 3, [[left, y - 72 + offset], [right, y + 72 + offset]]);
-        line(ctx, '#94765b', 3, [[right, y - 72 + offset], [left, y + 72 + offset]]);
-      }
-      const light = '#f5c681' + (time % 1200 < 770 ? 'a3' : '70');
-      for (const x of track.lanes) {
-        glow(ctx, x, y, 53, light);
-        line(ctx, '#ffe0a3', 4, [[x - 9, y], [x + 9, y]]);
+    for (const x of track.switches) {
+      if (x < left - 76 || x > right + 76) continue;
+      for (const lane of [0, 1]) {
+        line(ctx, '#96765b', 3, [[x - 72, rail(lane, x - 72)], [x + 72, rail(1 - lane, x + 72)]]);
+        const y = rail(lane, x);
+        glow(ctx, x, y, 37, time % 1200 < 770 ? '#f5c681a3' : '#f5c68170');
+        line(ctx, '#ffe0a3', 4, [[x - 7, y], [x + 7, y]]);
       }
     }
     const [x, y] = track.midpoint;
-    if (y >= top && y <= bottom) lantern(ctx, x - 47, y, time);
+    if (x >= left && x <= right) lantern(ctx, x, y - 35, time);
   }
 
   function drawAcornCart(ctx, player, arcade, time) {
-    const x = player.x;
-    const shadowY = player.y + 9;
-    const lift = arcade.jump ? Math.sin(arcade.jump / 0.76 * Math.PI) * 29 : 0;
+    const { x } = player;
+    const lift = arcade.jump ? Math.sin(arcade.jump / 0.76 * Math.PI) * 65 : 0;
     const y = player.y - lift;
-    ellipse(ctx, x + 5, shadowY, 31, 18, '#16131c73');
-    for (const offset of [-23, 23]) {
-      for (const height of [-9, 16]) {
-        ellipse(ctx, x + offset, y + height, 7, 9, '#1e202c');
-        ellipse(ctx, x + offset, y + height, 3, 4, '#ba8b58');
-      }
+    ellipse(ctx, x, player.y + 19, 33, 8, '#1e192773');
+    for (const offset of [-19, 19]) {
+      ellipse(ctx, x + offset, y + 11, 9, 8, '#25242b');
+      ellipse(ctx, x + offset, y + 11, 3.3, 3.3, '#c79460');
+      const angle = time / 70;
+      line(ctx, '#9c795d', 1.5, [[x + offset, y + 11],
+        [x + offset + Math.cos(angle) * 6, y + 11 + Math.sin(angle) * 6]]);
     }
-    ellipse(ctx, x, y + 3, 25, 30, '#925634', 0.05);
-    ellipse(ctx, x - 3, y, 18, 23, '#633d31');
-    cricket(ctx, { ...player, x, y: y - 9, vy: 0 }, 'air', time, false);
-    line(ctx, '#d19662', 5, [[x - 23, y + 7], [x - 16, y + 20], [x + 13, y + 23], [x + 22, y + 9]]);
-    for (const offset of [-10, 0, 10]) ellipse(ctx, x + offset, y + 22, 2.5, 2.5, '#f0cc8b');
+    ellipse(ctx, x, y - 1, 31, 12, '#633d31');
+    cricket(ctx, { ...player, y: y - 14, vy: 0, facing: 1 }, 'air', time, false);
+    ctx.fillStyle = '#9f5f38';
+    ctx.beginPath();
+    ctx.moveTo(x - 31, y - 5);
+    ctx.quadraticCurveTo(x, y + 4, x + 31, y - 5);
+    ctx.quadraticCurveTo(x + 22, y + 14, x - 17, y + 9);
+    ctx.closePath();
+    ctx.fill();
+    line(ctx, '#e0a673', 3, [[x - 30, y - 5], [x, y + 1], [x + 29, y - 5]]);
+    ellipse(ctx, x + 21, y + 1, 2.5, 2.5, '#f0cc8b');
+  }
+
+  function drawTramway(ctx, state, cameraX, cameraY, time, width, height) {
+    const { level, arcade, player } = state;
+    const mist = ctx.createLinearGradient(0, 0, 0, height);
+    mist.addColorStop(0, '#211c2b');
+    mist.addColorStop(0.55, '#49342e');
+    mist.addColorStop(1, '#211e2a');
+    ctx.fillStyle = mist;
+    ctx.fillRect(0, 0, width, height);
+    for (let i = Math.floor(cameraX * 0.32 / 123) - 1; i < (cameraX * 0.32 + width) / 123 + 1; i++) {
+      const x = i * 123 - cameraX * 0.32;
+      ellipse(ctx, x, height * 0.45, 28 + noise(i) * 36, height * 0.44, '#241f2c5d', noise(i + 8) * 0.32);
+      if (i % 2) glow(ctx, x + 12, height * (0.22 + noise(i + 3) * 0.48), 36, '#aa79673d');
+    }
+    ctx.save();
+    ctx.translate(-cameraX, -cameraY);
+    drawRails(ctx, level.track, Math.max(0, cameraX - 35), Math.min(level.width, cameraX + width + 35), arcade.lane, time);
+    const [exit] = level.exits;
+    if (!state.closedExits.has(exit)) portal(ctx, exit, time, true, exit.title);
+    if (state.damageGrace > 0) ctx.globalAlpha = 0.55 + 0.25 * Math.sin(time / 75);
+    drawAcornCart(ctx, player, arcade, time);
+    ctx.restore();
   }
 
   function drawArcade(ctx, state, cameraY, time, width, height) {
     const { level, arcade, player } = state;
     const skiing = arcade.mode === 'ski';
     const cooking = arcade.mode === 'chef';
-    const carting = arcade.mode === 'cart';
     const backdrop = ctx.createLinearGradient(0, 0, 0, height);
-    backdrop.addColorStop(0, skiing ? '#354c65' : cooking ? '#33232c' : carting ? '#2b2431' : '#394a60');
-    backdrop.addColorStop(1, skiing ? '#829cae' : cooking ? '#654536' : carting ? '#4c352d' : '#172433');
+    backdrop.addColorStop(0, skiing ? '#354c65' : cooking ? '#33232c' : '#394a60');
+    backdrop.addColorStop(1, skiing ? '#829cae' : cooking ? '#654536' : '#172433');
     ctx.fillStyle = backdrop;
     ctx.fillRect(0, 0, width, height);
     ctx.save();
@@ -658,7 +686,6 @@
         }
       }
     }
-    if (carting) drawRails(ctx, level.track, cameraY, height, arcade.lane, time);
     for (const obstacle of level.obstacles || []) {
       if (obstacle.y < cameraY - 45 || obstacle.y > cameraY + height + 45) continue;
       if (skiing) {
@@ -698,12 +725,6 @@
     if (!state.closedExits.has(exit)) portal(ctx, exit, time, true, exit.title);
     ctx.save();
     if (state.damageGrace > 0) ctx.globalAlpha = 0.55 + 0.25 * Math.sin(time / 75);
-    if (carting) {
-      drawAcornCart(ctx, player, arcade, time);
-      ctx.restore();
-      ctx.restore();
-      return;
-    }
     const lift = skiing && arcade.jump ? Math.sin(arcade.jump / 0.72 * Math.PI) * 24 : 0;
     const x = player.x;
     const y = player.y - lift;
@@ -730,7 +751,8 @@
 
   function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit, cameraY = 0, walkTarget, width = 960, height = 540) {
     if (!menu && state.arcade) {
-      drawArcade(ctx, state, cameraY, time, width, height);
+      if (state.level.track) drawTramway(ctx, state, camera, cameraY, time, width, height);
+      else drawArcade(ctx, state, cameraY, time, width, height);
       return;
     }
     const theme = palettes[id] || palettes.hush;

@@ -403,6 +403,12 @@
     crouchButton.hidden = !playing || inOrigin() ||
       (!state.level.tunnels?.length && !['dojo', 'flood'].includes(progress.chamber));
     walkControls.hidden = !playing || !(inOrigin() || progress.chamber === 'dojo' || state.combat || state.arcade);
+    for (const control of walkControls.querySelectorAll('button')) {
+      const first = Number(control.dataset.walk) < 0;
+      const cart = Boolean(state.level.track);
+      control.textContent = cart ? (first ? '↑' : '↓') : (first ? '←' : '→');
+      control.setAttribute('aria-label', cart ? (first ? 'Upper track' : 'Lower track') : (first ? 'Walk left' : 'Walk right'));
+    }
     sword.hidden = !playing || !state.combat;
     arcadeAction.hidden = !playing || !state.arcade;
     if (state.arcade) arcadeAction.textContent = { ski: 'Hop', cart: 'Hop', chef: 'Throw', kite: 'Boost' }[state.arcade.mode];
@@ -531,10 +537,9 @@
   }
 
   function cameraTarget() {
-    const xAnchor = portrait ? field.width * 0.48 : 400;
+    const xAnchor = state.level.track ? field.width * 0.29 : portrait ? field.width * 0.48 : 400;
     const falling = inOrigin() && progress.origin === 'surface' && state.player.y > NinjaOrigin.surface;
-    const yAnchor = state.arcade?.mode === 'cart' ? field.height * 0.36 :
-      portrait ? field.height * (falling ? 0.42 : 0.56) : 330;
+    const yAnchor = portrait ? field.height * (falling ? 0.42 : 0.56) : 330;
     const top = portrait && inOrigin() ? Math.min(0, NinjaOrigin.surface - field.height * 0.6)
       : Math.min(0, ((state.level.height || 540) - field.height) / 2);
     return {
@@ -715,7 +720,7 @@
 
   function openingHint() {
     if (state.arcade?.mode === 'chef') return state.arcade.ants.length + ' ants left. Tap an ant to throw food, or move and press Space.';
-    if (state.arcade?.mode === 'cart') return 'Tap or press Space to hop gaps. Hold left or right at a lit junction to switch rails.';
+    if (state.arcade?.mode === 'cart') return 'Tap or press Space to jump. Hold up or down at a lit junction to switch tracks.';
     if (state.arcade?.mode === 'ski') return 'Steer left and right. Tap or press Space to hop over rocks.';
     if (state.arcade?.mode === 'kite') return 'Steer in the updraft. Tap or press Space to boost.';
 
@@ -974,6 +979,7 @@
     const down = walkKeys.has('arrowdown') || walkKeys.has('s');
     const target = walkPointer && (walkPointer.moved || performance.now() - walkPointer.started >= walkDelay) ?
       [walkPointer.x, walkPointer.y] : undefined;
+    if (state.level.track) return { x: 0, y: walkTouch || Number(down) - Number(up), target };
     return { x: walkTouch || Number(right) - Number(left), y: Number(down) - Number(up), target };
   }
 
@@ -989,7 +995,7 @@
         event.preventDefault();
         const exit = physics.nearbyExit(state, true);
         if (!event.repeat && exit && key === 'arrowup') traverse(false, exit);
-        else if (key === 'arrowup' && state.arcade.mode === 'chef') walkKeys.add(key);
+        else if (key === 'arrowup' && (state.arcade.mode === 'chef' || state.level.track)) walkKeys.add(key);
         else if (!event.repeat) arcadeInteract();
         return;
       }

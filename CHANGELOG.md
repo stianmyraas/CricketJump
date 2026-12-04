@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reworked the Acorn Tramway as a left-to-right track with hills, upper and lower rails, and timed gap jumps.
+
 - Added Test Mode for replaying the opening and each Adventure chapter independently.
 
 - Added Cart Cricket, a downhill acorn-shell tram ride with rail junctions, jump gaps, and a checkpoint.

@@ -91,13 +91,13 @@ test('the cart changes rails only at junctions and hitting an open gap costs hea
   const state = start(level);
   const initial = state.arcade.lane;
   const direction = initial === 0 ? 1 : -1;
-  arcade.step(state, { x: direction, y: 0 }, dt);
+  arcade.step(state, { x: 0, y: direction }, dt);
   assert.equal(state.arcade.lane, initial);
-  state.player.y = level.track.switches[0];
-  arcade.step(state, { x: direction, y: 0 }, dt);
+  state.player.x = level.track.switches[0];
+  arcade.step(state, { x: 0, y: direction }, dt);
   assert.equal(state.arcade.lane, 1 - initial);
   const gap = level.track.gaps.find(gap => gap.lane === state.arcade.lane);
-  state.player.y = gap.start;
+  state.player.x = gap.start;
   arcade.step(state, { x: 0, y: 0 }, dt);
   assert.equal(state.health, 4);
   assert.ok(state.arcade.jump > 0);
@@ -111,7 +111,7 @@ test('timed hops clear the whole tramway and the halfway save resumes on the rai
     let hops = 0;
     for (let frame = 0; frame < 2400 && state.closedExits.size && state.status === 'playing'; frame++) {
       if (level.track.gaps.some(gap => gap.lane === state.arcade.lane &&
-          gap.start - state.player.y >= 0 && gap.start - state.player.y < 22)) {
+          gap.start - state.player.x >= 0 && gap.start - state.player.x < 22)) {
         if (arcade.act(state)) hops++;
       }
       arcade.step(state, { x: 0, y: 0 }, dt);
@@ -123,6 +123,22 @@ test('timed hops clear the whole tramway and the halfway save resumes on the rai
     const payload = { seed, worldVersion: 6, origin: 'complete', chamber: 'cart', checkpoint: state.checkpoint };
     const restored = progress.load({ getItem: () => JSON.stringify(payload) }, NinjaWorld.generate);
     assert.deepEqual(restored.checkpoint, level.track.midpoint);
-    assert.equal(arcade.create(level, { x: restored.checkpoint[0] }).lane, level.track.lanes.indexOf(restored.checkpoint[0]));
+    assert.equal(arcade.create(level, { y: restored.checkpoint[1] }).lane, level.track.lanes.indexOf(restored.checkpoint[1]));
   }
+});
+
+test('the side-scrolling course keeps old halfway saves and rolls toward the dock', () => {
+  const seed = 501;
+  const level = NinjaWorld.generate(seed, 6).cart;
+  const legacy = { seed, worldVersion: 6, chamber: 'cart', checkpoint: [162, 2360] };
+  const restored = progress.load({ getItem: () => JSON.stringify(legacy) }, NinjaWorld.generate);
+  assert.deepEqual(restored.checkpoint, level.track.midpoint);
+  const state = start(level);
+  const from = state.player.x;
+  arcade.step(state, { x: -1, y: 0 }, dt);
+  assert.ok(state.player.x > from);
+  assert.ok(level.width > level.height);
+  const exit = level.exits[0];
+  assert.equal(arcade.railY(level.track, 0, exit.x), exit.y);
+  assert.equal(arcade.railY(level.track, 1, exit.x), exit.y);
 });

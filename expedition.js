@@ -178,15 +178,21 @@
       x: 27 + random(486), y: 510 + 96 * index, radius: 18 + random(21)
     }));
     if (!withCart) return { hush: ninja, frost, pantry, gate };
-    const cart = course('Cart Cricket · Acorn Tramway', 'cart', 'gate', 1, 4720, 260, 4450, -1);
-    const lanes = [162, 378];
+    const cart = course('Cart Cricket · Acorn Tramway', 'cart', 'gate', 1, 540, 0, 0, -1);
+    cart.width = 4720;
+    cart.vertical = false;
+    const lanes = [260, 402];
     const mirrored = random(2);
     const side = lane => lane ^ mirrored;
-    cart.camp = [lanes[side(0)], 260];
-    const midpoint = [lanes[side(0)], 2360];
+    cart.camp = [260, lanes[side(0)]];
+    Object.assign(cart.exits[0], { x: 4450, y: 338 });
+    const midpoint = [2360, lanes[side(0)]];
     cart.checkpoints = [cart.camp, midpoint];
     cart.track = {
-      lanes, midpoint,
+      lanes, midpoint, dock: { x: 4450, y: 338, start: 4320 },
+      profile: [[0, 0], [420, 0], [700, 26], [1020, 48], [1330, -25], [1640, -64],
+        [1970, -27], [2360, 0], [2570, 22], [2820, 52], [3140, 9], [3380, -33],
+        [3700, -26], [3920, 18], [4230, 39], [4510, 17], [4720, 17]],
       switches: [700, 1310, 1980, 2415, 3040, 3710],
       gaps: [
         [525, 612, 0], [910, 1028, 1], [1135, 1255, 0], [1580, 1714, 0], [1580, 1714, 1],

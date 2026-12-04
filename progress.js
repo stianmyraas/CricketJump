@@ -24,7 +24,10 @@
     const level = levels[chamber];
     const savedX = saved?.checkpoint?.[0];
     const climb = level.climbs?.find(candidate => candidate.formerLanternX === savedX);
-    const checkpoint = level.checkpoints?.find(([x, y]) => x === savedX && y === saved?.checkpoint?.[1]) ||
+    const savedY = saved?.checkpoint?.[1];
+    const formerCartCheckpoint = level.track && savedY === level.track.midpoint[0] && [162, 378].includes(savedX);
+    const checkpoint = level.checkpoints?.find(([x, y]) => x === savedX && y === savedY) ||
+      (formerCartCheckpoint ? level.track.midpoint : undefined) ||
       (!level.vertical && level.checkpoints?.find(([x]) => x === (climb?.x ?? savedX))) || undefined;
     const origin = ['dojo', 'suited', 'complete'].includes(saved?.origin) ? saved.origin : 'surface';
     return { chamber, visited, routes, checkpoint, origin, seed, worldVersion, health: saved?.health, started: saved?.started === true, run: saved?.run, finished: saved?.finished === true, sound: saved?.sound === true };
