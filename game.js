@@ -326,10 +326,10 @@
         !window.confirm('Start a new Adventure? This replaces your local Adventure save. Scores already posted stay on the leaderboard.')) return;
     const sound = adventure.sound;
     const [seed] = crypto.getRandomValues(new Uint32Array(1));
-    adventureWorld = NinjaWorld.generate(seed, 5);
+    adventureWorld = NinjaWorld.generate(seed, 6);
     adventure = progressRules.load(undefined, adventureWorld, adventureKey);
     adventure.seed = seed;
-    adventure.worldVersion = 5;
+    adventure.worldVersion = 6;
     adventure.sound = sound;
     startExpedition(adventure);
   }
@@ -374,7 +374,7 @@
     walkControls.hidden = !playing || !(inOrigin() || progress.chamber === 'dojo' || state.combat || state.arcade);
     sword.hidden = !playing || !state.combat;
     arcadeAction.hidden = !playing || !state.arcade;
-    if (state.arcade) arcadeAction.textContent = { ski: 'Hop', chef: 'Throw', kite: 'Boost' }[state.arcade.mode];
+    if (state.arcade) arcadeAction.textContent = { ski: 'Hop', cart: 'Hop', chef: 'Throw', kite: 'Boost' }[state.arcade.mode];
     hint.hidden = !playing;
     camp.hidden = !playing || inOrigin();
     document.querySelector('#map').hidden = inOrigin();
@@ -460,6 +460,7 @@
         : state.hazard === 'pool' ? 'The cricket fell into a spore pool.'
         : state.hazard === 'ant' ? 'The ants crowded the pantry.'
         : state.hazard === 'snow' ? 'The cricket crashed on the slope.'
+        : state.hazard === 'rail' ? 'The acorn cart came off the rails.'
         : state.hazard === 'bramble' ? 'The kite caught on the brambles.' : 'The cricket missed a landing.';
       describe(retryAt ? reason + ' Back to the perch in a moment.' : reason);
       if (state.checkpoint) add('Retry from checkpoint', retry, true);
@@ -481,7 +482,8 @@
   function cameraTarget() {
     const xAnchor = portrait ? field.width * 0.48 : 400;
     const falling = inOrigin() && adventure.origin === 'surface' && state.player.y > NinjaOrigin.surface;
-    const yAnchor = portrait ? field.height * (falling ? 0.42 : 0.56) : 330;
+    const yAnchor = state.arcade?.mode === 'cart' ? field.height * 0.36 :
+      portrait ? field.height * (falling ? 0.42 : 0.56) : 330;
     const top = portrait && inOrigin() ? Math.min(0, NinjaOrigin.surface - field.height * 0.6)
       : Math.min(0, ((state.level.height || 540) - field.height) / 2);
     return {
@@ -517,7 +519,7 @@
     }
     healthPanel.hidden = state.health === undefined;
     state.combat = NinjaCombat.create(state.level);
-    state.arcade = OrdinaryArcade.create(state.level);
+    state.arcade = OrdinaryArcade.create(state.level, state.player);
     state.closedExits = new Set(state.level.exits.filter(exit => state.arcade || !progressRules.isOpen(progress, exit)));
     touchCrouch = false;
     crouchButton.setAttribute('aria-pressed', 'false');
@@ -650,6 +652,7 @@
 
   function openingHint() {
     if (state.arcade?.mode === 'chef') return state.arcade.ants.length + ' ants left. Tap an ant to throw food, or move and press Space.';
+    if (state.arcade?.mode === 'cart') return 'Tap or press Space to hop gaps. Hold left or right at a lit junction to switch rails.';
     if (state.arcade?.mode === 'ski') return 'Steer left and right. Tap or press Space to hop over rocks.';
     if (state.arcade?.mode === 'kite') return 'Steer in the updraft. Tap or press Space to boost.';
 

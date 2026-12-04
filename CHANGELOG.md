@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added Cart Cricket, a downhill acorn-shell tram ride with rail junctions, jump gaps, and a checkpoint.
+
 - Renamed the game Ordinary Cricket and added a one-way campaign with ninja platforming, downhill skiing, a food-throwing pantry encounter, and a kite ascent.
 
 - New Adventures use full-width vertical shafts with a fixed horizontal camera and wrapping at either visible edge. The introductory meadow and dojo fit the same playfield.

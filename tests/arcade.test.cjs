@@ -74,3 +74,55 @@ test('Kite Cricket moves upward and a charged boost reaches the surface', () => 
   for (let frame = 0; frame < 6; frame++) arcade.step(state, { x: 0, y: 0 }, dt);
   assert.equal(physics.nearbyExit(state)?.to, 'surface');
 });
+
+test('the current adventure routes the pantry through the tramway while old saves retain their route', () => {
+  const current = NinjaWorld.generate(501, 6);
+  const saved = progress.load(undefined, current);
+  saved.chamber = 'pantry';
+  const cart = progress.travel(saved, current, current.pantry.exits[0], 80, physics);
+  assert.equal(saved.chamber, 'cart');
+  assert.equal(cart.level.arcade, 'cart');
+  assert.equal(current.cart.exits[0].to, 'gate');
+  assert.equal(world.pantry.exits[0].to, 'gate');
+});
+
+test('the cart changes rails only at junctions and hitting an open gap costs health', () => {
+  const level = NinjaWorld.generate(501, 6).cart;
+  const state = start(level);
+  const initial = state.arcade.lane;
+  const direction = initial === 0 ? 1 : -1;
+  arcade.step(state, { x: direction, y: 0 }, dt);
+  assert.equal(state.arcade.lane, initial);
+  state.player.y = level.track.switches[0];
+  arcade.step(state, { x: direction, y: 0 }, dt);
+  assert.equal(state.arcade.lane, 1 - initial);
+  const gap = level.track.gaps.find(gap => gap.lane === state.arcade.lane);
+  state.player.y = gap.start;
+  arcade.step(state, { x: 0, y: 0 }, dt);
+  assert.equal(state.health, 4);
+  assert.ok(state.arcade.jump > 0);
+});
+
+test('timed hops clear the whole tramway and the halfway save resumes on the rails', () => {
+  for (const seed of [0, 22, 501]) {
+    const levels = NinjaWorld.generate(seed, 6);
+    const level = levels.cart;
+    const state = start(level);
+    let hops = 0;
+    for (let frame = 0; frame < 2400 && state.closedExits.size && state.status === 'playing'; frame++) {
+      if (level.track.gaps.some(gap => gap.lane === state.arcade.lane &&
+          gap.start - state.player.y >= 0 && gap.start - state.player.y < 22)) {
+        if (arcade.act(state)) hops++;
+      }
+      arcade.step(state, { x: 0, y: 0 }, dt);
+    }
+    assert.ok(hops >= 5);
+    assert.equal(state.health, 5);
+    assert.equal(physics.nearbyExit(state)?.to, 'gate');
+    assert.equal(state.checkpoint, level.track.midpoint);
+    const payload = { seed, worldVersion: 6, origin: 'complete', chamber: 'cart', checkpoint: state.checkpoint };
+    const restored = progress.load({ getItem: () => JSON.stringify(payload) }, NinjaWorld.generate);
+    assert.deepEqual(restored.checkpoint, level.track.midpoint);
+    assert.equal(arcade.create(level, { x: restored.checkpoint[0] }).lane, level.track.lanes.indexOf(restored.checkpoint[0]));
+  }
+});

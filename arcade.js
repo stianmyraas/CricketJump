@@ -4,11 +4,12 @@
   const wrap = (value, width) => (value % width + width) % width;
   const distanceX = (a, b, width) => wrap(a - b + width / 2, width) - width / 2;
 
-  function create(level) {
+  function create(level, player) {
     const mode = level.arcade;
     if (!mode) return undefined;
+    const lane = level.track ? Number((player?.x ?? level.camp[0]) > level.width / 2) : undefined;
     return {
-      mode, action: 0, jump: 0, angle: -Math.PI / 2, cakes: [],
+      mode, action: 0, jump: 0, lane, angle: -Math.PI / 2, cakes: [],
       ants: (level.ants || []).map(ant => ({ ...ant })), elapsed: 0
     };
   }
@@ -25,9 +26,9 @@
       game.angle = Math.atan2(dy, dx);
       game.cakes.push({ x: player.x, y: player.y, vx: dx * 420 / magnitude, vy: dy * 420 / magnitude, life: 1.6 });
       game.action = 0.26;
-    } else if (game.mode === 'ski') {
-      game.jump = 0.72;
-      game.action = 1.05;
+    } else if (game.mode === 'ski' || game.mode === 'cart') {
+      game.jump = game.mode === 'cart' ? 0.76 : 0.72;
+      game.action = game.mode === 'cart' ? 0.97 : 1.05;
     } else {
       if (state.stamina < 20) return false;
       state.stamina -= 20;
@@ -43,6 +44,27 @@
     state.closedExits.delete(exit);
   }
 
+  function rideCart(state, input, dt, exit) {
+    const { player, arcade: game, level: { width, track } } = state;
+    const oldY = player.y;
+    const direction = input.target ? Math.sign(input.target[0] - width / 2) : Math.sign(input.x);
+    if (direction && track.switches.some(switchY => Math.abs(player.y - switchY) <= 76)) {
+      game.lane = direction > 0 ? 1 : 0;
+    }
+    const target = track.lanes[game.lane];
+    player.vx = (target - player.x) * 9;
+    player.x += player.vx * Math.min(dt, 1 / 9);
+    player.vy = 265;
+    player.y += player.vy * dt;
+    if (oldY < track.midpoint[1] && player.y >= track.midpoint[1]) state.checkpoint = track.midpoint;
+
+    const missingRail = track.gaps.some(gap => gap.lane === game.lane && player.y >= gap.start && player.y < gap.end);
+    if (missingRail && !game.jump && physics.damage(state, 'rail') && state.status === 'playing') {
+      game.jump = 0.46;
+    }
+    if (state.status === 'playing' && player.y >= exit.y) finish(state, exit);
+  }
+
   function step(state, input, dt) {
     const game = state.arcade;
     if (state.status !== 'playing' || state.closedExits.size === 0 && state.grounded) return;
@@ -54,6 +76,10 @@
     game.jump = Math.max(0, game.jump - dt);
     state.damageGrace = Math.max(0, state.damageGrace - dt);
     state.grounded = false;
+    if (game.mode === 'cart') {
+      rideCart(state, input, dt, exit);
+      return;
+    }
     const steer = input.target ? clamp(distanceX(input.target[0], player.x, width) / 72, -1, 1) : input.x;
     const speed = game.mode === 'ski' ? 247 : 192;
     const directionY = input.target ? clamp((input.target[1] - player.y) / 68, -1, 1) : input.y;

@@ -547,7 +547,7 @@ async function main() {
     const adventure = JSON.parse(await evaluate('localStorage.getItem("ninja-cricket-adventure-v1")'));
     assert.equal(adventure.origin, 'complete');
     assert.equal(adventure.chamber, 'hush');
-    assert.equal(adventure.worldVersion, 5);
+    assert.equal(adventure.worldVersion, 6);
     assert.equal(await evaluate('document.querySelector("#field").width'), 540);
     for (const key of ['ArrowLeft', 'ArrowRight']) {
       await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key });

@@ -30,7 +30,7 @@ The expedition has centipede patrols, territorial web spiders, and hunting spide
 
 Current Adventure structure
 
-New runs follow one route through four challenges. The ninja climbs the Root Shaft, the skier descends Frost Chute, the chef throws food to clear the Ant Pantry, and the kite rider follows an updraft to daylight. Each chapter opens a single exit when its objective is met. Earlier generated Adventures are compatible with their original layouts.
+New runs follow one route through five challenges. The ninja climbs the Root Shaft, the skier descends Frost Chute, the chef throws food to clear the Ant Pantry, the cart driver jumps gaps on the Acorn Tramway, and the kite rider follows an updraft to daylight. Each chapter opens a single exit when its objective is met. Earlier generated Adventures are compatible with their original layouts.
 
 2. The Protagonist
 

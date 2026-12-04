@@ -1,6 +1,6 @@
 (function (root) {
   const colors = {
-    frost: '#a7d3ef', pantry: '#e0a570', hush: '#83ad9d', roots: '#bad183', flood: '#78b5d6', well: '#b79ad5',
+    cart: '#d39f7a', frost: '#a7d3ef', pantry: '#e0a570', hush: '#83ad9d', roots: '#bad183', flood: '#78b5d6', well: '#b79ad5',
     web: '#a0a9ce', crossing: '#d8a184', crystal: '#84c7cd', gate: '#d8bf84'
   };
   const sites = {
@@ -30,9 +30,12 @@
     }).filter(within);
     const course = level.arcade ? [{ x: 57, y: 105, w: level.width - 114, h: level.height - 195 }] : [];
     const corridors = [...course, ...(level.tunnels || []), ...(level.sinks || []), ...shafts].filter(within);
-    const hazards = (level.obstacles || []).map(obstacle => ({
+    const railGaps = (level.track?.gaps || []).map(gap => ({
+      x: level.track.lanes[gap.lane] - 13, y: gap.start, w: 26, h: gap.end - gap.start
+    }));
+    const hazards = railGaps.concat((level.obstacles || []).map(obstacle => ({
       x: obstacle.x - obstacle.radius, y: obstacle.y - obstacle.radius, w: obstacle.radius * 2, h: obstacle.radius * 2
-    })).concat(level.hazards || []).filter(within);
+    })), level.hazards || []).filter(within);
     const heights = [...shape, ...corridors, ...hazards].flatMap(box => [box.y, box.y + Math.min(box.h, 120)]);
     return { ground, fixtures, arches, shafts, corridors, hazards, left, right,
       top: top ?? (level.arcade ? 0 : Math.max(0, Math.min(...heights) - 115)),

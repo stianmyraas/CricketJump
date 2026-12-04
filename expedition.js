@@ -77,7 +77,7 @@
 
   function generate(seed, version = 2) {
     const random = seededRandom(seed);
-    if (version === 5) return linearAdventure(random);
+    if (version === 5 || version === 6) return linearAdventure(random, version === 6);
     const [a, b, c, d, e, f] = shuffle(Object.keys(layouts).filter(id => id !== 'hush' && id !== 'gate'), random);
     const ring = ['hush', a, b, c, 'gate', d, e, f];
     const depth = { hush: 4, [a]: 3, [b]: 2, [c]: 1, gate: 0, [d]: 1, [e]: 2, [f]: 3 };
@@ -148,7 +148,7 @@
     }));
   }
 
-  function linearAdventure(random) {
+  function linearAdventure(random, withCart) {
     const ninja = verticalChamber('hush', ['frost'], { hush: 4, frost: 3 }, { hush: 0 }, random);
     ninja.name = 'Ninja Cricket · Root Shaft';
     const arch = ninja.exits[0];
@@ -159,7 +159,7 @@
     ninja.checkpoints.push(arch.arrival);
     function course(name, mode, to, depth, height, start, end, column) {
       return { name, arcade: mode, depth, column, width: 540, height, vertical: true,
-        camp: [270, start], exits: [{ to, x: 270, y: end, title: to === 'pantry' ? 'Chef Cricket' : to === 'gate' ? 'Kite Cricket' : 'Surface' }],
+        camp: [270, start], exits: [{ to, x: 270, y: end, title: to === 'pantry' ? 'Chef Cricket' : to === 'cart' ? 'Cart Cricket' : to === 'gate' ? 'Kite Cricket' : 'Surface' }],
         terrain: [], hazards: [], food: [], checkpoints: [[270, start]], oneWay: true };
     }
     ninja.oneWay = true;
@@ -168,7 +168,7 @@
     frost.obstacles = Array.from({ length: 36 }, (_, index) => ({
       x: 35 + random(470), y: 560 + 94 * index, radius: 18 + random(12)
     }));
-    const pantry = course('Chef Cricket · Ant Pantry', 'chef', 'gate', 2, 860, 440, 164, 1);
+    const pantry = course('Chef Cricket · Ant Pantry', 'chef', withCart ? 'cart' : 'gate', 2, 860, 440, 164, 1);
     pantry.ants = Array.from({ length: 7 }, (_, index) => ({
       x: (index * 83 + 25 + random(48)) % 540, y: index % 2 ? 240 + random(100) : 555 + random(145),
       phase: index * 1.7, heading: random(628) / 100, speed: 37 + random(26)
@@ -177,7 +177,25 @@
     gate.obstacles = Array.from({ length: 27 }, (_, index) => ({
       x: 27 + random(486), y: 510 + 96 * index, radius: 18 + random(21)
     }));
-    return { hush: ninja, frost, pantry, gate };
+    if (!withCart) return { hush: ninja, frost, pantry, gate };
+    const cart = course('Cart Cricket · Acorn Tramway', 'cart', 'gate', 1, 4720, 260, 4450, -1);
+    const lanes = [162, 378];
+    const mirrored = random(2);
+    const side = lane => lane ^ mirrored;
+    cart.camp = [lanes[side(0)], 260];
+    const midpoint = [lanes[side(0)], 2360];
+    cart.checkpoints = [cart.camp, midpoint];
+    cart.track = {
+      lanes, midpoint,
+      switches: [700, 1310, 1980, 2415, 3040, 3710],
+      gaps: [
+        [525, 612, 0], [910, 1028, 1], [1135, 1255, 0], [1580, 1714, 0], [1580, 1714, 1],
+        [1850, 1940, 1], [2170, 2286, 0], [2660, 2760, 0], [2860, 2980, 1],
+        [3265, 3405, 0], [3265, 3405, 1], [3550, 3655, 0], [3895, 4003, 1],
+        [4190, 4310, 0], [4190, 4310, 1]
+      ].map(([start, end, lane]) => ({ start, end, lane: side(lane) }))
+    };
+    return { hush: ninja, frost, pantry, cart, gate };
   }
 
   function verticalChamber(id, neighbors, depths, columns, random) {

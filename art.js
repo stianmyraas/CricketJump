@@ -575,13 +575,74 @@
     }
   }
 
+  function drawRails(ctx, track, cameraY, height, lane, time) {
+    const top = Math.max(0, cameraY - 20);
+    const bottom = cameraY + height + 25;
+    for (const [index, x] of track.lanes.entries()) {
+      const gaps = track.gaps.filter(gap => gap.lane === index && gap.start < bottom && gap.end > top);
+      for (let y = Math.ceil(top / 28) * 28; y <= bottom; y += 28) {
+        if (gaps.some(gap => y >= gap.start && y < gap.end)) continue;
+        line(ctx, '#684737', 8, [[x - 30, y], [x + 30, y]]);
+      }
+      let from = top;
+      for (const gap of [...gaps, { start: bottom, end: bottom }]) {
+        if (gap.start > from) {
+          for (const offset of [-17, 17]) {
+            line(ctx, index === lane ? '#d3b482' : '#9b8d7d', 4, [[x + offset, from], [x + offset, gap.start]]);
+          }
+        }
+        from = Math.max(from, gap.end);
+      }
+      for (const gap of gaps) {
+        for (const y of [gap.start - 5, gap.end + 5]) {
+          line(ctx, '#eb8f64', 4, [[x - 22, y], [x + 22, y]]);
+        }
+      }
+    }
+    const [left, right] = track.lanes;
+    for (const y of track.switches) {
+      if (y < top - 76 || y > bottom + 76) continue;
+      for (const offset of [-7, 7]) {
+        line(ctx, '#94765b', 3, [[left, y - 72 + offset], [right, y + 72 + offset]]);
+        line(ctx, '#94765b', 3, [[right, y - 72 + offset], [left, y + 72 + offset]]);
+      }
+      const light = '#f5c681' + (time % 1200 < 770 ? 'a3' : '70');
+      for (const x of track.lanes) {
+        glow(ctx, x, y, 53, light);
+        line(ctx, '#ffe0a3', 4, [[x - 9, y], [x + 9, y]]);
+      }
+    }
+    const [x, y] = track.midpoint;
+    if (y >= top && y <= bottom) lantern(ctx, x - 47, y, time);
+  }
+
+  function drawAcornCart(ctx, player, arcade, time) {
+    const x = player.x;
+    const shadowY = player.y + 9;
+    const lift = arcade.jump ? Math.sin(arcade.jump / 0.76 * Math.PI) * 29 : 0;
+    const y = player.y - lift;
+    ellipse(ctx, x + 5, shadowY, 31, 18, '#16131c73');
+    for (const offset of [-23, 23]) {
+      for (const height of [-9, 16]) {
+        ellipse(ctx, x + offset, y + height, 7, 9, '#1e202c');
+        ellipse(ctx, x + offset, y + height, 3, 4, '#ba8b58');
+      }
+    }
+    ellipse(ctx, x, y + 3, 25, 30, '#925634', 0.05);
+    ellipse(ctx, x - 3, y, 18, 23, '#633d31');
+    cricket(ctx, { ...player, x, y: y - 9, vy: 0 }, 'air', time, false);
+    line(ctx, '#d19662', 5, [[x - 23, y + 7], [x - 16, y + 20], [x + 13, y + 23], [x + 22, y + 9]]);
+    for (const offset of [-10, 0, 10]) ellipse(ctx, x + offset, y + 22, 2.5, 2.5, '#f0cc8b');
+  }
+
   function drawArcade(ctx, state, cameraY, time, width, height) {
     const { level, arcade, player } = state;
     const skiing = arcade.mode === 'ski';
     const cooking = arcade.mode === 'chef';
+    const carting = arcade.mode === 'cart';
     const backdrop = ctx.createLinearGradient(0, 0, 0, height);
-    backdrop.addColorStop(0, skiing ? '#354c65' : cooking ? '#33232c' : '#394a60');
-    backdrop.addColorStop(1, skiing ? '#829cae' : cooking ? '#654536' : '#172433');
+    backdrop.addColorStop(0, skiing ? '#354c65' : cooking ? '#33232c' : carting ? '#2b2431' : '#394a60');
+    backdrop.addColorStop(1, skiing ? '#829cae' : cooking ? '#654536' : carting ? '#4c352d' : '#172433');
     ctx.fillStyle = backdrop;
     ctx.fillRect(0, 0, width, height);
     ctx.save();
@@ -597,6 +658,7 @@
         }
       }
     }
+    if (carting) drawRails(ctx, level.track, cameraY, height, arcade.lane, time);
     for (const obstacle of level.obstacles || []) {
       if (obstacle.y < cameraY - 45 || obstacle.y > cameraY + height + 45) continue;
       if (skiing) {
@@ -636,6 +698,12 @@
     if (!state.closedExits.has(exit)) portal(ctx, exit, time, true, exit.title);
     ctx.save();
     if (state.damageGrace > 0) ctx.globalAlpha = 0.55 + 0.25 * Math.sin(time / 75);
+    if (carting) {
+      drawAcornCart(ctx, player, arcade, time);
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
     const lift = skiing && arcade.jump ? Math.sin(arcade.jump / 0.72 * Math.PI) * 24 : 0;
     const x = player.x;
     const y = player.y - lift;
