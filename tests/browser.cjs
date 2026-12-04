@@ -412,7 +412,13 @@ async function main() {
       await click('Continue exploring');
     }
     await resumeAt('hush', wellArch, ['hush'], []);
-    await click('Enter Spore Well');
+    assert.deepEqual(await evaluate(`(() => {
+      document.querySelector('#passage').click();
+      const curtain = document.querySelector('#passage-fade');
+      return [curtain.dataset.phase, document.querySelector('#current-level').textContent];
+    })()`), ['closing', 'Hush Grotto']);
+    await until('document.querySelector("#passage-fade").dataset.phase === "opening" && document.querySelector("#passage-fade span").textContent === "Spore Well"');
+    await until('document.querySelector("#passage-fade").hidden');
     await label('Spore Well');
     await click('Map');
     await heading('Cavern map');
@@ -424,6 +430,13 @@ async function main() {
     assert.notEqual(await evaluate('document.querySelector(".atlas-navigation span").textContent'), section);
     await click('World map');
     await click('Back to chamber');
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await resumeAt('hush', wellArch, ['hush'], []);
+    assert.deepEqual(await evaluate(`(() => {
+      document.querySelector('#passage').click();
+      return [document.querySelector('#passage-fade').hidden, document.querySelector('#current-level').textContent];
+    })()`), [true, 'Spore Well']);
+    await send('Emulation.setEmulatedMedia', { features: [] });
     await resumeAt('gate', { arrival: climbStart }, ['hush', 'well', 'gate'], ['hush:well', 'gate:well']);
     const climbState = physics.create(campaign.gate, climbStart);
     for (const [dx, dy] of expeditionClimb) await jump(climbState, dx, dy);

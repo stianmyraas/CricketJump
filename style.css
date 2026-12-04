@@ -13,6 +13,23 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 #overlay:empty { display: none; }
 #overlay:has(.card) { background: linear-gradient(90deg, #101720f5, #1017207d 62%, transparent); }
 #overlay:has(.center) { justify-items: center; background: #101720d7; }
+#passage-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, #192029, #0a0f17 68%);
+  color: #f2d6a0;
+  pointer-events: none;
+}
+#passage-fade[data-phase="closing"] { pointer-events: auto; }
+#passage-fade span {
+  padding: 0 6%;
+  text-align: center;
+  font: 500 clamp(23px, min(5vw, 8svh), 52px) Georgia, serif;
+  text-shadow: 0 2px 12px #070a0f;
+}
 .card { pointer-events: auto; max-width: 100%; }
 .center { text-align: center; }
 h1, h2, p { margin: 0; }

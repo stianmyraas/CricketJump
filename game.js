@@ -20,6 +20,9 @@
   const mute = document.querySelector('#mute');
   const camp = document.querySelector('#camp');
   const passage = document.querySelector('#passage');
+  const transitionCurtain = document.querySelector('#passage-fade');
+  const transitionTitle = transitionCurtain.querySelector('span');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const healthPanel = document.querySelector('#health-panel');
   const healthMeter = document.querySelector('#health');
   const healthValue = document.querySelector('#health-value');
@@ -67,6 +70,7 @@
   let shownStamina;
   let wrapNotice = 0;
   let retryAt = 0;
+  let passageFade;
 
   function inOrigin() {
     return state.level === NinjaOrigin.level;
@@ -702,9 +706,52 @@
     return state.sectionWalk?.station ? OrdinaryArcade.nearbyOutfit(state) : physics.nearbyExit(state, allowWalking);
   }
 
+  function startPassageFade(arrive) {
+    if (reducedMotion.matches || document.hidden) {
+      arrive();
+      return;
+    }
+    clearAim();
+    walkKeys.clear();
+    walkTouch = 0;
+    walkPointer = undefined;
+    cartButtonDown = false;
+    passageFade = { arrive, since: performance.now() };
+    transitionTitle.textContent = '';
+    transitionCurtain.dataset.phase = 'closing';
+    transitionCurtain.style.opacity = '0';
+    transitionCurtain.hidden = false;
+  }
+
+  function updatePassageFade(now, finish = false) {
+    if (!passageFade) return;
+    const fade = passageFade;
+    if (fade.arrive) {
+      const progress = Math.max(0, (now - fade.since) / 190);
+      if (!finish && progress < 1) {
+        transitionCurtain.style.opacity = String(progress * progress * (3 - 2 * progress));
+        return;
+      }
+      const arrive = fade.arrive;
+      fade.arrive = undefined;
+      fade.since = now;
+      transitionCurtain.style.opacity = '1';
+      transitionCurtain.dataset.phase = 'opening';
+      arrive();
+      transitionTitle.textContent = screen === 'playing' ? currentLevel.textContent : '';
+    }
+    const progress = (now - fade.since) / 390;
+    if (finish || progress >= 1) {
+      passageFade = undefined;
+      transitionCurtain.hidden = true;
+      delete transitionCurtain.dataset.phase;
+      return;
+    }
+    transitionCurtain.style.opacity = String(1 - progress * progress * (3 - 2 * progress));
+  }
+
   function traverse(continueFromPlaytest = false, exit = nearbyInteraction()) {
-    if (screen !== 'playing' || aim) return;
-    if (!exit) return;
+    if (screen !== 'playing' || aim || passageFade?.arrive || !exit) return;
     if (exit === state.sectionWalk?.station) {
       if (OrdinaryArcade.suitUp(state)) {
         walkPointer = undefined;
@@ -715,6 +762,14 @@
       }
       return;
     }
+    if (inOrigin() && exit === NinjaOrigin.outfit) {
+      advanceOrigin(exit);
+      return;
+    }
+    startPassageFade(() => arriveThroughPassage(exit, continueFromPlaytest));
+  }
+
+  function arriveThroughPassage(exit, continueFromPlaytest) {
     if (inOrigin()) {
       advanceOrigin(exit);
       return;
@@ -1102,6 +1157,10 @@
   document.querySelector('#map').addEventListener('click', () => renderScreen('map'));
   document.querySelector('#pause').addEventListener('click', () => renderScreen('paused'));
   window.addEventListener('keydown', event => {
+    if (passageFade?.arrive) {
+      event.preventDefault();
+      return;
+    }
     const key = event.key.toLowerCase();
     if ((event.target === cannonAngle || event.target === cannonPower) && key.startsWith('arrow')) return;
     if (screen === 'playing' && state.arcade && !state.sectionWalk) {
@@ -1146,10 +1205,13 @@
     else if (key === 'f') swingSword();
   });
   window.addEventListener('pagehide', () => {
+    updatePassageFade(performance.now(), true);
     if (progress === adventure && adventure.run) saveExpedition();
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && screen === 'playing') renderScreen('paused', false);
+    if (!document.hidden) return;
+    updatePassageFade(performance.now(), true);
+    if (screen === 'playing') renderScreen('paused', false);
   });
 
   function walkInput() {
@@ -1165,8 +1227,9 @@
   }
 
   function frame(now) {
+    updatePassageFade(now);
     if (screen === 'lost' && retryAt && now >= retryAt && !document.hidden) retry();
-    if (screen === 'playing') {
+    if (screen === 'playing' && !passageFade?.arrive) {
       const delta = Math.min(0.05, (now - previous) / 1000);
       if (!document.hidden && progress === adventure && adventure.run) {
         leaderboard.tick(adventure.run, Math.min(50, Math.floor(now) - Math.floor(previous)));
