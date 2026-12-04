@@ -572,6 +572,27 @@ async function main() {
     await label('Surface Meadow');
     assert.equal(await evaluate('JSON.parse(localStorage.getItem("ninja-cricket-adventure-v1")).origin'), 'surface');
     console.log('Mobile-sized Chrome: surface walk, fall, dojo save, suit-up, training jump and adventure handoff');
+    await evaluate('document.querySelector("#pause").click()');
+    await click('Main menu');
+    const adventureBeforeTests = await evaluate('localStorage.getItem("ninja-cricket-adventure-v1")');
+    await click('Test Mode');
+    await heading('Test Mode');
+    for (const [choice, chapter] of [
+      ['Opening and Dojo', 'Surface Meadow'],
+      ['Ninja Cricket · Root Shaft', 'Ninja Cricket · Root Shaft'],
+      ['Ski Cricket · Frost Chute', 'Ski Cricket · Frost Chute'],
+      ['Chef Cricket · Ant Pantry', 'Chef Cricket · Ant Pantry'],
+      ['Cart Cricket · Acorn Tramway', 'Cart Cricket · Acorn Tramway'],
+      ['Kite Cricket · Daybreak Shaft', 'Kite Cricket · Daybreak Shaft']
+    ]) {
+      await click(choice);
+      await label(chapter);
+      await evaluate('document.querySelector("#pause").click()');
+      await click('Choose another section');
+      await heading('Test Mode');
+    }
+    assert.equal(await evaluate('localStorage.getItem("ninja-cricket-adventure-v1")'), adventureBeforeTests);
+    console.log('Mobile-sized Chrome: all chapters available independently in Test Mode');
     assert.deepEqual(failures, []);
   } finally {
     socket.close();

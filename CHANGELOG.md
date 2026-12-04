@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added Test Mode for replaying the opening and each Adventure chapter independently.
+
 - Added Cart Cricket, a downhill acorn-shell tram ride with rail junctions, jump gaps, and a checkpoint.
 
 - Renamed the game Ordinary Cricket and added a one-way campaign with ninja platforming, downhill skiing, a food-throwing pantry encounter, and a kite ascent.

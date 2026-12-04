@@ -22,6 +22,10 @@ New Adventures follow a one-way route. Finish each challenge and press **↑** o
 
 The challenge layouts are seeded. **Continue** resumes the same stage and layout. Earlier Adventure saves keep their original route. **Start exploring** opens the older expedition separately.
 
+## Test Mode
+
+Choose **Test Mode** from the title screen to launch the opening or any Adventure chapter directly. Each test uses the same layout so you can repeat a challenge. Use **Restart section** during play or **Replay section** after a finish. Test runs leave Adventure progress and leaderboard times untouched.
+
 ## Health and recovery
 
 The campaign gives you five health points. Predators knock you back, and spikes or water cost one point with a short grace period to jump free. An out-of-bounds fall costs one point and returns you to your last safe footing. At zero health, retry from a lantern or camp.
