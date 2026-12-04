@@ -8,7 +8,7 @@ The current design brief is [NinjaCricket.md](NinjaCricket.md). [CricketJump.md]
 
 ## Adventure Mode
 
-Choose **Adventure Mode → New Game** to start in Surface Meadow as a regular cricket. Walk right with **D**, **→**, or the on-screen arrow. You can also touch and hold ahead of the cricket. After the fall, approach the outfit stand and press **↑** to suit up. Drag back and release to cross the dojo pit, then press **↑** at the arch to begin the journey. The same key enters passages throughout the game. Away from an interaction, **↑** hops. **Adventure Mode → Continue** resumes from the dojo, the outfit stand, or your most recent underground lantern.
+Choose **Adventure Mode → New Game** to start in Surface Meadow as a regular cricket. Walk right with **D**, **→**, or the on-screen arrow. You can also touch and hold ahead of the cricket. The opening shaft drops more than 2,400 game units to the hidden dojo. After the fall, approach the outfit stand and press **↑** to suit up. Drag back and release to cross the dojo pit, then press **↑** at the arch to begin the journey. The same key enters passages throughout the game. Away from an interaction, **↑** hops. **Adventure Mode → Continue** resumes from the dojo, the outfit stand, or your most recent underground lantern.
 
 ## First-time playtest
 
@@ -81,7 +81,7 @@ Double-click **index.html** in Finder, or run `open index.html` from the project
 5. Cross narrow ledges and gaps, clear rock obstacles, and avoid red spikes and green spore pools. A red cross at the end of the aiming dots marks a predicted failure. Land near a blue beacon to set a checkpoint. After a fall, choose **Retry from checkpoint** or **Return to camp**.
 6. Climb Daybreak Shaft to reach the surface.
 
-Keyboard shortcuts include **E** for passages, **M** for the map, **R** for return to camp, and **Esc** for pause or back. Use **♪** to toggle sound. Landscape gives touch players the largest play area.
+Keyboard shortcuts include **E** for passages, **M** for the map, **R** for return to camp, and **Esc** for pause or back. Use **♪** to toggle sound. On phones, portrait mode fills the screen and shows more of the cavern above and below. Landscape play is also available.
 
 ## Try the Root Gallery playtest
 

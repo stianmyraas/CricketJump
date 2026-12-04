@@ -178,6 +178,11 @@
       player.vx += draft.drift * dt;
     } else {
       if (!heldWall) player.vy += gravity * dt;
+      const shaft = state.level.shaft;
+      if (shaft && player.x >= shaft.left && player.x <= shaft.right &&
+          player.y >= shaft.top && player.y < shaft.bottom) {
+        player.vy = Math.min(player.vy, shaft.fallSpeed);
+      }
     }
     player.x += player.vx * dt;
     player.y += player.vy * dt;

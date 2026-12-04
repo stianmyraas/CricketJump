@@ -50,20 +50,24 @@ meter::-webkit-meter-suboptimum-value, meter::-webkit-meter-even-less-good-value
 .map-legend strong { color: #edcf98; }
 .map-paths { color: #c6d5d2; max-width: 66ch; max-height: 30svh; overflow: auto; font-size: clamp(10px, 1.5vw, 14px); margin: 8px auto 10px; }
 @media (orientation: portrait) {
-  body::after { content: "Rotate for a larger play area"; position: fixed; bottom: 9%; font-size: 13px; color: #bdcdca; }
   #overlay { padding: 3% 5%; }
   .subtitle, .map-legend, .map-paths { margin-block: 5px; }
   .actions button, .playtest-actions button { min-height: 40px; padding: 3px 8px; }
-  #stage { overflow: visible; }
-  #hint { bottom: 3%; max-width: 93%; }
-  .field-actions, #mute { top: calc(100% + 8px); bottom: auto; }
+  #stage { width: 100vw; height: 100svh; aspect-ratio: auto; }
+  #hud { top: max(3%, env(safe-area-inset-top)); }
+  #hint { bottom: max(130px, calc(114px + env(safe-area-inset-bottom))); max-width: 93%; }
+  .field-actions, #mute { bottom: max(3%, env(safe-area-inset-bottom)); }
+  #overlay:has(.card) { justify-items: center; background: #1017209c; }
+  #overlay .card { width: 100%; }
+  #overlay .card:not(.center) { align-self: end; padding-bottom: 12%; }
   .map-paths { max-height: 42px; }
 }
 
 #walk-controls { position: absolute; top: 14%; right: 3%; display: flex; gap: 6px; }
 #walk-controls button { min-width: 44px; padding: 4px; touch-action: none; }
 @media (orientation: portrait) {
-  #walk-controls { top: auto; bottom: calc(100% + 8px); }
+  #walk-controls { top: auto; bottom: max(72px, calc(57px + env(safe-area-inset-bottom))); left: 3%; right: auto; gap: 10px; }
+  #walk-controls button { min-width: 51px; min-height: 48px; }
 }
 
 #crouch[aria-pressed="true"] { background: #d7c48a; color: #221c23; }

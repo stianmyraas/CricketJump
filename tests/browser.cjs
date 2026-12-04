@@ -119,10 +119,12 @@ async function main() {
 
   async function jump(state, dx, dy, touch = false, onLaunch) {
     const { x, y } = state.player;
-    const camera = Math.max(0, Math.min(state.level.width - 960, x - 400));
-    const cameraY = Math.max(0, Math.min((state.level.height || 540) - 540, y - 330));
-    const start = await fieldPoint(x - camera, y - cameraY);
-    const end = await fieldPoint(x - camera - dx, y - cameraY - dy);
+    const { width, height } = await evaluate('({ width: document.querySelector("#field").width, height: document.querySelector("#field").height })');
+    const portrait = height > width;
+    const camera = Math.max(0, Math.min(state.level.width - width, x - (portrait ? width * 0.48 : 400)));
+    const cameraY = Math.max(0, Math.min((state.level.height || 540) - height, y - (portrait ? height * 0.56 : 330)));
+    const start = await fieldPoint((x - camera) * 960 / width, (y - cameraY) * 540 / height);
+    const end = await fieldPoint((x - camera - dx) * 960 / width, (y - cameraY - dy) * 540 / height);
     await drag(start, end, touch);
     if (onLaunch) await onLaunch();
     assert.ok(physics.launch(state, dx, dy));
@@ -520,7 +522,7 @@ async function main() {
       await send('Input.dispatchTouchEvent', {
         type: 'touchStart', touchPoints: [{ x: walkRight.x + walkRight.width / 2, y: walkRight.y + walkRight.height / 2 }]
       });
-      await until(condition, 150);
+      await until(condition, 230);
       await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     };
     await holdRight('document.querySelector("#current-level").textContent === "Hidden Ninja Dojo"');

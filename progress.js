@@ -11,7 +11,7 @@
       // Storage can be unavailable on local files or in private mode.
     }
     const seed = Number.isInteger(saved?.seed) && saved.seed >= 0 && saved.seed <= 0xffffffff ? saved.seed : undefined;
-    const worldVersion = saved?.worldVersion === 2 ? 2 : 1;
+    const worldVersion = [2, 3].includes(saved?.worldVersion) ? saved.worldVersion : 1;
     if (typeof levels === 'function') levels = levels(seed, worldVersion);
     const known = id => typeof id === 'string' && Object.hasOwn(levels, id);
     const chamber = known(saved?.chamber) ? saved.chamber : start;

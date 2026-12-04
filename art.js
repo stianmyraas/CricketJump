@@ -40,15 +40,15 @@
     ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
 
-  function scenery(ctx, camera, id, time, cameraY) {
+  function scenery(ctx, camera, id, time, cameraY, width, height) {
     const [dark, wall, rock, trim] = palettes[id];
-    const backdrop = ctx.createLinearGradient(0, 0, 0, 540);
+    const backdrop = ctx.createLinearGradient(0, 0, 0, height);
     backdrop.addColorStop(0, dark);
     backdrop.addColorStop(0.63, wall);
     backdrop.addColorStop(1, dark);
     ctx.fillStyle = backdrop;
-    ctx.fillRect(0, 0, 960, 540);
-    glow(ctx, 610 - camera * 0.25, 310, 400, trim + '24');
+    ctx.fillRect(0, 0, width, height);
+    glow(ctx, width * 0.63 - camera * 0.25, height * 0.57, 400, trim + '24');
 
     for (const [depth, color, midpoint, jagged] of [
       [0.18, rock + '64', 135, 93], [0.38, dark + 'd8', 62, 103], [0.68, '#0c131c', 4, 65]
@@ -68,7 +68,7 @@
     const firstDetail = Math.floor(camera * 0.45 / 54);
     for (let i = firstDetail; i < firstDetail + 20; i++) {
       const x = i * 54 - camera * 0.45;
-      const y = 110 + (noise(i * 4) * 440 - cameraY * 0.32 + 440) % 440;
+      const y = 90 + ((noise(i * 4) * height - cameraY * 0.32) % height + height) % height;
       line(ctx, rock + '70', 1 + noise(i) * 2, [[x, y], [x - 18, y + 40], [x + 8, y + 87]]);
       if (i % 3 === 0) {
         const drift = Math.sin(time / 1700 + i) * 11;
@@ -91,25 +91,25 @@
     }
   }
 
-  function originScenery(ctx, camera, cameraY, time) {
+  function originScenery(ctx, camera, cameraY, time, width) {
     const horizon = NinjaOrigin.surface - cameraY;
     if (horizon < 0) return;
     const sky = ctx.createLinearGradient(0, -cameraY, 0, horizon);
     sky.addColorStop(0, '#536c91');
     sky.addColorStop(1, '#e7ba80');
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, 960, horizon);
-    const sun = 780 - camera * 0.12;
+    ctx.fillRect(0, 0, width, horizon);
+    const sun = width * 0.81 - camera * 0.12;
     glow(ctx, sun, 100 - cameraY, 105, '#fff0b389');
     ellipse(ctx, sun, 100 - cameraY, 37, 37, '#f9dfa4');
     for (const [depth, color, crest] of [[0.19, '#768780', 226], [0.38, '#5d7669', 267], [0.59, '#475e50', 299]]) {
       ctx.beginPath();
       ctx.moveTo(0, horizon);
-      for (let x = 0; x <= 960; x += 12) {
+      for (let x = 0; x <= width + 12; x += 12) {
         const hill = (x + camera * depth) / 110;
         ctx.lineTo(x, crest - cameraY + Math.sin(hill) * 20 + Math.cos(hill * 0.46) * 14);
       }
-      ctx.lineTo(960, horizon);
+      ctx.lineTo(width, horizon);
       ctx.fillStyle = color;
       ctx.fill();
     }
@@ -120,7 +120,9 @@
   }
 
   function dojoDetails(ctx, state, time) {
-    const { outfit } = NinjaOrigin;
+    const { outfit, floor } = NinjaOrigin;
+    ctx.save();
+    ctx.translate(0, floor - 870);
     ctx.fillStyle = '#262633';
     ctx.fillRect(635, 748, 620, 122);
     for (const x of [650, 830, 1010, 1196]) {
@@ -132,6 +134,7 @@
     ctx.fillStyle = '#82583d';
     ctx.fillRect(626, 744, 624, 13);
     for (const x of [676, 1000, 1210]) lantern(ctx, x, 802, time);
+    ctx.restore();
     const { x, y } = outfit;
     line(ctx, '#ae7951', 4, [[x - 24, y + 18], [x + 24, y + 18]]);
     line(ctx, '#976543', 4, [[x, y + 17], [x, y - 25]]);
@@ -141,6 +144,29 @@
       ctx.fillRect(x - 13, y - 16, 26, 29);
       line(ctx, '#d15058', 5, [[x - 15, y - 20], [x + 16, y - 20], [x + 23, y - 11]]);
       line(ctx, '#d0b591', 4, [[x - 19, y + 11], [x + 14, y - 25]]);
+    }
+  }
+
+  function deepShaft(ctx, cameraY, height, time) {
+    const { left, right, top, bottom } = NinjaOrigin.shaft;
+    const rim = ctx.createLinearGradient(0, top, 0, bottom);
+    rim.addColorStop(0, '#414749');
+    rim.addColorStop(0.38, '#182638');
+    rim.addColorStop(0.83, '#111827');
+    rim.addColorStop(1, '#44332f');
+    ctx.fillStyle = rim;
+    ctx.fillRect(left, top, right - left, bottom - top);
+    const first = Math.max(1, Math.floor((cameraY - top) / 100));
+    for (let i = first; top + i * 100 < Math.min(bottom, cameraY + height + 100); i++) {
+      const y = top + i * 100;
+      const side = i % 2 ? left : right;
+      const dir = i % 2 ? 1 : -1;
+      line(ctx, '#6c626473', 4, [[side, y - 24], [side + dir * (20 + noise(i) * 24), y + 8], [side + dir * 10, y + 48]]);
+      if (i % 5 === 0) glow(ctx, side + dir * 18, y, 56, '#a7cae752');
+      if (i % 3 !== 0) {
+        const drift = (time / 85 + i * 19) % 65;
+        ellipse(ctx, left + 45 + noise(i + 12) * 150, y + drift, 1.3, 3.6, '#bdd7dd87');
+      }
     }
   }
 
@@ -515,7 +541,7 @@
     }
   }
 
-  function waterfall(ctx, column, time, cameraY) {
+  function waterfall(ctx, column, time, cameraY, height) {
     const { x, y, w, h } = column;
     const wash = ctx.createLinearGradient(x, 0, x + w, 0);
     wash.addColorStop(0, '#97dbed05');
@@ -525,7 +551,7 @@
     ctx.fillRect(x, y, w, h);
     for (let i = 0; i < 20; i++) {
       const drop = y + ((time * (0.19 + i % 3 * 0.09) + i * 73) % h);
-      if (drop < cameraY - 24 || drop > cameraY + 560) continue;
+      if (drop < cameraY - 24 || drop > cameraY + height + 20) continue;
       const side = x + 3 + ((i * 13) % (w - 6));
       line(ctx, '#b7edfc72', 1.2, [[side, drop], [side - 1.5, Math.min(y + h, drop + 19)]]);
     }
@@ -549,13 +575,16 @@
     }
   }
 
-  function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit, cameraY = 0, walkTarget) {
+  function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit, cameraY = 0, walkTarget, width = 960, height = 540) {
     const theme = palettes[id] || palettes.hush;
-    scenery(ctx, camera, palettes[id] ? id : 'hush', time, cameraY);
-    if (id === 'origin') originScenery(ctx, camera, cameraY, time);
+    scenery(ctx, camera, palettes[id] ? id : 'hush', time, cameraY, width, height);
+    if (id === 'origin') originScenery(ctx, camera, cameraY, time, width);
     ctx.save();
     ctx.translate(-camera, -cameraY);
-    if (id === 'origin') dojoDetails(ctx, state, time);
+    if (id === 'origin') {
+      deepShaft(ctx, cameraY, height, time);
+      dojoDetails(ctx, state, time);
+    }
     for (const tunnel of [...(state.level.tunnels || []), ...(state.level.sinks || [])]) {
       if (tunnel.x + tunnel.w < camera || tunnel.x > camera + 960) continue;
       const tunnelShadow = ctx.createLinearGradient(0, tunnel.y, 0, tunnel.y + tunnel.h);
@@ -570,10 +599,10 @@
     for (const climb of state.level.climbs || []) {
       if (climb.x >= camera - 430 && climb.x <= camera + 960) climbLight(ctx, climb, theme, time);
     }
-    for (const column of state.level.waterColumns || []) waterfall(ctx, column, time, cameraY);
+    for (const column of state.level.waterColumns || []) waterfall(ctx, column, time, cameraY, height);
     if (state.level.updraft) updraft(ctx, state.level.updraft, time, state.inUpdraft);
     for (const box of state.level.terrain) {
-      if (state.broken.has(box) || box.x + box.w < camera - 35 || box.x > camera + 995) continue;
+      if (state.broken.has(box) || box.x + box.w < camera - 35 || box.x > camera + width + 35 || box.y + box.h < cameraY - 40 || box.y > cameraY + height + 40) continue;
       if (box.kind === 'web') {
         webCurtain(ctx, box);
         continue;
@@ -661,9 +690,11 @@
     }
 
     if (menu) {
-      glow(ctx, 725, 330, 180, '#95c39342');
+      const menuX = width < 700 ? width * 0.51 : 725;
+      const menuY = height < 700 ? 352 : height * 0.38;
+      glow(ctx, menuX, menuY - 22, 180, '#95c39342');
       ctx.save();
-      ctx.translate(725, 352);
+      ctx.translate(menuX, menuY);
       ctx.scale(3.25, 3.25);
       cricket(ctx, { x: 0, y: Math.sin(time / 460) * 2, vx: 80, vy: -160 }, 'air', time);
       ctx.restore();

@@ -11,9 +11,13 @@ test('walking across the meadow drops a regular cricket safely into the dojo', (
   assert.equal(state.player.suited, false);
   assert.equal(state.closedExits.size, 2);
 
-  for (let tick = 0; tick < 620 && !origin.landed(state); tick++) {
+  let fallingTicks = 0;
+  for (let tick = 0; tick < 1300 && !origin.landed(state); tick++) {
     physics.step(state, 1);
+    if (!state.grounded) fallingTicks++;
   }
+  assert.ok(fallingTicks * physics.settings.dt > 3.5);
+  assert.ok(origin.floor - origin.surface > 2400);
   assert.ok(state.grounded);
   assert.equal(state.player.y, origin.landing[1]);
   assert.equal(state.status, 'playing');

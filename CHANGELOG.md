@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a full-height portrait playfield, extended the opening fall to a deep shaft, and shortened horizontal crossings in new Adventures.
+
 - Replaced the campaign’s label-only map with terrain silhouettes and browsable cavern cross-sections.
 
 - Added five health points, recoverable hazard hits, safe-footing fall recovery, and lantern healing to the campaign.

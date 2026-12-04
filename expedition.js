@@ -100,16 +100,31 @@
 
     return Object.fromEntries(Object.entries(layouts).map(([id, original]) => {
       const neighbors = shuffle(graph[id], random);
-      const size = original.size + random(3) * 2;
-      const first = 3 + random(2);
-      const spacing = id === 'gate' ? 8 : Math.floor(size / neighbors.length);
+      const compact = version === 3;
+      const size = (compact ? (id === 'gate' ? 23 : 17) : original.size) + random(3) * 2;
+      const first = (compact ? 2 : 3) + random(2);
+      const spacing = id === 'gate' ? (compact ? 5 : 8) : Math.floor(size / neighbors.length);
       const doors = Object.fromEntries(neighbors.map((to, index) => [to, first + spacing * index]));
-      if (id === 'gate') doors.surface = 39;
+      if (id === 'gate') doors.surface = compact ? 13 : 39;
       const points = contours[id];
       const sourceSize = original.size;
       const offset = id === 'hush' || id === 'gate' ? 0 : random(sourceSize - 1);
       const lift = id === 'hush' || id === 'gate' ? 0 : 145 + random(115);
       const heights = Array.from({ length: size }, (_, index) => {
+        if (compact) {
+          if (id === 'gate') {
+            const distance = Math.abs(index - doors.surface);
+            const spanToEdge = index <= doors.surface ? doors.surface : size - 1 - doors.surface;
+            return Math.round(590 + distance * Math.min(1410, 105 * Math.min(doors.surface, size - 1 - doors.surface)) / spanToEdge);
+          }
+          if (id === 'hush' && index === 0) return 900;
+          const angle = index / (size - 1) * Math.PI * 2;
+          const center = 1000 + depth[id] * 128;
+          const phase = id === 'hush' ? -Math.PI / 2 : offset / sourceSize * Math.PI * 2;
+          const wave = Math.sin(angle + phase);
+          const floor = center + wave * 440;
+          return id === 'hush' ? Math.round(900 + (wave + 1) * 440) : Math.round(floor);
+        }
         const sample = id === 'gate' ? Math.min(index, sourceSize - 1) :
           (offset + Math.floor(index / (size - 1) * (sourceSize - 1))) % (sourceSize - 1);
         return elevation(points, sample) + lift;
@@ -122,7 +137,7 @@
         (id === 'gate' ? [] : neighbors.filter(to => to !== highDoor && random(3) === 0)) :
         highDoors.filter(to => to !== highDoor);
       return [id, build(id, {
-        ...original, size, doors, heights, shaft: highDoor, mirror, raised, depth: depth[id], column: column[id],
+        ...original, size, doors, heights, compact, shaft: highDoor, mirror, raised, depth: depth[id], column: column[id],
         lower: version === 1 ? [] : neighbors.filter(to => depth[to] > depth[id]),
         encounters: Array.from({ length: size }, () => original.encounters[random(original.encounters.length)]).join(''),
         galleryOffset: 4 + random(5),
@@ -242,6 +257,11 @@
       if (!descent) level.terrain.push(floor(x, y, lip));
       level.terrain.push(floor(x + lip + gap, nextY, span - lip - gap));
       level.hazards.push(hazard(x + lip - 7, Math.max(y, nextY) + 57, gap + 14, layout.hazard || 'spikes'));
+      if (layout.compact && Math.abs(y - nextY) >= 67 && kind !== 't') {
+        const middle = Math.round((y + nextY) / 2);
+        level.terrain.push(shelf(x + lip + Math.round(gap / 2) - 34, middle, 68));
+        level.food.push([x + lip + Math.round(gap / 2), middle - 25]);
+      }
       level.food.push([x + 505, y - 25], [x + 790, nextY - 25]);
 
       if (clearing) {

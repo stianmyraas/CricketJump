@@ -152,3 +152,24 @@ test('an older seeded Adventure retains its original geometry', () => {
   assert.equal(legacy.gate.sinks.length, 0);
   assert.ok(NinjaWorld.generate(seed, 2).gate.sinks.length > 0);
 });
+
+test('portrait Adventures shorten the cavern crossings and preserve upward routes', () => {
+  for (const seed of sampleSeeds) {
+    const compact = NinjaWorld.generate(seed, 3);
+    const older = NinjaWorld.generate(seed, 2);
+    for (const [id, level] of Object.entries(compact)) {
+      assert.ok(level.width < older[id].width * 0.8);
+      const shaft = level.climbs.find(climb => climb.kind === 'walls');
+      const state = physics.create(level, [shaft.x, shaft.y - 19]);
+      for (const [dx, dy] of wallClimb) finishJump(state, shaft.mirrored ? -dx : dx, dy);
+      assert.equal(physics.nearbyExit(state)?.to, shaft.to);
+      for (const arch of level.exits) {
+        if (arch.to === 'surface') continue;
+        const reciprocal = compact[arch.to].exits.find(candidate => candidate.to === id);
+        assert.ok(reciprocal);
+        const arriving = physics.create(compact[arch.to], reciprocal.arrival);
+        assert.equal(physics.nearbyExit(arriving), reciprocal);
+      }
+    }
+  }
+});

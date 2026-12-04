@@ -41,6 +41,7 @@
   let screen = 'menu';
   let state = physics.create(NinjaExpedition[progress.chamber]);
   let camera = { x: 0, y: 0 };
+  let portrait = false;
   const walkControls = document.querySelector('#walk-controls');
   const walkKeys = new Set();
   let walkTouch = 0;
@@ -319,10 +320,10 @@
         !window.confirm('Start a new Adventure? This replaces your local Adventure save. Scores already posted stay on the leaderboard.')) return;
     const sound = adventure.sound;
     const [seed] = crypto.getRandomValues(new Uint32Array(1));
-    adventureWorld = NinjaWorld.generate(seed);
+    adventureWorld = NinjaWorld.generate(seed, 3);
     adventure = progressRules.load(undefined, adventureWorld, adventureKey);
     adventure.seed = seed;
-    adventure.worldVersion = 2;
+    adventure.worldVersion = 3;
     adventure.sound = sound;
     startExpedition(adventure);
   }
@@ -466,10 +467,28 @@
   }
 
   function cameraTarget() {
+    const xAnchor = portrait ? field.width * 0.48 : 400;
+    const falling = inOrigin() && adventure.origin === 'surface' && state.player.y > NinjaOrigin.surface;
+    const yAnchor = portrait ? field.height * (falling ? 0.42 : 0.56) : 330;
+    const top = portrait && inOrigin() ? Math.min(0, NinjaOrigin.surface - field.height * 0.6)
+      : Math.min(0, ((state.level.height || 540) - field.height) / 2);
     return {
-      x: Math.max(0, Math.min(state.level.width - 960, state.player.x - 400)),
-      y: Math.max(0, Math.min((state.level.height || 540) - 540, state.player.y - 330))
+      x: Math.max(0, Math.min(state.level.width - field.width, state.player.x - xAnchor)),
+      y: Math.max(top, Math.min(Math.max(top, (state.level.height || 540) - field.height), state.player.y - yAnchor))
     };
+  }
+
+  function resizeField() {
+    const bounds = field.getBoundingClientRect();
+    portrait = bounds.height > bounds.width;
+    const width = portrait ? 540 : 960;
+    const height = portrait ? Math.round(width * bounds.height / bounds.width) : 540;
+    if (field.width === width && field.height === height) return;
+    field.width = width;
+    field.height = height;
+    clearAim();
+    walkPointer = undefined;
+    camera = cameraTarget();
   }
 
   function loadState(next, restoreHealth = false) {
@@ -615,7 +634,8 @@
 
   function openingHint() {
     if (inOrigin()) {
-      if (adventure.origin === 'surface') return state.player.y > NinjaOrigin.surface + 20 ? 'A warm light flickers below.' : 'Hold right or touch and hold ahead to walk.';
+      if (adventure.origin === 'surface') return state.player.y > NinjaOrigin.surface + 20 ?
+        (state.player.y > NinjaOrigin.floor - 740 ? 'A warm light flickers far below.' : 'The meadow disappears above.') : 'Hold right or touch and hold ahead to walk.';
       if (adventure.origin === 'dojo') return 'Walk to the lit stand and put on the ninja outfit.';
       return 'Drag back and release to jump the training pit. The tunnel beyond leads to Hush Grotto.';
     }
@@ -713,7 +733,7 @@
 
   function point(event) {
     const bounds = field.getBoundingClientRect();
-    return [(event.clientX - bounds.left) * 960 / bounds.width + camera.x, (event.clientY - bounds.top) * 540 / bounds.height + camera.y];
+    return [(event.clientX - bounds.left) * field.width / bounds.width + camera.x, (event.clientY - bounds.top) * field.height / bounds.height + camera.y];
   }
 
   const walkDelay = 170;
@@ -725,12 +745,12 @@
     if (screen !== 'playing' || aim || walkPointer || event.button !== 0) return;
     const [x, y] = point(event);
     const bounds = field.getBoundingClientRect();
-    const targetRadius = Math.max(31, 24 * 960 / bounds.width);
+    const targetRadius = Math.max(31, 24 * field.width / bounds.width);
     walkPointer = {
       id: event.pointerId, started: performance.now(),
       x: Math.max(8, Math.min(state.level.width - 8, x)), y,
       clientX: event.clientX, clientY: event.clientY,
-      scaleX: 960 / bounds.width, scaleY: 540 / bounds.height,
+      scaleX: field.width / bounds.width, scaleY: field.height / bounds.height,
       canWalk: Math.hypot(state.player.x - x, state.player.y - y) > targetRadius
     };
     field.setPointerCapture(event.pointerId);
@@ -955,12 +975,14 @@
     previous = now;
     const menu = screen === 'menu';
     CricketArt.draw(ctx, menu ? backdrop : state, menu ? 'hush' : inOrigin() ? 'origin' : progress.chamber,
-      menu ? 0 : camera.x, aim, dots, now, menu, activeExit, menu ? 0 : camera.y, walkPointer?.canWalk && now - walkPointer.started >= walkDelay ? walkPointer : undefined);
+      menu ? 0 : camera.x, aim, dots, now, menu, activeExit, menu ? 0 : camera.y, walkPointer?.canWalk && now - walkPointer.started >= walkDelay ? walkPointer : undefined, field.width, field.height);
     requestAnimationFrame(frame);
   }
 
   const backdrop = physics.create(CricketLevels.hush);
   syncSound();
   renderScreen('menu', false);
+  resizeField();
+  new ResizeObserver(resizeField).observe(field);
   requestAnimationFrame(frame);
 })();
