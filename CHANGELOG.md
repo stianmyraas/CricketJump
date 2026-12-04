@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Polished Adventure’s opening challenges, added ski and kite checkpoints, and made chapter impacts and injuries easier to read.
+- Added a return to the meadow and a run-time recap at the end of Adventure.
 - Added a fade through darkness when crossing a passage, with an instant transition under reduced-motion settings.
 - Gave Resin Ramparts rotating blocks, momentum transfer, seed rebounds, and collision-driven chain reactions.
 - Added Angry Cricket and Resin Ramparts, with drag-to-launch seeds, a trajectory guide, and collapsing barricades.

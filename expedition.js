@@ -159,20 +159,24 @@
     }
     const frost = course('Ski Cricket · Frost Chute', 'ski', 'pantry', 3, 4250, 245, 4000, -1);
     frost.exits[0].x = 452;
+    frost.checkpoints.push([270, 2150]);
     frost.obstacles = Array.from({ length: 36 }, (_, index) => ({
       x: 35 + random(470), y: 560 + 94 * index, radius: 18 + random(12)
-    }));
+    })).filter(obstacle => Math.abs(obstacle.y - frost.checkpoints[1][1]) > 142);
+    Object.assign(frost.obstacles[0], { x: 270, radius: 18 });
     const pantry = course('Chef Cricket · Ant Pantry', 'chef', withCart ? 'cart' : 'gate', 2, 860, 440, 715, 1);
     pantry.exits[0].x = 460;
     pantry.ants = Array.from({ length: 7 }, (_, index) => ({
       x: (index * 83 + 25 + random(48)) % 540, y: index % 2 ? 240 + random(100) : 555 + random(145),
       phase: index * 1.7, heading: random(628) / 100, speed: 37 + random(26)
     }));
+    Object.assign(pantry.ants[0], { x: 270, y: 327, speed: 0, practice: true });
     const gate = course('Kite Cricket · Daybreak Shaft', 'kite', 'surface', 0, 3500, 3270, 210, 0);
     gate.exits[0].x = 452;
+    gate.checkpoints.push([270, 1790]);
     gate.obstacles = Array.from({ length: 27 }, (_, index) => ({
       x: 27 + random(486), y: 510 + 96 * index, radius: 18 + random(21)
-    }));
+    })).filter(obstacle => Math.abs(obstacle.y - gate.checkpoints[1][1]) > 142);
     if (!withCart) return { hush: parkour, frost, pantry, gate };
     const cart = course('Cart Cricket · Acorn Tramway', 'cart', withCannon ? 'cannon' : 'gate', 1, 540, 0, 0, -1);
     cart.width = 6060;

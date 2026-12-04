@@ -3,6 +3,8 @@
   const physics = CricketPhysics;
   const progressRules = CricketProgress;
   const field = document.querySelector('#field');
+  const stage = field.parentElement;
+  const checkpointNotice = document.querySelector('#checkpoint-notice');
   const ctx = field.getContext('2d');
   const overlay = document.querySelector('#overlay');
   const crouchButton = document.querySelector('#crouch');
@@ -23,6 +25,12 @@
   const transitionCurtain = document.querySelector('#passage-fade');
   const transitionTitle = transitionCurtain.querySelector('span');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const touchScreen = matchMedia('(pointer: coarse)');
+  const arcadeSounds = {
+    cake: [380, 570, 0.11], dirt: [145, 65, 0.14], bunker: [320, 115, 0.2],
+    slice: [435, 740, 0.09], crystal: [730, 195, 0.15], wave: [370, 740, 0.21],
+    wood: [230, 95, 0.12], stone: [355, 105, 0.14], clear: [360, 720, 0.28]
+  };
   const healthPanel = document.querySelector('#health-panel');
   const healthMeter = document.querySelector('#health');
   const healthValue = document.querySelector('#health-value');
@@ -71,6 +79,8 @@
   let wrapNotice = 0;
   let retryAt = 0;
   let passageFade;
+  let checkpointNoticeUntil = 0;
+  let damageUntil = 0;
 
   function inOrigin() {
     return state.level === NinjaOrigin.level;
@@ -86,14 +96,14 @@
     return progress === expedition ? NinjaExpedition : trials;
   }
 
-  function tone(frequency, end, duration) {
+  function tone(frequency, end, duration, delay = 0) {
     if (!progress.sound || !window.AudioContext) return;
     try {
       audio ||= new AudioContext();
       if (audio.state === 'suspended') audio.resume().catch(() => {});
       const oscillator = audio.createOscillator();
       const gain = audio.createGain();
-      const start = audio.currentTime;
+      const start = audio.currentTime + delay;
       oscillator.type = 'triangle';
       oscillator.frequency.setValueAtTime(frequency, start);
       oscillator.frequency.exponentialRampToValueAtTime(end, start + duration);
@@ -410,6 +420,15 @@
     walkPointer = undefined;
     lastSwordTap = undefined;
     overlay.replaceChildren();
+    const ending = screen === 'won' && progress === adventure;
+    overlay.classList.toggle('surface-ending', ending);
+    if (ending) {
+      stage.classList.add('vertical-room');
+      resizeField();
+    }
+    damageUntil = 0;
+    checkpointNotice.textContent = '';
+    stage.classList.remove('damage-recent');
     const playing = screen === 'playing';
     hud.hidden = !playing;
     crouchButton.hidden = !playing || inOrigin() || state.level.parkour ||
@@ -504,6 +523,9 @@
     } else if (screen === 'paused') {
       describe(currentLevel.textContent);
       add('Resume', () => renderScreen('playing'), true);
+      if (!inOrigin() && state.checkpoint?.some((coordinate, i) => coordinate !== state.level.camp[i])) {
+        add('Retry from checkpoint', retry);
+      }
       if (sectionTest) {
         add('Restart section', recover);
         add('Choose another section', () => renderScreen('section-tests'));
@@ -529,12 +551,21 @@
       add(sectionTest ? 'Restart section' : 'Return to camp', recover, !state.checkpoint);
       if (sectionTest) add('Choose another section', () => renderScreen('section-tests'));
     } else {
-      describe(progress.visited.size + ' of ' + Object.keys(activeLevels()).length + ' chambers explored.');
-      if (progress === adventure && adventure.run?.finishedMs !== undefined) {
-        describe('Adventure time ' + leaderboard.format(adventure.run.finishedMs));
-        add(adventure.run.submitted ? 'Leaderboard' : 'Post time', () => renderScreen('leaderboard'), true);
+      if (progress === adventure) {
+        describe('You step back into the meadow as dawn lights the grass.');
+        if (adventure.run?.finishedMs !== undefined) {
+          const time = document.createElement('p');
+          time.className = 'finish-time';
+          time.textContent = leaderboard.format(adventure.run.finishedMs);
+          time.setAttribute('aria-label', 'Adventure time ' + time.textContent);
+          card.append(time);
+          add(adventure.run.submitted ? 'Leaderboard' : 'Post time', () => renderScreen('leaderboard'), true);
+        }
+        describe(progress.visited.size + ' of ' + Object.keys(activeLevels()).length + ' sections cleared');
+      } else {
+        describe(progress.visited.size + ' of ' + Object.keys(activeLevels()).length + ' chambers explored.');
       }
-      if (!state.level.oneWay) add('Keep exploring', recover, true);
+      if (progress !== adventure && !state.level.oneWay) add('Keep exploring', recover, true);
       add('Main menu', () => renderScreen('menu'));
     }
     card.append(actions);
@@ -545,8 +576,10 @@
   function cameraTarget() {
     const xAnchor = state.level.track ? field.width * 0.24 : portrait ? field.width * 0.48 : 400;
     const falling = inOrigin() && progress.origin === 'surface' && state.player.y > NinjaOrigin.surface;
-    const yAnchor = portrait ? field.height * (falling ? 0.42 : 0.56)
-      : state.level.slingshot ? field.height * 0.67 : 330;
+    const yAnchor = state.arcade?.mode === 'ski' ? field.height * 0.30
+      : state.arcade?.mode === 'kite' ? field.height * 0.70
+      : portrait ? field.height * (falling ? 0.42 : 0.56)
+      : state.arcade && state.level.vertical ? field.height * 0.67 : 330;
     const top = portrait && inOrigin() ? Math.min(0, NinjaOrigin.surface - field.height * 0.6)
       : Math.min(0, ((state.level.height || 540) - field.height) / 2);
     return {
@@ -559,7 +592,8 @@
     const bounds = field.getBoundingClientRect();
     portrait = bounds.height > bounds.width;
     const vertical = field.parentElement.classList.contains('vertical-room');
-    const width = vertical ? state.level.width : portrait ? 540 : 960;
+    const ending = screen === 'won' && progress === adventure;
+    const width = ending ? NinjaOrigin.level.width : vertical ? state.level.width : portrait ? 540 : 960;
     const height = portrait || vertical ? Math.round(width * bounds.height / bounds.width) : 540;
     if (field.width === width && field.height === height) return;
     field.width = width;
@@ -635,7 +669,9 @@
       lastRunSave = adventure.run?.activeMs || 0;
       saveExpedition();
     }
-    if (selected === adventure && adventure.origin !== 'complete') {
+    if (selected === adventure && adventure.finished) {
+      renderScreen('won');
+    } else if (selected === adventure && adventure.origin !== 'complete') {
       enterOrigin();
     } else {
       resumeExpedition();
@@ -792,7 +828,13 @@
     if (exit.to === 'surface' && progress === adventure) leaderboard.finish(adventure.run);
     if (progress === expedition) saveExpedition();
     if (exit.to === 'surface') {
-      tone(330, 820, 0.45);
+      if (progress === adventure) {
+        tone(330, 410, 0.25);
+        tone(440, 520, 0.31, 0.15);
+        tone(660, 720, 0.55, 0.31);
+      } else {
+        tone(330, 820, 0.45);
+      }
       renderScreen(playtestRoom === 'gate' ? 'crossed' : 'won');
     } else {
       tone(280, 185, 0.22);
@@ -802,9 +844,10 @@
   }
 
   function openingHint() {
+    const touch = touchScreen.matches;
     if (state.arcade?.sling) {
       const left = state.arcade.sling.blocks.filter(block => block.kind === 'seal' && block.hp > 0).length;
-      return left + (left === 1 ? ' resin lock left.' : ' resin locks left.') + ' Drag back and release to fire a seed.';
+      return left + (left === 1 ? ' resin lock left.' : ' resin locks left.') + ' Aim at timber supports. Drag back and release to fire.';
     }
     if (state.arcade?.slicing) {
       const { round, cut } = state.arcade.slicing;
@@ -814,25 +857,40 @@
     }
     if (state.arcade?.mode === 'cannon') {
       const armor = state.arcade.cannon.armor;
-      return 'Clear the hill and breach the bunker. Armor ' + armor +
-        '/3. ↑/↓ Angle, ←/→ Velocity, Space to fire.';
+      return 'Bunker armor ' + armor + '/3. Clear the dirt shielding it. ' +
+        (touch ? 'Set angle and velocity, then tap Fire.' : '↑/↓ Angle · ←/→ Velocity · Space Fire');
     }
-    if (state.arcade?.mode === 'chef') return state.arcade.ants.length + ' ants left. Hold the field to thrust, tap to throw. On keyboard, turn with ← / →, thrust with ↑, and throw with Space.';
+    if (state.arcade?.mode === 'chef') {
+      const ants = state.arcade.ants;
+      if (ants.some(ant => ant.practice)) return touch
+        ? 'Tap the lone ant ahead to throw. Hold the field to move.'
+        : 'Try a throw at the lone ant ahead. Space throws, ←/→ turns, ↑ thrusts.';
+      return ants.length + (ants.length === 1 ? ' ant left. ' : ' ants left. ') +
+        (touch ? 'Hold to steer. Tap to throw.' : 'Turn with ←/→, thrust with ↑, and throw with Space.');
+    }
     if (state.level.track) {
       const { x } = state.player;
-      if (x < 760) return 'Tap or press Space near the edge to jump.';
+      if (x < 760) return touch ? 'Tap near the first rail gap to jump.' : 'Press Space near the first rail gap to jump.';
       if (x < 1290) return 'Hold your jump to reach the high rail.';
       if (state.checkpoint && Math.abs(x - state.level.track.midpoint[0]) < 120) return 'Checkpoint';
       return '';
     }
-    if (state.arcade?.mode === 'ski') return 'Carve left and right to slow down. Point downhill to pick up speed. Tap or press Space to hop.';
-    if (state.arcade?.mode === 'kite') return 'Steer in the updraft. Tap or press Space to boost.';
+    if (state.arcade?.mode === 'ski') return state.player.y < 820
+      ? (touch ? 'Tap Hop to clear the first rock. Hold either side to carve and slow down.'
+        : 'Press Space to hop over the first rock. Steer with ←/→ to carve and slow down.')
+      : 'Carve to slow down through the rocks.';
+    if (state.arcade?.mode === 'kite') return state.player.y < 620 ? 'Daylight ahead. Steer toward the landing.'
+      : touch ? 'Hold either side to steer. Tap Boost to pass the brambles.'
+        : 'Steer with ←/→ and press Space to boost past the brambles.';
 
     if (inOrigin()) {
       if (progress.origin === 'surface') return state.player.y > NinjaOrigin.surface + 20 ?
         (state.player.y > NinjaOrigin.floor - 740 ? 'A warm light flickers far below.' : 'The meadow disappears above.') : 'Hold right or touch and hold ahead to walk.';
       if (progress.origin === 'dojo') return 'Walk to the lit stand and put on your climbing gear.';
-      return 'Drag back and release to jump the training pit. The tunnel beyond leads to Hush Grotto.';
+      return 'Drag back and release to jump the training pit. The tunnel beyond begins your climb.';
+    }
+    if (state.level.parkour && state.player.y > state.level.camp[1] - 410) {
+      return 'Release a jump toward the near wall, then pull back again to spring to the other side.';
     }
     const climb = state.level.climbs?.find(chamber =>
       Math.abs(state.player.x - (chamber.x + 125)) < 255 && state.player.y >= chamber.top - 30);
@@ -991,7 +1049,7 @@
     }
     if (state.arcade?.slicing && !state.sectionWalk && walkPointer?.id === event.pointerId) {
       const next = point(event);
-      if (OrdinaryArcade.slice(state, [walkPointer.x, walkPointer.y], next)) tone(435, 740, 0.09);
+      OrdinaryArcade.slice(state, [walkPointer.x, walkPointer.y], next);
       [walkPointer.x, walkPointer.y] = next;
       return;
     }
@@ -1200,7 +1258,7 @@
     else if (key === 'escape' && ['paused', 'map'].includes(screen)) renderScreen('playing');
     else if (key === 'm' && screen === 'map') renderScreen('playing');
     else if (key === 'm' && screen === 'playing' && !inOrigin()) renderScreen('map');
-    else if (key === 'r' && screen === 'playing') recover();
+    else if (key === 'r' && ['playing', 'lost'].includes(screen)) state.checkpoint ? retry() : recover();
     else if (key === 'e' && screen === 'playing') traverse();
     else if (key === 'f') swingSword();
   });
@@ -1240,6 +1298,8 @@
       }
       elapsed += delta;
       wrapNotice = Math.max(0, wrapNotice - delta);
+      const checkpointBefore = state.checkpoint;
+      const healthBefore = healthMeter.value;
       const wraps = state.wraps;
       const falls = state.fallRecovery;
       while (elapsed >= physics.settings.dt) {
@@ -1272,17 +1332,28 @@
         tone(160, 240, 0.18);
         if (progress === expedition) saveExpedition();
       }
+      if (state.arcade?.cue) {
+        tone(...arcadeSounds[state.arcade.cue]);
+        state.arcade.cue = undefined;
+      }
+      if (state.checkpoint && state.checkpoint !== checkpointBefore &&
+          state.level.checkpoints?.some((point, index) => index > 0 && point === state.checkpoint)) {
+        checkpointNotice.textContent = 'Checkpoint reached';
+        checkpointNoticeUntil = now + 1450;
+        tone(340, 540, 0.22);
+      }
+      if (checkpointNotice.textContent && now > checkpointNoticeUntil) checkpointNotice.textContent = '';
+      if (state.health < healthBefore && state.status === 'playing') {
+        tone(235, 105, 0.14);
+        damageUntil = now + 180;
+        clearAim();
+      }
+      stage.classList.toggle('damage-recent', !reducedMotion.matches && now < damageUntil);
       if (progress === expedition) {
         const newCheckpoint = state.checkpoint && expedition.checkpoint !== state.checkpoint;
         const healthChanged = state.health !== undefined && expedition.health !== state.health;
         if (newCheckpoint) expedition.checkpoint = state.checkpoint;
-        if (healthChanged) {
-          if (state.health < expedition.health) {
-            if (state.status === 'playing') tone(230, 115, 0.13);
-            clearAim();
-          }
-          expedition.health = state.health;
-        }
+        if (healthChanged) expedition.health = state.health;
         if (newCheckpoint || healthChanged) saveExpedition();
       }
       if (state.wraps !== wraps || state.fallRecovery !== falls) {
@@ -1309,12 +1380,21 @@
     }
     previous = now;
     const menu = screen === 'menu' || screen === 'section-tests';
-    CricketArt.draw(ctx, menu ? backdrop : state, menu ? 'hush' : inOrigin() ? 'origin' : progress.chamber,
-      menu ? 0 : camera.x, aim, dots, now, menu, activeExit, menu ? 0 : camera.y, walkPointer?.canWalk && now - walkPointer.started >= walkDelay ? walkPointer : undefined, field.width, field.height);
+    const ending = screen === 'won' && progress === adventure;
+    if (ending) {
+      CricketArt.draw(ctx, meadowEnding, 'origin', 0, undefined, [], now, false, undefined,
+        NinjaOrigin.surface - field.height * 0.48, undefined, field.width, field.height);
+    } else {
+      CricketArt.draw(ctx, menu ? backdrop : state, menu ? 'hush' : inOrigin() ? 'origin' : progress.chamber,
+        menu ? 0 : camera.x, aim, dots, now, menu, activeExit, menu ? 0 : camera.y,
+        walkPointer?.canWalk && now - walkPointer.started >= walkDelay ? walkPointer : undefined, field.width, field.height);
+    }
     requestAnimationFrame(frame);
   }
 
   const backdrop = physics.create(CricketLevels.hush);
+  const meadowEnding = physics.create(NinjaOrigin.level, [456, NinjaOrigin.surface - 19]);
+  NinjaOrigin.configure(meadowEnding, 'surface');
   syncSound();
   renderScreen('menu', false);
   resizeField();

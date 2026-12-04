@@ -13,7 +13,7 @@
     const lane = level.track ?
       Number((player?.y ?? level.camp[1]) > (level.track.lanes[0] + level.track.lanes[1]) / 2) : undefined;
     return {
-      mode, action: 0, jump: 0, lane, onRail: Boolean(level.track), angle: -Math.PI / 2, cakes: [],
+      mode, action: 0, jump: 0, lane, onRail: Boolean(level.track), angle: -Math.PI / 2, cakes: [], crumbs: [],
       ants: (level.ants || []).map(ant => ({ ...ant })), elapsed: 0,
       sling: level.slingshot ? {
         blocks: level.slingshot.blocks.map(ramparts.create),
@@ -67,6 +67,7 @@
     if (state.arcade?.cannon) ageBlasts(state.arcade.cannon, dt);
     if (state.arcade?.slicing) ageSlashes(state.arcade.slicing, dt);
     if (state.arcade?.sling && !sectionWalk.station) settleRamparts(state, dt);
+    if (state.arcade?.mode === 'chef') ageCrumbs(state.arcade, dt);
     if (!state.grounded) {
       const gap = sectionWalk.y - player.y;
       const travel = 410 * dt;
@@ -143,6 +144,7 @@
     if (state.grounded) player.y = exit.y;
     Object.assign(player, { vx: 0, vy: 0, still: state.grounded ? physics.settings.settleTime : 0 });
     state.closedExits.delete(exit);
+    state.arcade.cue = 'clear';
   }
 
   function railY(track, lane, x) {
@@ -279,6 +281,7 @@
           shell.done = true;
           if (!impact) break;
           cannon.blasts.push({ x, y, age: 0 });
+          state.arcade.cue = impact;
           if (impact === 'bunker') cannon.armor = Math.max(0, cannon.armor - 1);
           for (let row = 0; row < cannon.dirt.length; row++) {
             for (let column = 0; column < cannon.dirt[row].length; column++) {
@@ -317,12 +320,18 @@
       if (Math.hypot(target.x - from[0] - dx * t, target.y - from[1] - dy * t) > target.radius) return true;
       hits++;
       slicing.sparks.push({ x: target.x, y: target.y, crystal: target.crystal, life: 0.42 });
-      if (target.crystal) physics.damage(state, 'shard');
-      else slicing.cut++;
+      if (target.crystal) {
+        state.arcade.cue = 'crystal';
+        physics.damage(state, 'shard');
+      } else {
+        if (state.arcade.cue !== 'crystal') state.arcade.cue = 'slice';
+        slicing.cut++;
+      }
       return false;
     });
     if (slicing.cut >= state.level.slicing.quotas[slicing.round] && state.status === 'playing') {
       slicing.round++;
+      state.arcade.cue = 'wave';
       slicing.cut = 0;
       slicing.targets = [];
       slicing.next = 0.9;
@@ -343,7 +352,7 @@
       const count = slicing.round ? 4 : 3;
       const crystalSlot = (beat * 3 + 1) % count;
       for (let i = 0; i < count; i++) {
-        const crystal = (slicing.round > 0 || beat % 2 === 1) && i === crystalSlot;
+        const crystal = slicing.burst > 1 && (slicing.round > 0 || beat % 2 === 1) && i === crystalSlot;
         slicing.targets.push({ x: 62 + i * (416 / (count - 1)),
           y: level.camp[1] + 22, vx: (i === 0 ? 54 : i === count - 1 ? -54 : (beat % 2 ? -38 : 38)),
           vy: -405 - ((beat * 19 + i * 57) % 100), crystal, radius: crystal ? 19 : 23 });
@@ -425,6 +434,7 @@
       const speed = { x: shot.vx, y: shot.vy + slingGravity * shot.age };
       const hit = ramparts.seedContact(sling.blocks, x, y, seedRadius);
       if (hit) {
+        state.arcade.cue = hit.body.kind === 'wood' ? 'wood' : 'stone';
         const rebound = ramparts.hitSeed(hit, speed, block => rampartSparks(sling, block));
         const offset = Math.max(0, seedRadius - hit.gap) + 0.7;
         Object.assign(shot, { x: x + hit.normal.x * offset, y: y + hit.normal.y * offset,
@@ -440,6 +450,11 @@
       sling.shot = undefined;
       finish(state, exit);
     }
+  }
+
+  function ageCrumbs(game, dt) {
+    for (const burst of game.crumbs) burst.life -= dt;
+    game.crumbs = game.crumbs.filter(burst => burst.life > 0);
   }
 
   function step(state, input, dt) {
@@ -470,6 +485,7 @@
       return;
     }
     if (game.mode === 'chef') {
+      ageCrumbs(game, dt);
       const minY = 160;
       const extent = level.height - minY - 96;
       const wrapY = value => minY + wrap(value - minY, extent);
@@ -506,7 +522,9 @@
         cake.life -= dt;
         const hit = game.ants.findIndex(ant => Math.hypot(distanceX(ant.x, cake.x, width), distanceX(ant.y, cake.y, extent)) < 28);
         if (hit >= 0) {
-          game.ants.splice(hit, 1);
+          const [ant] = game.ants.splice(hit, 1);
+          game.crumbs.push({ x: ant.x, y: ant.y, life: 0.38 });
+          game.cue = 'cake';
           cake.life = 0;
         }
       }
@@ -516,6 +534,7 @@
     }
 
     const skiing = game.mode === 'ski';
+    const oldY = player.y;
     const steer = input.target ? clamp(distanceX(input.target[0], player.x, width) / 72, -1, 1) : input.x;
     const speed = skiing ? 265 : 192;
     player.vx += (steer * speed - player.vx) * Math.min(1, (skiing ? 4 : 7) * dt);
@@ -532,7 +551,12 @@
       const near = Math.hypot(distanceX(obstacle.x, player.x, width), obstacle.y - player.y) < obstacle.radius + 13;
       if (near && (!skiing || !game.jump)) physics.damage(state, skiing ? 'snow' : 'bramble');
     }
-    if (state.status === 'playing' && (skiing ? player.y >= exit.y : player.y <= exit.y)) finish(state, exit);
+    if (state.status === 'playing') {
+      const [, midpoint] = level.checkpoints;
+      if (midpoint && (skiing ? oldY < midpoint[1] && player.y >= midpoint[1]
+        : oldY > midpoint[1] && player.y <= midpoint[1])) state.checkpoint = midpoint;
+      if (skiing ? player.y >= exit.y : player.y <= exit.y) finish(state, exit);
+    }
   }
 
   root.OrdinaryArcade = { create, act, step, railY, canAct, hasRail, blastRadius, dirtSize, cannonPoint, cannonImpact, aimCannon, prepareSection, nearbyOutfit, suitUp, walkSection, exitLanding, slice, slingReady, fireSeed, seedAt, seedPreview };

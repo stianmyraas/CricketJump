@@ -365,3 +365,35 @@ test('seed impacts transfer momentum and spin according to material mass and con
   ramparts.step([wood], 540, 674, dt, () => {});
   assert.ok(wood.angle > 0 && wood.x > 120);
 });
+
+
+test('ski and kite checkpoints give a clear restart and persist in Adventure saves', () => {
+  for (const seed of [1, 501, 997]) {
+    const levels = NinjaWorld.generate(seed, 9);
+    for (const [id, direction] of [['frost', 1], ['gate', -1]]) {
+      const level = levels[id];
+      const [x, y] = level.checkpoints[1];
+      assert.ok(level.obstacles.every(obstacle => Math.abs(y - obstacle.y) > 142));
+      const state = start(level);
+      Object.assign(state.player, { x, y: y - direction * 0.5, vy: direction * 130 });
+      arcade.step(state, { x: 0, y: 0 }, dt);
+      assert.equal(state.checkpoint, level.checkpoints[1]);
+      const save = { seed, worldVersion: 9, chamber: id, checkpoint: state.checkpoint };
+      const restored = progress.load({ getItem: () => JSON.stringify(save) }, NinjaWorld.generate);
+      assert.deepEqual(restored.checkpoint, [x, y]);
+      state.player.y = y;
+      for (let i = 0; i < 35; i++) arcade.step(state, { x: 0, y: 0 }, dt);
+      assert.equal(state.health, 5);
+    }
+  }
+});
+
+test('the pantry’s practice ant can be hit from the starting position', () => {
+  const state = start(NinjaWorld.generate(501, 9).pantry);
+  assert.ok(state.arcade.ants[0].practice);
+  assert.ok(arcade.act(state));
+  for (let i = 0; i < 48; i++) arcade.step(state, { x: 0, y: 0 }, dt);
+  assert.equal(state.arcade.ants.length, 6);
+  assert.equal(state.arcade.cue, 'cake');
+  assert.equal(state.health, 5);
+});

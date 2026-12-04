@@ -644,6 +644,19 @@ async function main() {
     }
     assert.equal(await evaluate('localStorage.getItem("ninja-cricket-adventure-v1")'), adventureBeforeTests);
     console.log('Mobile-sized Chrome: all chapters available independently in Test Mode');
+    const completed = { seed: 501, worldVersion: 9, origin: 'complete', finished: true, chamber: 'gate',
+      visited: ['hush', 'frost', 'pantry', 'cart', 'cannon', 'ninja', 'angry', 'gate'],
+      run: { id: '0e14647f-dea4-46e5-a2a6-aabc4f3fa382', activeMs: 961230, finishedMs: 961230 } };
+    await evaluate(`(() => {
+      CricketProgress.save = () => {};
+      localStorage.setItem('ninja-cricket-adventure-v1', ${JSON.stringify(JSON.stringify(completed))});
+    })()`);
+    await reload();
+    await heading('Ordinary Cricket');
+    await chooseAdventure('continue');
+    await heading('You reached the surface');
+    assert.equal(await evaluate('document.querySelector("#overlay.surface-ending .finish-time").textContent'), '16:01.230');
+    console.log('Mobile-sized Chrome: completed Adventure resumes at the meadow recap');
     assert.deepEqual(failures, []);
   } finally {
     socket.close();

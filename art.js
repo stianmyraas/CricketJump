@@ -625,6 +625,12 @@
         line(ctx, laneIndex === lane ? '#f1d29a' : '#ba9c78', 3, points);
       }
     }
+    for (const gap of track.gaps) {
+      if (gap.start < left || gap.start > right) continue;
+      const y = rail(gap.lane, gap.start - 14);
+      glow(ctx, gap.start - 14, y - 18, 25, '#f6d79564');
+      line(ctx, '#e8cb92', 3, [[gap.start - 20, y], [gap.start - 20, y - 21], [gap.start - 9, y - 15]]);
+    }
     for (const block of track.blocks) {
       if (block.x < left - 26 || block.x > right + 26) continue;
       const y = rail(block.lane, block.x);
@@ -799,6 +805,26 @@
         }
       }
     }
+    if (arcade.mode === 'kite') {
+      const [exit] = level.exits;
+      if (exit.y > cameraY - 220 && exit.y < cameraY + height + 160) {
+        glow(ctx, exit.x, exit.y - 35, 145, '#ffdc9b75');
+      }
+      for (let i = 0; i < 8; i++) {
+        const x = 48 + noise(i + 78) * (width - 96);
+        const y = cameraY + ((noise(i + 14) * (height + 65) - time * 0.075) % (height + 65) + height + 65) % (height + 65);
+        line(ctx, '#f4dda746', 1.3, [[x, y], [x + 4, y - 17]]);
+      }
+    }
+    if (skiing || arcade.mode === 'kite') {
+      for (const [x, y] of level.checkpoints.slice(1)) {
+        if (y < cameraY - 80 || y > cameraY + height + 80) continue;
+        for (const edge of [x - 78, x + 78]) {
+          line(ctx, '#a78f6b', 3, [[edge, y + 10], [edge, y - 15]]);
+          lantern(ctx, edge, y - 20, time);
+        }
+      }
+    }
     for (const obstacle of level.obstacles || []) {
       if (obstacle.y < cameraY - 45 || obstacle.y > cameraY + height + 45) continue;
       if (skiing) {
@@ -819,6 +845,7 @@
       ctx.save();
       ctx.translate(ant.x, ant.y);
       ctx.rotate(ant.heading);
+      if (ant.practice) glow(ctx, 0, 0, 39, '#f3d9a678');
       for (const x of [-13, -4, 7]) {
         line(ctx, '#382631', 3, [[x - 8, -16], [x, -8], [x, 8], [x - 8, 16]]);
       }
@@ -833,6 +860,17 @@
       ellipse(ctx, cake.x, cake.y + 2, 9, 6, '#cf8151');
       ellipse(ctx, cake.x, cake.y - 2, 9, 4, '#f1d59a');
       ellipse(ctx, cake.x, cake.y - 4, 3, 2, '#b7575a');
+    }
+    for (const crumb of arcade.crumbs) {
+      const distance = (0.38 - crumb.life) * 105;
+      ctx.save();
+      ctx.globalAlpha = crumb.life / 0.38;
+      for (let i = 0; i < 7; i++) {
+        const theta = i * Math.PI * 2 / 7;
+        ellipse(ctx, crumb.x + Math.cos(theta) * distance, crumb.y + Math.sin(theta) * distance,
+          3, 2, i % 2 ? '#edaf73' : '#f5d9ad', theta);
+      }
+      ctx.restore();
     }
     arcadeDecks(ctx, state);
     const [exit] = level.exits;
