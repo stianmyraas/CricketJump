@@ -11,7 +11,7 @@
       // Storage can be unavailable on local files or in private mode.
     }
     const seed = Number.isInteger(saved?.seed) && saved.seed >= 0 && saved.seed <= 0xffffffff ? saved.seed : undefined;
-    const worldVersion = [2, 3, 4].includes(saved?.worldVersion) ? saved.worldVersion : 1;
+    const worldVersion = [2, 3, 4, 5].includes(saved?.worldVersion) ? saved.worldVersion : 1;
     if (typeof levels === 'function') levels = levels(seed, worldVersion);
     const known = id => typeof id === 'string' && Object.hasOwn(levels, id);
     const chamber = known(saved?.chamber) ? saved.chamber : start;
@@ -24,7 +24,8 @@
     const level = levels[chamber];
     const savedX = saved?.checkpoint?.[0];
     const climb = level.climbs?.find(candidate => candidate.formerLanternX === savedX);
-    const checkpoint = level.checkpoints?.find(([x]) => x === (climb?.x ?? savedX));
+    const checkpoint = level.checkpoints?.find(([x, y]) => x === savedX && y === saved?.checkpoint?.[1]) ||
+      (!level.vertical && level.checkpoints?.find(([x]) => x === (climb?.x ?? savedX))) || undefined;
     const origin = ['dojo', 'suited', 'complete'].includes(saved?.origin) ? saved.origin : 'surface';
     return { chamber, visited, routes, checkpoint, origin, seed, worldVersion, health: saved?.health, started: saved?.started === true, run: saved?.run, finished: saved?.finished === true, sound: saved?.sound === true };
   }
@@ -50,12 +51,13 @@
       return null;
     }
     const destination = levels[exit.to];
-    const entrance = destination.exits.find(candidate => candidate.to === progress.chamber && candidate.link === exit.link);
+    const arrival = here.oneWay ? destination.camp :
+      destination.exits.find(candidate => candidate.to === progress.chamber && candidate.link === exit.link).arrival;
     progress.routes.add(routeKey(progress.chamber, exit.to, exit.link));
     progress.chamber = exit.to;
-    progress.checkpoint = destination.checkpoints?.find(([x, y]) => x === entrance.arrival[0] && y === entrance.arrival[1]);
+    progress.checkpoint = destination.checkpoints?.find(([x, y]) => x === arrival[0] && y === arrival[1]);
     progress.visited.add(exit.to);
-    return physics.create(destination, entrance.arrival, stamina);
+    return physics.create(destination, arrival, stamina);
   }
 
   root.CricketProgress = { load, save, travel, routeKey, isOpen };

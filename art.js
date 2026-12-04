@@ -575,7 +575,96 @@
     }
   }
 
+  function drawArcade(ctx, state, cameraY, time, width, height) {
+    const { level, arcade, player } = state;
+    const skiing = arcade.mode === 'ski';
+    const cooking = arcade.mode === 'chef';
+    const backdrop = ctx.createLinearGradient(0, 0, 0, height);
+    backdrop.addColorStop(0, skiing ? '#354c65' : cooking ? '#33232c' : '#394a60');
+    backdrop.addColorStop(1, skiing ? '#829cae' : cooking ? '#654536' : '#172433');
+    ctx.fillStyle = backdrop;
+    ctx.fillRect(0, 0, width, height);
+    ctx.save();
+    ctx.translate(0, -cameraY);
+    for (let i = Math.max(0, Math.floor(cameraY / 72)); i < (cameraY + height) / 72 + 1; i++) {
+      const y = i * 72;
+      const x = 32 + noise(i + 4) * (width - 64);
+      line(ctx, skiing ? '#c2d7dc67' : cooking ? '#bc906b4b' : '#afc9d049', 2,
+        [[x - 12, y - 3], [x + 1, y - 9], [x + 15, y - 1]]);
+      if (!cooking) {
+        for (const side of [12, width - 12]) {
+          ellipse(ctx, side, y, 25, 42, skiing ? '#667e98' : '#192736', 0.3);
+        }
+      }
+    }
+    for (const obstacle of level.obstacles || []) {
+      if (obstacle.y < cameraY - 45 || obstacle.y > cameraY + height + 45) continue;
+      if (skiing) {
+        ellipse(ctx, obstacle.x + 4, obstacle.y + 8, obstacle.radius + 8, obstacle.radius * 0.64, '#24394d70');
+        ellipse(ctx, obstacle.x, obstacle.y, obstacle.radius, obstacle.radius * 0.75, '#2c4052', -0.24);
+        ellipse(ctx, obstacle.x - 3, obstacle.y - 7, obstacle.radius * 0.78, obstacle.radius * 0.43, '#d5e4e5', -0.24);
+      } else {
+        for (let i = 0; i < 7; i++) {
+          const angle = i * Math.PI * 2 / 7;
+          const x = obstacle.x + Math.cos(angle) * obstacle.radius;
+          const y = obstacle.y + Math.sin(angle) * obstacle.radius;
+          line(ctx, '#915958', 4, [[obstacle.x, obstacle.y], [x, y]]);
+          ellipse(ctx, x, y, 4, 3, '#e4a097');
+        }
+      }
+    }
+    for (const ant of arcade.ants) {
+      ctx.save();
+      ctx.translate(ant.x, ant.y);
+      ctx.rotate(ant.heading);
+      for (const x of [-13, -4, 7]) {
+        line(ctx, '#382631', 3, [[x - 8, -16], [x, -8], [x, 8], [x - 8, 16]]);
+      }
+      ellipse(ctx, -13, 0, 11, 8, '#52333d');
+      ellipse(ctx, 0, 0, 8, 7, '#6d434b');
+      ellipse(ctx, 10, 0, 8, 7, '#885452');
+      line(ctx, '#c48f77', 2, [[12, 0], [23, -10]]);
+      line(ctx, '#c48f77', 2, [[12, 0], [23, 10]]);
+      ctx.restore();
+    }
+    for (const cake of arcade.cakes) {
+      ellipse(ctx, cake.x, cake.y + 2, 9, 6, '#cf8151');
+      ellipse(ctx, cake.x, cake.y - 2, 9, 4, '#f1d59a');
+      ellipse(ctx, cake.x, cake.y - 4, 3, 2, '#b7575a');
+    }
+    const [exit] = level.exits;
+    if (!state.closedExits.has(exit)) portal(ctx, exit, time, true, exit.title);
+    ctx.save();
+    if (state.damageGrace > 0) ctx.globalAlpha = 0.55 + 0.25 * Math.sin(time / 75);
+    const lift = skiing && arcade.jump ? Math.sin(arcade.jump / 0.72 * Math.PI) * 24 : 0;
+    const x = player.x;
+    const y = player.y - lift;
+    if (skiing) {
+      for (const offset of [-9, 9]) line(ctx, '#e9ad66', 5, [[x + offset, y - 4], [x + offset + 3, y + 24]]);
+    } else if (!cooking) {
+      line(ctx, '#d4cdb0', 1.5, [[x, y], [x - 24, y - 48], [x + 22, y - 48], [x, y]]);
+      ctx.fillStyle = '#db8c78';
+      ctx.beginPath();
+      ctx.moveTo(x, y - 69);
+      ctx.lineTo(x + 30, y - 51);
+      ctx.lineTo(x, y - 33);
+      ctx.lineTo(x - 30, y - 51);
+      ctx.fill();
+    }
+    cricket(ctx, { ...player, y }, 'air', time, false);
+    if (cooking) {
+      for (const offset of [-7, 0, 7]) ellipse(ctx, x + 9 + offset, y - 19, 6, 6, '#f1e5ce');
+      line(ctx, '#e3c9a5', 4, [[x + 1, y - 15], [x + 17, y - 15]]);
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
   function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit, cameraY = 0, walkTarget, width = 960, height = 540) {
+    if (!menu && state.arcade) {
+      drawArcade(ctx, state, cameraY, time, width, height);
+      return;
+    }
     const theme = palettes[id] || palettes.hush;
     scenery(ctx, camera, palettes[id] ? id : 'hush', time, cameraY, width, height);
     if (id === 'origin') originScenery(ctx, camera, cameraY, time, width);

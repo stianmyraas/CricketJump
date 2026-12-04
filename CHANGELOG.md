@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Renamed the game Ordinary Cricket and added a one-way campaign with ninja platforming, downhill skiing, a food-throwing pantry encounter, and a kite ascent.
+
 - New Adventures use full-width vertical shafts with a fixed horizontal camera and wrapping at either visible edge. The introductory meadow and dojo fit the same playfield.
 
 - Added a full-height portrait playfield, extended the opening fall to a deep shaft, and shortened horizontal crossings in new Adventures.

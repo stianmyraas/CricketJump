@@ -151,10 +151,10 @@ async function main() {
     await send('Runtime.enable');
     await metrics(1280, 800, false);
     await send('Page.navigate', { url: file });
-    await heading('Ninja Cricket');
+    await heading('Ordinary Cricket');
     await clearSave();
     await reload();
-    await heading('Ninja Cricket');
+    await heading('Ordinary Cricket');
     await openPlaytest('Flooded Tunnels');
     const flood = physics.create(levels.flood);
     for (const vector of fromCamp.flood.roots) await jump(flood, ...vector);
@@ -183,7 +183,7 @@ async function main() {
     await label('Root Gallery');
     await clearSave();
     await reload();
-    await heading('Ninja Cricket');
+    await heading('Ordinary Cricket');
     await click('Start exploring');
     await label('Hush Grotto');
     await delay(120);
@@ -301,7 +301,7 @@ async function main() {
     await until('document.querySelector("#hint").textContent.startsWith("Rough stone")');
     await evaluate('document.querySelector("#pause").click()');
     await click('Main menu');
-    console.log('Desktop Chrome: Ninja Cricket title, dojo, drag launch and wall attachment');
+    console.log('Desktop Chrome: Ordinary Cricket title, dojo, drag launch and wall attachment');
 
     await openPlaytest('Root Gallery');
     const roots = physics.create(levels.roots);
@@ -374,13 +374,13 @@ async function main() {
     await click('Back to chamber');
     await evaluate('document.querySelector("#pause").click()');
     await click('Main menu');
-    await heading('Ninja Cricket');
+    await heading('Ordinary Cricket');
     assert.equal(await evaluate('localStorage.getItem("cricket-jump-expedition-v1")'), null);
     console.log('Desktop Chrome: bounce shortcut, immediate replay, upper passage discovery, and isolated playtest progress');
 
     await clearSave();
     await reload();
-    await heading('Ninja Cricket');
+    await heading('Ordinary Cricket');
     await click('Start exploring');
     await label('Hush Grotto');
     await until('JSON.parse(localStorage.getItem("cricket-jump-expedition-v1"))?.checkpoint?.[0] === 230');
@@ -402,7 +402,7 @@ async function main() {
       const save = { chamber, checkpoint: exit.arrival, visited, routes, sound: true };
       await evaluate('localStorage.setItem("cricket-jump-expedition-v1", ' + JSON.stringify(JSON.stringify(save)) + ')');
       await reload();
-      await heading('Ninja Cricket');
+      await heading('Ordinary Cricket');
       await click('Continue exploring');
     }
     await resumeAt('hush', wellArch, ['hush'], []);
@@ -434,7 +434,7 @@ async function main() {
     await metrics(844, 390, true);
     await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await reload();
-    await heading('Ninja Cricket');
+    await heading('Ordinary Cricket');
     await click('Predator trials');
     await click('Patrol Tunnel');
     await label('Patrol Tunnel');
@@ -512,7 +512,7 @@ async function main() {
     await click('Main menu');
     await evaluate('localStorage.removeItem("ninja-cricket-adventure-v1")');
     await reload();
-    await heading('Ninja Cricket');
+    await heading('Ordinary Cricket');
     await metrics(844, 390, true);
     assert.equal(await evaluate('document.querySelector("#adventure-mode option[value=continue]").disabled'), true);
     await chooseAdventure('new');
@@ -527,7 +527,7 @@ async function main() {
     };
     await holdRight('document.querySelector("#current-level").textContent === "Hidden Ninja Dojo"');
     await reload();
-    await heading('Ninja Cricket');
+    await heading('Ordinary Cricket');
     await chooseAdventure('continue');
     await label('Hidden Ninja Dojo');
     await send('Input.dispatchTouchEvent', {
@@ -538,16 +538,16 @@ async function main() {
     await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === "Suit up"');
     await pressUp();
     await reload();
-    await heading('Ninja Cricket');
+    await heading('Ordinary Cricket');
     await chooseAdventure('continue');
     await label('Hidden Ninja Dojo');
     await jump(physics.create(origin.level, [origin.outfit.x, origin.outfit.y]), -80, -64, true);
     await pressUp();
-    await label('Hush Grotto');
+    await label('Ninja Cricket · Root Shaft');
     const adventure = JSON.parse(await evaluate('localStorage.getItem("ninja-cricket-adventure-v1")'));
     assert.equal(adventure.origin, 'complete');
     assert.equal(adventure.chamber, 'hush');
-    assert.equal(adventure.worldVersion, 4);
+    assert.equal(adventure.worldVersion, 5);
     assert.equal(await evaluate('document.querySelector("#field").width'), 540);
     for (const key of ['ArrowLeft', 'ArrowRight']) {
       await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key });
@@ -556,15 +556,15 @@ async function main() {
       await click('Return to camp');
     }
     await reload();
-    await heading('Ninja Cricket');
+    await heading('Ordinary Cricket');
     await chooseAdventure('continue');
-    await label('Hush Grotto');
+    await label('Ninja Cricket · Root Shaft');
     assert.equal(JSON.parse(await evaluate('localStorage.getItem("cricket-jump-expedition-v1")')).chamber, 'hush');
     await evaluate('document.querySelector("#pause").click()');
     await click('Main menu');
     await evaluate('window.confirm = () => false');
     await chooseAdventure('new');
-    await heading('Ninja Cricket');
+    await heading('Ordinary Cricket');
     assert.equal(await evaluate('document.querySelector("#adventure-mode").value'), '');
     assert.equal(await evaluate('JSON.parse(localStorage.getItem("ninja-cricket-adventure-v1")).origin'), 'complete');
     await evaluate('window.confirm = () => true');

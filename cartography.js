@@ -1,6 +1,6 @@
 (function (root) {
   const colors = {
-    hush: '#83ad9d', roots: '#bad183', flood: '#78b5d6', well: '#b79ad5',
+    frost: '#a7d3ef', pantry: '#e0a570', hush: '#83ad9d', roots: '#bad183', flood: '#78b5d6', well: '#b79ad5',
     web: '#a0a9ce', crossing: '#d8a184', crystal: '#84c7cd', gate: '#d8bf84'
   };
   const sites = {
@@ -28,11 +28,15 @@
       const end = Math.max(climb.x + 1, ...supports.map(box => box.x + box.w));
       return { x: start, y: climb.top, w: end - start, h: climb.y - climb.top };
     }).filter(within);
-    const corridors = [...(level.tunnels || []), ...(level.sinks || []), ...shafts].filter(within);
-    const hazards = (level.hazards || []).filter(within);
+    const course = level.arcade ? [{ x: 57, y: 105, w: level.width - 114, h: level.height - 195 }] : [];
+    const corridors = [...course, ...(level.tunnels || []), ...(level.sinks || []), ...shafts].filter(within);
+    const hazards = (level.obstacles || []).map(obstacle => ({
+      x: obstacle.x - obstacle.radius, y: obstacle.y - obstacle.radius, w: obstacle.radius * 2, h: obstacle.radius * 2
+    })).concat(level.hazards || []).filter(within);
     const heights = [...shape, ...corridors, ...hazards].flatMap(box => [box.y, box.y + Math.min(box.h, 120)]);
     return { ground, fixtures, arches, shafts, corridors, hazards, left, right,
-      top: top ?? Math.max(0, Math.min(...heights) - 115), bottom: bottom ?? Math.max(...heights) + 50 };
+      top: top ?? (level.arcade ? 0 : Math.max(0, Math.min(...heights) - 115)),
+      bottom: bottom ?? (level.arcade ? level.height : Math.max(...heights) + 50) };
   }
 
   function place(id, level) {
@@ -116,9 +120,11 @@
       const first = regions.get(from);
       const second = regions.get(to);
       if (!first || !second) continue;
-      const a = first.level.exits.find(exit => exit.to === to && exit.link === link);
-      const b = second.level.exits.find(exit => exit.to === from && exit.link === link);
-      if (!a || !b) continue;
+      const outgoing = first.level.exits.find(exit => exit.to === to && exit.link === link);
+      const incoming = second.level.exits.find(exit => exit.to === from && exit.link === link);
+      if (!outgoing && !incoming) continue;
+      const a = outgoing || { x: first.level.camp[0], y: first.level.camp[1] };
+      const b = incoming || { x: second.level.camp[0], y: second.level.camp[1] };
       const start = port(first, a);
       const end = port(second, b);
       const lane = (index % 3 - 1) * 5;

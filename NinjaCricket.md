@@ -1,10 +1,10 @@
-NINJA CRICKET
+ORDINARY CRICKET
 
 Game Design and Development Specification
 
 1. Project Direction
 
-Rename Cricket Jump to Ninja Cricket.
+Rename the game Ordinary Cricket.
 
 The existing Cricket Jump game should be considered a proof of concept rather than a representation of the final game.
 
@@ -27,6 +27,10 @@ Adventure Mode opens above ground. A regular cricket wanders through a meadow, f
 The objective is to reach the surface in an expedition designed for a 15–30 minute first completion. Portrait phone play emphasizes height through a full-screen vertical camera, stacked ledges, and wrapping at the left and right edges. Every new Adventure generates a network of eight caverns with separate routes that converge on Daybreak Shaft. The save keeps the seed so the same arches, terrain, and encounters return when play resumes. Wall-jump shafts, crawlspaces, and overhead galleries provide alternate routes. Arches sit in separate clearings several screens apart, with platforming and predators between them. All underground passages support backtracking. The floor climbs and descends through different elevations, and selected arches sit on high shelves reached by a series of upward jumps. Lanterns at the top mark safe arrival points from the adjoining chamber.
 
 The expedition has centipede patrols, territorial web spiders, and hunting spiders. Upper shelves offer a way around enemies, while the sword creates an opening at ground level. Ravines, spore pools, and flooded cuts interrupt both directions of travel. Lanterns mark safe checkpoints and save the expedition. Amber food is the primary way to regain jump stamina. The cricket can survive several hits. Resting at a lantern or camp restores health gradually. Surviving a hazard gives the cricket a brief chance to jump clear. The original compact challenges remain available as practice trials.
+
+Current Adventure structure
+
+New runs follow one route through four challenges. The ninja climbs the Root Shaft, the skier descends Frost Chute, the chef throws food to clear the Ant Pantry, and the kite rider follows an updraft to daylight. Each chapter opens a single exit when its objective is met. Earlier generated Adventures are compatible with their original layouts.
 
 2. The Protagonist
 

@@ -7,6 +7,7 @@
   const overlay = document.querySelector('#overlay');
   const crouchButton = document.querySelector('#crouch');
   let touchCrouch = false;
+  const arcadeAction = document.querySelector('#arcade-action');
   const sword = document.querySelector('#sword');
   const hud = document.querySelector('#hud');
   const hint = document.querySelector('#hint');
@@ -221,6 +222,11 @@
     paths.className = 'map-paths';
     const discovered = [...progress.routes].map(route => {
       const [first, second, link] = route.split(':');
+      if (chambers[first].oneWay) {
+        const forward = chambers[first].exits.some(exit => exit.to === second);
+        return (forward ? chambers[first].name : chambers[second].name) + ' → ' +
+          (forward ? chambers[second].name : chambers[first].name);
+      }
       const name = chambers[first].name + ' ↔ ' + chambers[second].name;
       return link ? name + ' (upper passage)' : name;
     });
@@ -320,10 +326,10 @@
         !window.confirm('Start a new Adventure? This replaces your local Adventure save. Scores already posted stay on the leaderboard.')) return;
     const sound = adventure.sound;
     const [seed] = crypto.getRandomValues(new Uint32Array(1));
-    adventureWorld = NinjaWorld.generate(seed, 4);
+    adventureWorld = NinjaWorld.generate(seed, 5);
     adventure = progressRules.load(undefined, adventureWorld, adventureKey);
     adventure.seed = seed;
-    adventure.worldVersion = 4;
+    adventure.worldVersion = 5;
     adventure.sound = sound;
     startExpedition(adventure);
   }
@@ -365,8 +371,10 @@
     hud.hidden = !playing;
     crouchButton.hidden = !playing || inOrigin() ||
       (!state.level.tunnels?.length && !['dojo', 'flood'].includes(progress.chamber));
-    walkControls.hidden = !playing || !(inOrigin() || progress.chamber === 'dojo' || state.combat);
+    walkControls.hidden = !playing || !(inOrigin() || progress.chamber === 'dojo' || state.combat || state.arcade);
     sword.hidden = !playing || !state.combat;
+    arcadeAction.hidden = !playing || !state.arcade;
+    if (state.arcade) arcadeAction.textContent = { ski: 'Hop', chef: 'Throw', kite: 'Boost' }[state.arcade.mode];
     hint.hidden = !playing;
     camp.hidden = !playing || inOrigin();
     document.querySelector('#map').hidden = inOrigin();
@@ -380,7 +388,7 @@
     card.className = screen === 'menu' ? 'card' : 'card center';
     const heading = document.createElement(screen === 'menu' ? 'h1' : 'h2');
     heading.textContent = {
-      menu: 'Ninja Cricket', leaderboard: 'Leaderboard', playtests: 'Choose a playtest', predators: 'Predator trials', map: 'Cavern map', paused: 'Paused',
+      menu: 'Ordinary Cricket', leaderboard: 'Leaderboard', playtests: 'Choose a playtest', predators: 'Predator trials', map: 'Cavern map', paused: 'Paused',
       lost: 'Lost in the dark', crossed: playtestRoom === 'dojo' ? 'Training complete' : playtestRoom === 'gate' ? 'You reached the surface'
         : playtestRoom ? 'You crossed ' + activeLevels()[playtestRoom].name : '', won: 'You reached the surface'
     }[screen];
@@ -396,7 +404,7 @@
       card.append(paragraph);
     };
     if (screen === 'menu') {
-      describe('Deep beneath the roots, find your way to daylight.');
+      describe('One cricket. A different challenge in every cavern.');
       actions.append(adventureDropdown());
       add(directExpedition.visited.size > 1 || directExpedition.finished || directExpedition.checkpoint ? 'Continue exploring' : 'Start exploring',
         () => startExpedition(directExpedition));
@@ -449,17 +457,20 @@
         : state.hazard === 'centipede' ? 'The centipede caught you.'
         : state.hazard === 'spikes' ? 'Sharp crystals caught the cricket.'
         : state.hazard === 'water' ? 'The current swept the cricket away.'
-        : state.hazard === 'pool' ? 'The cricket fell into a spore pool.' : 'The cricket missed a landing.';
+        : state.hazard === 'pool' ? 'The cricket fell into a spore pool.'
+        : state.hazard === 'ant' ? 'The ants crowded the pantry.'
+        : state.hazard === 'snow' ? 'The cricket crashed on the slope.'
+        : state.hazard === 'bramble' ? 'The kite caught on the brambles.' : 'The cricket missed a landing.';
       describe(retryAt ? reason + ' Back to the perch in a moment.' : reason);
       if (state.checkpoint) add('Retry from checkpoint', retry, true);
       add('Return to camp', recover, !state.checkpoint);
     } else {
-      describe(progress.visited.size + ' of ' + Object.keys(NinjaExpedition).length + ' chambers explored.');
+      describe(progress.visited.size + ' of ' + Object.keys(activeLevels()).length + ' chambers explored.');
       if (progress === adventure && adventure.run?.finishedMs !== undefined) {
         describe('Adventure time ' + leaderboard.format(adventure.run.finishedMs));
         add(adventure.run.submitted ? 'Leaderboard' : 'Post time', () => renderScreen('leaderboard'), true);
       }
-      add('Keep exploring', recover, true);
+      if (!state.level.oneWay) add('Keep exploring', recover, true);
       add('Main menu', () => renderScreen('menu'));
     }
     card.append(actions);
@@ -506,7 +517,8 @@
     }
     healthPanel.hidden = state.health === undefined;
     state.combat = NinjaCombat.create(state.level);
-    state.closedExits = new Set(state.level.exits.filter(exit => !progressRules.isOpen(progress, exit)));
+    state.arcade = OrdinaryArcade.create(state.level);
+    state.closedExits = new Set(state.level.exits.filter(exit => state.arcade || !progressRules.isOpen(progress, exit)));
     touchCrouch = false;
     crouchButton.setAttribute('aria-pressed', 'false');
     camera = cameraTarget();
@@ -637,6 +649,10 @@
   }
 
   function openingHint() {
+    if (state.arcade?.mode === 'chef') return state.arcade.ants.length + ' ants left. Tap an ant to throw food, or move and press Space.';
+    if (state.arcade?.mode === 'ski') return 'Steer left and right. Tap or press Space to hop over rocks.';
+    if (state.arcade?.mode === 'kite') return 'Steer in the updraft. Tap or press Space to boost.';
+
     if (inOrigin()) {
       if (adventure.origin === 'surface') return state.player.y > NinjaOrigin.surface + 20 ?
         (state.player.y > NinjaOrigin.floor - 740 ? 'A warm light flickers far below.' : 'The meadow disappears above.') : 'Hold right or touch and hold ahead to walk.';
@@ -695,8 +711,14 @@
           : exit === NinjaOrigin.departure ? 'Begin the journey'
           : exit.to === 'surface' ? 'Reach the surface'
           : exit.to === 'finish' ? (state.combat ? 'Leave ' + state.level.name : 'Finish training')
-          : exit.link ? 'Enter upper passage' : 'Enter ' + activeLevels()[exit.to].name;
+          : exit.link ? 'Enter upper passage' : 'Enter ' + (exit.title || activeLevels()[exit.to].name);
       }
+    }
+    if (state.arcade) {
+      arcadeAction.disabled = Boolean(state.arcade.action) || Boolean(exit);
+      const message = exit ? 'The exit is open.' : openingHint();
+      if (hint.textContent !== message) hint.textContent = message;
+      return;
     }
     const canStrike = NinjaCombat.canStrike(state);
     if (state.combat) sword.disabled = !canStrike;
@@ -761,6 +783,15 @@
   });
 
   function updateGesture(event) {
+    if (state.arcade) {
+      if (walkPointer?.id === event.pointerId) {
+        if (Math.hypot(event.clientX - walkPointer.clientX, event.clientY - walkPointer.clientY) > dragThreshold) {
+          walkPointer.moved = true;
+        }
+        [walkPointer.x, walkPointer.y] = point(event);
+      }
+      return;
+    }
     if (walkPointer?.id === event.pointerId) {
       const dx = walkPointer.clientX - event.clientX;
       const dy = walkPointer.clientY - event.clientY;
@@ -787,8 +818,12 @@
     updateGesture(event);
     if (walkPointer?.id === event.pointerId) {
       const now = performance.now();
-      const shortPress = now - walkPointer.started < walkDelay;
+      const shortPress = now - walkPointer.started < walkDelay && !walkPointer.moved;
       walkPointer = undefined;
+      if (state.arcade) {
+        if (shortPress) arcadeInteract(point(event));
+        return;
+      }
       if (!shortPress || !state.combat) {
         lastSwordTap = undefined;
         return;
@@ -857,12 +892,41 @@
     syncSound();
     tone(370, 630, 0.13);
   });
+  function arcadeInteract(target) {
+    if (screen === 'playing' && OrdinaryArcade.act(state, target)) tone(215, 430, 0.11);
+  }
+
+  function arcadeInput() {
+    const left = walkKeys.has('arrowleft') || walkKeys.has('a');
+    const right = walkKeys.has('arrowright') || walkKeys.has('d');
+    const up = walkKeys.has('arrowup') || walkKeys.has('w');
+    const down = walkKeys.has('arrowdown') || walkKeys.has('s');
+    const target = walkPointer && (walkPointer.moved || performance.now() - walkPointer.started >= walkDelay) ?
+      [walkPointer.x, walkPointer.y] : undefined;
+    return { x: walkTouch || Number(right) - Number(left), y: Number(down) - Number(up), target };
+  }
+
+  arcadeAction.addEventListener('click', () => arcadeInteract());
   camp.addEventListener('click', recover);
   passage.addEventListener('click', () => traverse());
   document.querySelector('#map').addEventListener('click', () => renderScreen('map'));
   document.querySelector('#pause').addEventListener('click', () => renderScreen('paused'));
   window.addEventListener('keydown', event => {
     const key = event.key.toLowerCase();
+    if (screen === 'playing' && state.arcade) {
+      if (key === ' ' || key === 'arrowup') {
+        event.preventDefault();
+        const exit = physics.nearbyExit(state, true);
+        if (!event.repeat && exit && key === 'arrowup') traverse(false, exit);
+        else if (key === 'arrowup' && state.arcade.mode === 'chef') walkKeys.add(key);
+        else if (!event.repeat) arcadeInteract();
+        return;
+      }
+      if (key === 'w' || key === 's') {
+        walkKeys.add(key);
+        return;
+      }
+    }
     if (screen === 'playing' && ['arrowleft', 'arrowright', 'arrowdown', 'a', 'd'].includes(key)) {
       event.preventDefault();
       walkKeys.add(key);
@@ -926,8 +990,12 @@
         const brokenBefore = state.broken.size;
         const inUpdraft = state.inUpdraft;
         const heldRoot = state.grip;
-        physics.step(state, walkInput(), touchCrouch || walkKeys.has('arrowdown'));
-        NinjaCombat.step(state, physics.settings.dt);
+        if (state.arcade) {
+          OrdinaryArcade.step(state, arcadeInput(), physics.settings.dt);
+        } else {
+          physics.step(state, walkInput(), touchCrouch || walkKeys.has('arrowdown'));
+          NinjaCombat.step(state, physics.settings.dt);
+        }
         if (!bounced && state.springUsed) tone(215, 690, 0.22);
         if (state.broken.size > brokenBefore) tone(570, 135, 0.17);
         if (!inUpdraft && state.inUpdraft) tone(180, 390, 0.3);

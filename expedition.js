@@ -77,6 +77,7 @@
 
   function generate(seed, version = 2) {
     const random = seededRandom(seed);
+    if (version === 5) return linearAdventure(random);
     const [a, b, c, d, e, f] = shuffle(Object.keys(layouts).filter(id => id !== 'hush' && id !== 'gate'), random);
     const ring = ['hush', a, b, c, 'gate', d, e, f];
     const depth = { hush: 4, [a]: 3, [b]: 2, [c]: 1, gate: 0, [d]: 1, [e]: 2, [f]: 3 };
@@ -145,6 +146,38 @@
         branches: Array.from({ length: size }, () => ['crawl', 'tunnel', null, null, null][random(5)])
       })];
     }));
+  }
+
+  function linearAdventure(random) {
+    const ninja = verticalChamber('hush', ['frost'], { hush: 4, frost: 3 }, { hush: 0 }, random);
+    ninja.name = 'Ninja Cricket · Root Shaft';
+    const arch = ninja.exits[0];
+    const top = ninja.terrain.filter(box => box.kind === 'ledge').at(-1);
+    arch.x = top.x + 110;
+    arch.y = top.y - 19;
+    arch.arrival = [top.x + 69, arch.y];
+    ninja.checkpoints.push(arch.arrival);
+    function course(name, mode, to, depth, height, start, end, column) {
+      return { name, arcade: mode, depth, column, width: 540, height, vertical: true,
+        camp: [270, start], exits: [{ to, x: 270, y: end, title: to === 'pantry' ? 'Chef Cricket' : to === 'gate' ? 'Kite Cricket' : 'Surface' }],
+        terrain: [], hazards: [], food: [], checkpoints: [[270, start]], oneWay: true };
+    }
+    ninja.oneWay = true;
+    arch.title = 'Ski Cricket';
+    const frost = course('Ski Cricket · Frost Chute', 'ski', 'pantry', 3, 4250, 245, 4000, -1);
+    frost.obstacles = Array.from({ length: 36 }, (_, index) => ({
+      x: 35 + random(470), y: 560 + 94 * index, radius: 18 + random(12)
+    }));
+    const pantry = course('Chef Cricket · Ant Pantry', 'chef', 'gate', 2, 860, 440, 164, 1);
+    pantry.ants = Array.from({ length: 7 }, (_, index) => ({
+      x: (index * 83 + 25 + random(48)) % 540, y: index % 2 ? 240 + random(100) : 555 + random(145),
+      phase: index * 1.7, heading: random(628) / 100, speed: 37 + random(26)
+    }));
+    const gate = course('Kite Cricket · Daybreak Shaft', 'kite', 'surface', 0, 3500, 3270, 210, 0);
+    gate.obstacles = Array.from({ length: 27 }, (_, index) => ({
+      x: 27 + random(486), y: 510 + 96 * index, radius: 18 + random(21)
+    }));
+    return { hush: ninja, frost, pantry, gate };
   }
 
   function verticalChamber(id, neighbors, depths, columns, random) {

@@ -1,6 +1,6 @@
-# Ninja Cricket
+# Ordinary Cricket
 
-[Play Ninja Cricket in your browser](https://stianmyraas.github.io/CricketJump/).
+[Play Ordinary Cricket in your browser](https://stianmyraas.github.io/CricketJump/).
 
 An original underground exploration game. Guide a cricket from Hush Grotto to the surface through eight interconnected chambers. The main expedition targets 15–30 minutes for a first completion.
 
@@ -10,11 +10,16 @@ The current design brief is [NinjaCricket.md](NinjaCricket.md). [CricketJump.md]
 
 Choose **Adventure Mode → New Game** to start in Surface Meadow as a regular cricket. Walk right with **D**, **→**, or the on-screen arrow. You can also touch and hold ahead of the cricket. The opening shaft drops more than 2,400 game units to the hidden dojo. After the fall, approach the outfit stand and press **↑** to suit up. Drag back and release to cross the dojo pit, then press **↑** at the arch to begin the journey. The same key enters passages throughout the game. Away from an interaction, **↑** hops. **Adventure Mode → Continue** resumes from the dojo, the outfit stand, or your most recent underground lantern.
 
-## First-time playtest
+## Adventure stages
 
-Choose **Start exploring** to skip the intro and play the fixed practice world. **Adventure Mode → New Game** generates a new connected world with wall-jump shafts, crawlspaces, and high tunnels. **Continue** uses the same generated layout. Open the map with **M** to see cavern profiles and discovered passages by depth. Select a visited cavern to inspect its terrain, shafts, hazards, and numbered arches. Use the section arrows to move along the cavern. In new worlds, routes leading upward use wall shafts or raised ledges, while routes leading down open in recessed pockets you can climb back out of. The fixed route begins at the lantern in Hush Grotto. Jump the first ravine and choose your own route to Daybreak Shaft. Arches sit several screens apart, so reaching a route involves crossing hazards and predator territory. You can jump over patrols via higher shelves or use the sword to stagger them.
+New Adventures follow a one-way route. Finish each challenge and press **↑** or tap the exit to continue.
 
-Look for light shafts to find raised arches. Jump from shelf to shelf and pick up amber food on the way. Some lanterns sit at the top of a climb, so you can save before entering the next chamber. Pass a lantern to save there. Use **Retry from checkpoint** after a fall or **Continue** after closing the game. Pick up amber food to restore jump stamina. The shorter chamber layouts remain playable from **Playtests** and **Predator trials**.
+- **Ninja Cricket · Root Shaft.** Use slingshot jumps and the sword to climb out.
+- **Ski Cricket · Frost Chute.** Steer downhill and hop over snow-covered obstacles with **Space** or a tap.
+- **Chef Cricket · Ant Pantry.** Move with the arrows or by holding a point on the field. Tap an ant to throw food toward it, or press **Space** to throw in your direction of travel.
+- **Kite Cricket · Daybreak Shaft.** Steer upward through brambles. Tap or press **Space** to spend stamina on a boost.
+
+The challenge layouts are seeded. **Continue** resumes the same stage and layout. Earlier Adventure saves keep their original route. **Start exploring** opens the older expedition separately.
 
 ## Health and recovery
 

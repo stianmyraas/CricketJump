@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="leaderboard-api" content="">
 <meta name="theme-color" content="#101720">
-<title>Ninja Cricket</title>
+<title>Ordinary Cricket</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="levels.js"></script>
 <script defer src="expedition.js"></script>
@@ -14,6 +14,7 @@
 <script defer src="physics.js"></script>
 <script defer src="spider.js"></script>
 <script defer src="combat.js"></script>
+<script defer src="arcade.js"></script>
 <script defer src="leaderboard.js"></script>
 <script defer src="progress.js"></script>
 <script defer src="art.js"></script>
@@ -21,7 +22,7 @@
 <script defer src="game.js"></script>
 </head>
 <body>
-<main id="stage" aria-label="Ninja Cricket">
+<main id="stage" aria-label="Ordinary Cricket">
   <canvas id="field" width="960" height="540" aria-label="Game field. Hold still to walk. Drag anywhere on the field and release to jump."></canvas>
   <div id="hud" hidden>
     <div class="level-info">
@@ -35,6 +36,7 @@
     </div>
     <div class="hud-buttons">
       <button type="button" id="crouch" class="compact" aria-pressed="false" hidden>Crouch</button>
+      <button type="button" id="arcade-action" class="compact" hidden>Action</button>
       <button type="button" id="sword" class="compact" title="Sword (F or double-click the playfield)" hidden>Sword</button>
       <button type="button" id="map" class="compact" title="Map (M)">Map</button>
       <button type="button" id="pause" class="compact" aria-label="Pause" title="Pause (Esc)">Ⅱ</button>

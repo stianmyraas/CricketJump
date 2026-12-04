@@ -6,7 +6,7 @@ const { NinjaLeaderboard: scores } = require('./leaderboard.js');
 
 const assets = new Set([
   'index.html', 'style.css', 'levels.js', 'expedition.js', 'origin.js', 'materials.js',
-  'physics.js', 'spider.js', 'combat.js', 'leaderboard.js', 'progress.js', 'art.js', 'cartography.js', 'game.js'
+  'physics.js', 'spider.js', 'combat.js', 'arcade.js', 'leaderboard.js', 'progress.js', 'art.js', 'cartography.js', 'game.js'
 ]);
 const types = { html: 'text/html', css: 'text/css', js: 'text/javascript' };
 
@@ -118,7 +118,7 @@ if (require.main === module) {
   createServer({
     database: process.env.LEADERBOARD_DB || join(__dirname, 'leaderboard.sqlite'),
     allowedOrigin: process.env.LEADERBOARD_ORIGIN
-  }).listen(port, host, () => console.log(`Ninja Cricket is listening on http://${host}:${port}`));
+  }).listen(port, host, () => console.log(`Ordinary Cricket is listening on http://${host}:${port}`));
 }
 
 module.exports = { createServer };
