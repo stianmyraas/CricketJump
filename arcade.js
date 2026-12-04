@@ -45,9 +45,34 @@
     return true;
   }
 
+  function exitLanding(level) {
+    const [exit] = level.exits;
+    const min = level.track ? level.track.dock.start - 25 : 19;
+    return { min, max: level.width - 19, y: exit.y };
+  }
+
+  function ageBlasts(cannon, dt) {
+    for (const blast of cannon.blasts) blast.age += dt;
+    cannon.blasts = cannon.blasts.filter(blast => blast.age < 0.48);
+  }
+
   function walkSection(state, direction, dt) {
     const { player, sectionWalk } = state;
-    const next = clamp(player.x + direction * physics.settings.walkSpeed * dt, sectionWalk.min, sectionWalk.max);
+    if (state.arcade?.cannon) ageBlasts(state.arcade.cannon, dt);
+    if (!state.grounded) {
+      const gap = sectionWalk.y - player.y;
+      const travel = 410 * dt;
+      if (Math.abs(gap) <= travel) {
+        player.y = sectionWalk.y;
+        player.still = physics.settings.settleTime;
+        state.grounded = true;
+      } else {
+        player.y += Math.sign(gap) * travel;
+      }
+      return;
+    }
+    const pace = state.arcade?.cannon && !sectionWalk.station ? 260 : physics.settings.walkSpeed;
+    const next = clamp(player.x + direction * pace * dt, sectionWalk.min, sectionWalk.max);
     player.vx = (next - player.x) / dt;
     if (Math.abs(player.vx) > 1) player.facing = Math.sign(player.vx);
     player.x = next;
@@ -104,10 +129,11 @@
   }
 
   function finish(state, exit) {
-    const start = exit.x - 132;
-    state.sectionWalk = { min: start - 29, max: Math.min(state.level.width - 19, exit.x + 35) };
-    Object.assign(state.player, { x: start, y: exit.y, vx: 0, vy: 0, still: physics.settings.settleTime, facing: 1 });
-    state.grounded = true;
+    const { player } = state;
+    state.sectionWalk = exitLanding(state.level);
+    state.grounded = Math.abs(player.y - exit.y) < 2;
+    if (state.grounded) player.y = exit.y;
+    Object.assign(player, { vx: 0, vy: 0, still: state.grounded ? physics.settings.settleTime : 0 });
     state.closedExits.delete(exit);
   }
 
@@ -188,7 +214,7 @@
         player.vy = -240;
       }
     }
-    if (state.status === 'playing' && player.x >= exit.x) finish(state, exit);
+    if (state.status === 'playing' && player.x >= track.dock.start && game.onRail) finish(state, exit);
   }
 
   function blastRadius(age) {
@@ -234,8 +260,7 @@
     if (input.x || input.y) {
       aimCannon(state, cannon.angle - (input.y || 0) * 38 * dt, cannon.speed + (input.x || 0) * 240 * dt);
     }
-    for (const blast of cannon.blasts) blast.age += dt;
-    cannon.blasts = cannon.blasts.filter(blast => blast.age < 0.48);
+    ageBlasts(cannon, dt);
     for (const shell of cannon.shells) {
       const end = shell.age + dt;
       // Sample each short segment so a fast shot cannot skip a dirt tile.
@@ -348,5 +373,5 @@
     if (state.status === 'playing' && (skiing ? player.y >= exit.y : player.y <= exit.y)) finish(state, exit);
   }
 
-  root.OrdinaryArcade = { create, act, step, railY, canAct, hasRail, blastRadius, dirtSize, cannonPoint, cannonImpact, aimCannon, prepareSection, nearbyOutfit, suitUp, walkSection };
+  root.OrdinaryArcade = { create, act, step, railY, canAct, hasRail, blastRadius, dirtSize, cannonPoint, cannonImpact, aimCannon, prepareSection, nearbyOutfit, suitUp, walkSection, exitLanding };
 })(typeof module === 'object' ? module.exports : globalThis);

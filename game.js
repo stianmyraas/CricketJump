@@ -826,7 +826,7 @@
     if (state.sectionWalk) {
       const message = state.sectionWalk.station
         ? exit ? 'Press ↑ or tap Suit up to start.' : 'Walk to the gear rack.'
-        : exit ? 'The exit is open.' : 'Walk to the exit.';
+        : !state.grounded ? 'Landing.' : exit ? 'The exit is open.' : 'Walk to the exit.';
       if (hint.textContent !== message) hint.textContent = message;
       return;
     }

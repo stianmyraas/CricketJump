@@ -18,7 +18,11 @@ function start(level) {
 function walkToExit(state) {
   assert.equal(physics.nearbyExit(state), undefined);
   assert.equal(arcade.act(state), false);
-  for (let frame = 0; frame < 150; frame++) arcade.walkSection(state, 1, dt);
+  const [exit] = state.level.exits;
+  const direction = Math.sign(exit.x - state.player.x);
+  for (let frame = 0; frame < 900 && !physics.nearbyExit(state); frame++) {
+    arcade.walkSection(state, direction, dt);
+  }
   return physics.nearbyExit(state);
 }
 
@@ -161,6 +165,7 @@ test('timed hops clear the whole tramway and the halfway save resumes on the rai
     }
     assert.ok(hops >= 5);
     assert.equal(state.health, 5);
+    assert.ok(state.player.x >= level.track.dock.start && state.player.x < level.track.dock.x - 57);
     assert.equal(walkToExit(state)?.to, 'gate');
     assert.equal(state.checkpoint, level.track.midpoint);
     const payload = { seed, worldVersion: 6, origin: 'complete', chamber: 'cart', checkpoint: state.checkpoint };
@@ -256,6 +261,7 @@ test('Cannon Cricket craters the hill and clears the bunker to open its only exi
       shoot();
       assert.equal(cannon.armor, armor);
     }
+    assert.deepEqual([state.player.x, state.player.y], state.level.camp);
     assert.equal(walkToExit(state)?.to, 'gate');
     assert.equal(state.health, 5);
     assert.equal(start(state.level).arcade.cannon.dirt.flat().filter(Boolean).length, originalDirt);

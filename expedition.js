@@ -158,15 +158,18 @@
         terrain: [], hazards: [], food: [], checkpoints: [[270, start]], oneWay: true };
     }
     const frost = course('Ski Cricket · Frost Chute', 'ski', 'pantry', 3, 4250, 245, 4000, -1);
+    frost.exits[0].x = 452;
     frost.obstacles = Array.from({ length: 36 }, (_, index) => ({
       x: 35 + random(470), y: 560 + 94 * index, radius: 18 + random(12)
     }));
-    const pantry = course('Chef Cricket · Ant Pantry', 'chef', withCart ? 'cart' : 'gate', 2, 860, 440, 164, 1);
+    const pantry = course('Chef Cricket · Ant Pantry', 'chef', withCart ? 'cart' : 'gate', 2, 860, 440, 715, 1);
+    pantry.exits[0].x = 460;
     pantry.ants = Array.from({ length: 7 }, (_, index) => ({
       x: (index * 83 + 25 + random(48)) % 540, y: index % 2 ? 240 + random(100) : 555 + random(145),
       phase: index * 1.7, heading: random(628) / 100, speed: 37 + random(26)
     }));
     const gate = course('Kite Cricket · Daybreak Shaft', 'kite', 'surface', 0, 3500, 3270, 210, 0);
+    gate.exits[0].x = 452;
     gate.obstacles = Array.from({ length: 27 }, (_, index) => ({
       x: 27 + random(486), y: 510 + 96 * index, radius: 18 + random(21)
     }));

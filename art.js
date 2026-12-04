@@ -618,7 +618,7 @@
     if (x >= left && x <= right) lantern(ctx, x, y - 35, time);
   }
 
-  function drawAcornCart(ctx, player, arcade, time) {
+  function drawAcornCart(ctx, player, arcade, time, occupied = true) {
     const { x } = player;
     const y = player.y;
     ellipse(ctx, x, y + 14, 32, 8, '#1e192773');
@@ -635,7 +635,7 @@
         [x + offset + Math.cos(angle) * 6, y + 11 + Math.sin(angle) * 6]]);
     }
     ellipse(ctx, x, y - 1, 31, 12, '#633d31');
-    cricket(ctx, { ...player, y: y - 14, vy: 0, facing: 1 }, 'air', time, false);
+    if (occupied) cricket(ctx, { ...player, y: y - 14, vy: 0, facing: 1 }, 'air', time, false);
     ctx.fillStyle = '#9f5f38';
     ctx.beginPath();
     ctx.moveTo(x - 31, y - 5);
@@ -649,7 +649,7 @@
 
   const clampCartPitch = velocity => Math.max(-0.19, Math.min(0.19, velocity / 1400));
 
-  function drawTramway(ctx, state, cameraX, cameraY, time, width, height) {
+  function drawTramway(ctx, state, cameraX, cameraY, time, width, height, walkTarget) {
     const { level, arcade, player } = state;
     const mist = ctx.createLinearGradient(0, 0, 0, height);
     mist.addColorStop(0, '#211c2b');
@@ -665,8 +665,17 @@
     ctx.save();
     ctx.translate(-cameraX, -cameraY);
     drawRails(ctx, level.track, Math.max(0, cameraX - 35), Math.min(level.width, cameraX + width + 35), arcade.lane, time);
+    arcadeDecks(ctx, state);
     const [exit] = level.exits;
     if (!state.closedExits.has(exit)) portal(ctx, exit, time, true, exit.title);
+    if (state.sectionWalk) {
+      const parkedX = state.sectionWalk.station ? level.camp[0] + 43 : level.track.dock.start;
+      const parkedY = OrdinaryArcade.railY(level.track, arcade.lane, parkedX);
+      drawAcornCart(ctx, { x: parkedX, y: parkedY }, arcade, time, false);
+      drawArcadeWalker(ctx, state, time, walkTarget);
+      ctx.restore();
+      return;
+    }
     if (state.damageGrace > 0) ctx.globalAlpha = 0.55 + 0.25 * Math.sin(time / 75);
     const ahead = OrdinaryArcade.railY(level.track, arcade.lane, player.x + 18);
     const behind = OrdinaryArcade.railY(level.track, arcade.lane, player.x - 18);
@@ -678,7 +687,7 @@
     ctx.restore();
   }
 
-  function drawCannon(ctx, state, cameraY, time, width, height) {
+  function drawCannon(ctx, state, cameraY, time, width, height, walkTarget) {
     const { level, arcade: { cannon }, player } = state;
     const wall = ctx.createLinearGradient(0, 0, 0, height);
     wall.addColorStop(0, '#141f2d');
@@ -704,18 +713,20 @@
         ctx.fillRect(column * tile, row * tile, tile, tile);
       }
     }
-    if (sealed) {
-      ctx.fillStyle = '#343a45';
-      ctx.beginPath();
-      ctx.roundRect(bunker.x - 38, bunker.y - 35, 76, 69, [11, 11, 2, 2]);
-      ctx.fill();
-      line(ctx, '#b8afa0', 3, [[bunker.x - 36, bunker.y - 19], [bunker.x + 36, bunker.y - 19]]);
-      for (let i = 0; i < bunker.armor; i++) {
-        ellipse(ctx, bunker.x - 17 + i * 17, bunker.y + 2, 5, 6, i < cannon.armor ? '#ffbd7a' : '#565158');
-      }
-    } else {
-      portal(ctx, exit, time, true, exit.title);
+    ctx.fillStyle = '#343a45';
+    ctx.beginPath();
+    ctx.roundRect(bunker.x - 38, bunker.y - 35, 76, 69, [11, 11, 2, 2]);
+    ctx.fill();
+    line(ctx, '#b8afa0', 3, [[bunker.x - 36, bunker.y - 19], [bunker.x + 36, bunker.y - 19]]);
+    for (let i = 0; i < bunker.armor; i++) {
+      ellipse(ctx, bunker.x - 17 + i * 17, bunker.y + 2, 5, 6, i < cannon.armor ? '#ffbd7a' : '#565158');
     }
+    if (!sealed) {
+      line(ctx, '#151a20', 6, [[bunker.x - 22, bunker.y - 30], [bunker.x - 5, bunker.y - 16],
+        [bunker.x - 13, bunker.y + 8], [bunker.x + 14, bunker.y + 26]]);
+    }
+    arcadeDecks(ctx, state);
+    if (!sealed) portal(ctx, exit, time, true, exit.title);
     for (const shell of cannon.shells) {
       const [x, y] = OrdinaryArcade.cannonPoint(level, shell, shell.age);
       const tail = OrdinaryArcade.cannonPoint(level, shell, Math.max(0, shell.age - 0.045));
@@ -732,23 +743,23 @@
       ctx.arc(blast.x, blast.y, radius, 0, Math.PI * 2);
       ctx.stroke();
     }
-    if (sealed) {
-      const angle = -cannon.angle * Math.PI / 180;
-      line(ctx, '#84906d', 20, [muzzle, [muzzle[0] + Math.cos(angle) * 36, muzzle[1] + Math.sin(angle) * 36]]);
-      ellipse(ctx, muzzle[0], muzzle[1] + 15, 28, 18, '#7b653f');
-      cricket(ctx, { ...player, x: 63, y: 420 }, 'idle', time, false);
+    const angle = -cannon.angle * Math.PI / 180;
+    line(ctx, '#84906d', 20, [muzzle, [muzzle[0] + Math.cos(angle) * 36, muzzle[1] + Math.sin(angle) * 36]]);
+    ellipse(ctx, muzzle[0], muzzle[1] + 15, 28, 18, '#7b653f');
+    if (state.sectionWalk) {
+      drawArcadeWalker(ctx, state, time, walkTarget);
+    } else {
+      cricket(ctx, player, 'idle', time, false);
       for (let t = 0.08; t < 0.58; t += 0.055) {
         const [px, py] = OrdinaryArcade.cannonPoint(level, cannon, t);
         if (OrdinaryArcade.cannonImpact(state, px, py)) break;
         ellipse(ctx, px, py, 3, 3, '#f0dba9a6');
       }
-    } else {
-      cricket(ctx, player, 'idle', time, false);
     }
     ctx.restore();
   }
 
-  function drawArcade(ctx, state, cameraY, time, width, height) {
+  function drawArcade(ctx, state, cameraY, time, width, height, walkTarget) {
     const { level, arcade, player } = state;
     const skiing = arcade.mode === 'ski';
     const cooking = arcade.mode === 'chef';
@@ -805,8 +816,14 @@
       ellipse(ctx, cake.x, cake.y - 2, 9, 4, '#f1d59a');
       ellipse(ctx, cake.x, cake.y - 4, 3, 2, '#b7575a');
     }
+    arcadeDecks(ctx, state);
     const [exit] = level.exits;
     if (!state.closedExits.has(exit)) portal(ctx, exit, time, true, exit.title);
+    if (state.sectionWalk) {
+      drawArcadeWalker(ctx, state, time, walkTarget);
+      ctx.restore();
+      return;
+    }
     ctx.save();
     if (state.damageGrace > 0) ctx.globalAlpha = 0.55 + 0.25 * Math.sin(time / 75);
     const lift = skiing && arcade.jump ? Math.sin(arcade.jump / 0.72 * Math.PI) * 24 : 0;
@@ -844,56 +861,63 @@
     ski: '#8ac7de', chef: '#f7e6c1', cart: '#d4a16b', cannon: '#aebd84', kite: '#c195c1', parkour: '#dd9165'
   };
 
-  function drawSectionWalk(ctx, state, camera, cameraY, time, width, height, activeExit, walkTarget) {
-    const { level, player, sectionWalk } = state;
-    const { min, max, station } = sectionWalk;
-    const exit = level.exits[0];
-    const color = gearColors[level.arcade || 'parkour'];
-    const y = player.y;
-    const wall = ctx.createLinearGradient(0, 0, 0, height);
-    wall.addColorStop(0, '#101923');
-    wall.addColorStop(1, '#282936');
-    ctx.fillStyle = wall;
-    ctx.fillRect(0, 0, width, height);
-    ctx.save();
-    ctx.translate(-camera, -cameraY);
-    for (let x = min - 40; x < max + 60; x += 43) {
-      line(ctx, '#3b3841', 3, [[x - 15, y - 125], [x - 3, y - 94], [x - 10, y - 70]]);
-    }
-    ctx.fillStyle = '#453b38';
-    ctx.fillRect(min - 25, y + 18, max - min + 50, 25);
-    line(ctx, '#a48b6a', 3, [[min - 25, y + 18], [max + 25, y + 18]]);
-    if (station) {
-      glow(ctx, station.x, y - 32, 84, color + '69');
-      line(ctx, '#847363', 5, [[station.x - 23, y + 17], [station.x - 23, y - 59],
-        [station.x + 23, y - 59], [station.x + 23, y + 17]]);
-      line(ctx, color, 4, [[station.x, y - 57], [station.x, y - 46],
-        [station.x - 14, y - 36], [station.x + 14, y - 36], [station.x, y - 46]]);
+  function gearRack(ctx, state) {
+    const [x, y] = state.level.camp;
+    const ready = Boolean(state.sectionWalk?.station);
+    const color = gearColors[state.level.arcade || 'parkour'];
+    if (ready) glow(ctx, x, y - 34, 75, color + '69');
+    line(ctx, '#847363', 5, [[x - 19, y + 17], [x - 19, y - 58],
+      [x + 19, y - 58], [x + 19, y + 17]]);
+    line(ctx, ready ? color : '#a39a8c', 4, [[x, y - 57], [x, y - 46],
+      [x - 14, y - 36], [x + 14, y - 36], [x, y - 46]]);
+    if (ready) {
       ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.roundRect(station.x - 13, y - 33, 26, 25, [4, 4, 7, 7]);
+      ctx.roundRect(x - 13, y - 33, 26, 25, [4, 4, 7, 7]);
       ctx.fill();
-      line(ctx, '#272b33', 3, [[station.x - 8, y - 29], [station.x + 8, y - 15]]);
+      line(ctx, '#272b33', 3, [[x - 8, y - 29], [x + 8, y - 15]]);
+    }
+  }
+
+  function stageDeck(ctx, min, max, y, color) {
+    ctx.fillStyle = '#28242c';
+    ctx.fillRect(min, y + 18, max - min, 19);
+    line(ctx, color, 3, [[min, y + 18], [max, y + 18]]);
+    for (let x = min + 10; x < max; x += 34) {
+      line(ctx, color + '60', 2, [[x, y + 22], [x + 4, y + 31]]);
+    }
+  }
+
+  function arcadeDecks(ctx, state) {
+    const { level } = state;
+    const { min, max, y } = OrdinaryArcade.exitLanding(level);
+    const color = gearColors[level.arcade];
+    const [x, campY] = level.camp;
+    if (level.battery && !state.closedExits.size) {
+      stageDeck(ctx, min, max, y, color);
     } else {
-      portal(ctx, exit, time, activeExit === exit, exit.title || 'Exit');
+      const center = x + (x < 125 ? 55 : -55);
+      stageDeck(ctx, center - 97, center + 97, campY, color);
+      if (!level.battery) stageDeck(ctx, min, max, y, color);
     }
-    if (walkTarget) {
-      const x = Math.max(min, Math.min(max, walkTarget.x));
-      ellipse(ctx, x, y + 17, 8, 2, '#ffe6a9');
+    gearRack(ctx, state);
+  }
+
+  function drawArcadeWalker(ctx, state, time, walkTarget) {
+    const { player, sectionWalk } = state;
+    if (walkTarget && state.grounded) {
+      const x = Math.max(sectionWalk.min, Math.min(sectionWalk.max, walkTarget.x));
+      ellipse(ctx, x, player.y + 17, 8, 2, '#ffe6a9');
     }
-    cricket(ctx, player, Math.abs(player.vx) > 1 ? 'walk' : 'idle', time, !station, !station && level.parkour);
-    ctx.restore();
+    const pose = !state.grounded ? 'air' : Math.abs(player.vx) > 1 ? 'walk' : 'idle';
+    cricket(ctx, player, pose, time, !sectionWalk.station);
   }
 
   function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit, cameraY = 0, walkTarget, width = 960, height = 540) {
-    if (!menu && state.sectionWalk) {
-      drawSectionWalk(ctx, state, camera, cameraY, time, width, height, activeExit, walkTarget);
-      return;
-    }
     if (!menu && state.arcade) {
-      if (state.level.track) drawTramway(ctx, state, camera, cameraY, time, width, height);
-      else if (state.level.battery) drawCannon(ctx, state, cameraY, time, width, height);
-      else drawArcade(ctx, state, cameraY, time, width, height);
+      if (state.level.track) drawTramway(ctx, state, camera, cameraY, time, width, height, walkTarget);
+      else if (state.level.battery) drawCannon(ctx, state, cameraY, time, width, height, walkTarget);
+      else drawArcade(ctx, state, cameraY, time, width, height, walkTarget);
       return;
     }
     const theme = palettes[id] || palettes.hush;
@@ -1017,6 +1041,7 @@
       ctx.restore();
     }
     lantern(ctx, ...state.level.camp, time);
+    if (!menu && state.level.parkour) gearRack(ctx, state);
     for (const exit of state.level.exits) {
       if (state.closedExits?.has(exit) || exit.to === 'suit') continue;
       const title = exit.title || (exit.to === 'finish' ? 'Training exit' : exit.link ? 'Upper passage' : CricketLevels[exit.to]?.name || 'Surface');
@@ -1097,8 +1122,8 @@
         : Math.abs(state.player.vy) > 32 ? 'air' : 'idle';
       ctx.save();
       if (state.damageGrace > 0) ctx.globalAlpha = 0.72 + 0.18 * Math.sin(time / 87);
-      const parkour = state.level.parkour || id === 'origin' && state.player.suited;
-      cricket(ctx, state.player, pose, time, !parkour && state.player.suited !== false, parkour);
+      const parkour = state.level.parkour && !state.sectionWalk?.station || id === 'origin' && state.player.suited;
+      cricket(ctx, state.player, pose, time, !state.sectionWalk?.station && !parkour && state.player.suited !== false, parkour);
       ctx.restore();
       if (state.combat) drawSword(ctx, state);
     }
