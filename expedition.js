@@ -100,6 +100,7 @@
 
     return Object.fromEntries(Object.entries(layouts).map(([id, original]) => {
       const neighbors = shuffle(graph[id], random);
+      if (version === 4) return [id, verticalChamber(id, neighbors, depth, column, random)];
       const compact = version === 3;
       const size = (compact ? (id === 'gate' ? 23 : 17) : original.size) + random(3) * 2;
       const first = (compact ? 2 : 3) + random(2);
@@ -144,6 +145,56 @@
         branches: Array.from({ length: size }, () => ['crawl', 'tunnel', null, null, null][random(5)])
       })];
     }));
+  }
+
+  function verticalChamber(id, neighbors, depths, columns, random) {
+    const width = 540;
+    const tiers = 20 + random(5);
+    const rise = 111 + random(8);
+    const summit = 515;
+    const bottom = summit + tiers * rise;
+    const level = {
+      name: originals[id].name, depth: depths[id], column: columns[id], width, height: bottom + 160, vertical: true,
+      hint: 'Climb the ledges. Cross either edge to wrap around the shaft.',
+      camp: [270, bottom - 19], terrain: [floor(0, bottom, width)], exits: [], checkpoints: [],
+      hazards: [], creatures: [], grips: [], food: [], climbs: [], tunnels: [], sinks: []
+    };
+    const upward = neighbors.filter(to => depths[to] < depths[id]);
+    const downward = neighbors.filter(to => depths[to] > depths[id]);
+    const across = neighbors.filter(to => depths[to] === depths[id]);
+    const destinations = [...downward, ...across, ...upward];
+    const first = id === 'hush' ? 6 : 2;
+    const last = id === 'gate' ? tiers - 6 : tiers - 2;
+    const stations = new Map(destinations.map((to, index) => [
+      first + Math.round(index * (last - first) / Math.max(1, destinations.length - 1)), to
+    ]));
+
+    // Stagger the platforms in short switchbacks, keeping both wrapping edges open.
+    const wings = random(2) ? [42, 180, 318] : [318, 180, 42];
+    for (let step = 1; step < tiers; step++) {
+      const x = id === 'gate' && step === tiers - 1 ? 180 : wings[(step - 1) % wings.length];
+      const y = bottom - step * rise;
+      const to = stations.get(step);
+      level.terrain.push(shelf(x, y, 180));
+      if (to || step % 4 === 0) {
+        const arrival = [x + 69, y - 19];
+        level.checkpoints.push(arrival);
+        if (to) level.exits.push({ to, x: x + 109, y: y - 19, arrival });
+      } else if (step % 3 === 0) {
+        level.creatures.push(patrol('centipede', x + 95, y - 20, x + 40, x + 144, step % 2 ? -1 : 1, 49 + random(31)));
+      }
+      if (!to && step % 5 === 0) {
+        level.hazards.push(hazard(x + 157, y - 8, 20, 'spikes'));
+      }
+      level.food.push([x + 43, y - 25], [x + 137, y - 25]);
+    }
+    level.checkpoints.push(level.camp);
+    if (id === 'gate') {
+      const mirrored = random(2) === 1;
+      level.terrain.push(shelf(mirrored ? 290 : 18, summit, 232));
+      tunnelShaft(level, 'surface', 0, summit, mirrored);
+    }
+    return level;
   }
 
   function elevation(points, index) {

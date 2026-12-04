@@ -124,16 +124,16 @@
     ctx.save();
     ctx.translate(0, floor - 870);
     ctx.fillStyle = '#262633';
-    ctx.fillRect(635, 748, 620, 122);
-    for (const x of [650, 830, 1010, 1196]) {
+    ctx.fillRect(31, 748, 479, 122);
+    for (const x of [42, 197, 350, 491]) {
       ctx.fillStyle = '#664839';
       ctx.fillRect(x, 747, 14, 123);
       ctx.fillStyle = '#967050';
       ctx.fillRect(x + 2, 747, 3, 123);
     }
     ctx.fillStyle = '#82583d';
-    ctx.fillRect(626, 744, 624, 13);
-    for (const x of [676, 1000, 1210]) lantern(ctx, x, 802, time);
+    ctx.fillRect(31, 744, 479, 13);
+    for (const x of [84, 291, 483]) lantern(ctx, x, 802, time);
     ctx.restore();
     const { x, y } = outfit;
     line(ctx, '#ae7951', 4, [[x - 24, y + 18], [x + 24, y + 18]]);

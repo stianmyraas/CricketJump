@@ -131,3 +131,10 @@ meter::-webkit-meter-suboptimum-value, meter::-webkit-meter-even-less-good-value
 #health::-webkit-meter-optimum-value { background: #e4817f; }
 #health::-webkit-meter-suboptimum-value { background: #dd7774; }
 #health::-webkit-meter-even-less-good-value { background: #c66b72; }
+
+@media (orientation: landscape) {
+  #stage.vertical-room { width: min(100vw, 64svh); height: 100svh; aspect-ratio: auto; }
+  .vertical-room .cavern-atlas { width: min(50svh, 90vw); }
+  .vertical-room .hud-buttons { gap: 3px; }
+  .vertical-room .hud-buttons .compact { min-width: 33px; padding-inline: 4px; }
+}

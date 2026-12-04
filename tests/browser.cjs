@@ -541,12 +541,20 @@ async function main() {
     await heading('Ninja Cricket');
     await chooseAdventure('continue');
     await label('Hidden Ninja Dojo');
-    await jump(physics.create(origin.level, [origin.outfit.x, origin.outfit.y]), 80, -70, true);
+    await jump(physics.create(origin.level, [origin.outfit.x, origin.outfit.y]), -80, -64, true);
     await pressUp();
     await label('Hush Grotto');
     const adventure = JSON.parse(await evaluate('localStorage.getItem("ninja-cricket-adventure-v1")'));
     assert.equal(adventure.origin, 'complete');
     assert.equal(adventure.chamber, 'hush');
+    assert.equal(adventure.worldVersion, 4);
+    assert.equal(await evaluate('document.querySelector("#field").width'), 540);
+    for (const key of ['ArrowLeft', 'ArrowRight']) {
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key });
+      await until('document.querySelector("#hint").textContent === "Wrapped to the opposite edge."', 95);
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key });
+      await click('Return to camp');
+    }
     await reload();
     await heading('Ninja Cricket');
     await chooseAdventure('continue');

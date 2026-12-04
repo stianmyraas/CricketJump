@@ -37,7 +37,7 @@ test('suiting up opens the departure arch after a safe training jump', () => {
   origin.configure(state, 'suited');
   assert.equal(state.player.suited, true);
   assert.ok(state.closedExits.has(origin.outfit));
-  assert.ok(physics.launch(state, 80, -70));
+  assert.ok(physics.launch(state, -80, -64));
   for (let tick = 0; tick < 300 && !physics.ready(state); tick++) physics.step(state);
   assert.equal(state.status, 'playing');
   assert.equal(physics.nearbyExit(state), origin.departure);

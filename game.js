@@ -130,8 +130,8 @@
       const level = chambers[id];
       const player = id === progress.chamber ? state.player : undefined;
       const checkpoint = player ? state.checkpoint || progress.checkpoint : undefined;
-      const last = Math.ceil(level.width / cartography.pageWidth) - 1;
-      const image = canvas(680, 180);
+      const last = cartography.pages(level) - 1;
+      const image = canvas(680, level.vertical ? 325 : 180);
       const arches = cartography.drawDetail(image.getContext('2d'), level, id, page, player, checkpoint, progress);
       const header = document.createElement('h3');
       header.textContent = level.name;
@@ -181,8 +181,8 @@
         const point = cartography.place(id, level);
         const known = progress.visited.has(id);
         const marker = known ? button(level.name, () => {
-          const position = id === progress.chamber ? state.player.x : level.camp[0];
-          showDetail(id, Math.floor(position / cartography.pageWidth), 'overview');
+          const position = id === progress.chamber ? [state.player.x, state.player.y] : level.camp;
+          showDetail(id, cartography.pageAt(level, position), 'overview');
         }) : document.createElement('span');
         marker.className = 'depth-marker';
         marker.style.left = (point.x * 100 / 680) + '%';
@@ -320,10 +320,10 @@
         !window.confirm('Start a new Adventure? This replaces your local Adventure save. Scores already posted stay on the leaderboard.')) return;
     const sound = adventure.sound;
     const [seed] = crypto.getRandomValues(new Uint32Array(1));
-    adventureWorld = NinjaWorld.generate(seed, 3);
+    adventureWorld = NinjaWorld.generate(seed, 4);
     adventure = progressRules.load(undefined, adventureWorld, adventureKey);
     adventure.seed = seed;
-    adventure.worldVersion = 3;
+    adventure.worldVersion = 4;
     adventure.sound = sound;
     startExpedition(adventure);
   }
@@ -351,6 +351,7 @@
     if (screen === 'playing' && progress === adventure && adventure.run) saveExpedition();
     screen = next;
     if (screen === 'menu') {
+      field.parentElement.classList.remove('vertical-room');
       progress = expedition;
       playtestRoom = undefined;
     }
@@ -473,7 +474,7 @@
     const top = portrait && inOrigin() ? Math.min(0, NinjaOrigin.surface - field.height * 0.6)
       : Math.min(0, ((state.level.height || 540) - field.height) / 2);
     return {
-      x: Math.max(0, Math.min(state.level.width - field.width, state.player.x - xAnchor)),
+      x: state.level.vertical ? 0 : Math.max(0, Math.min(state.level.width - field.width, state.player.x - xAnchor)),
       y: Math.max(top, Math.min(Math.max(top, (state.level.height || 540) - field.height), state.player.y - yAnchor))
     };
   }
@@ -481,8 +482,9 @@
   function resizeField() {
     const bounds = field.getBoundingClientRect();
     portrait = bounds.height > bounds.width;
-    const width = portrait ? 540 : 960;
-    const height = portrait ? Math.round(width * bounds.height / bounds.width) : 540;
+    const vertical = field.parentElement.classList.contains('vertical-room');
+    const width = vertical ? state.level.width : portrait ? 540 : 960;
+    const height = portrait || vertical ? Math.round(width * bounds.height / bounds.width) : 540;
     if (field.width === width && field.height === height) return;
     field.width = width;
     field.height = height;
@@ -493,6 +495,8 @@
 
   function loadState(next, restoreHealth = false) {
     state = next;
+    field.parentElement.classList.toggle('vertical-room', Boolean(state.level.vertical));
+    resizeField();
     if (progress === expedition && state.level.checkpoints) {
       physics.enableHealth(state, restoreHealth ? undefined : expedition.health);
       if (expedition.health !== state.health) {

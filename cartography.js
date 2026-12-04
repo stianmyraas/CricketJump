@@ -8,13 +8,19 @@
     well: [1, 2], crossing: [-1, 1], crystal: [1, 1], gate: [0, 0]
   };
   const pageWidth = 4920;
+  const pageHeight = 870;
+  const pages = level => Math.ceil(level.vertical ? level.height / pageHeight : level.width / pageWidth);
+  const pageAt = (level, point) => Math.min(pages(level) - 1, Math.max(0,
+    Math.floor((level.vertical ? point[1] / pageHeight : point[0] / pageWidth))));
 
-  function survey(level, left = 0, right = level.width) {
-    const within = box => box.x + box.w > left && box.x < right;
+  function survey(level, left = 0, right = level.width, top, bottom) {
+    const within = box => box.x + box.w > left && box.x < right &&
+      (top === undefined || box.y + box.h > top && box.y < bottom);
     const shape = level.terrain.filter(box => within(box) && box.y >= 0);
     const ground = shape.filter(box => box.h === 142);
     const fixtures = shape.filter(box => box.h !== 142);
-    const arches = level.exits.filter(exit => exit.x >= left && exit.x <= right);
+    const arches = level.exits.filter(exit => exit.x >= left && exit.x <= right &&
+      (top === undefined || exit.y >= top && exit.y <= bottom));
     const shafts = (level.climbs || []).map(climb => {
       const supports = level.terrain.filter(box => Math.abs(box.x - climb.x) < 350 && box.y >= climb.top &&
         box.y < climb.y - 40 && (box.material || box.kind === 'ledge'));
@@ -26,7 +32,7 @@
     const hazards = (level.hazards || []).filter(within);
     const heights = [...shape, ...corridors, ...hazards].flatMap(box => [box.y, box.y + Math.min(box.h, 120)]);
     return { ground, fixtures, arches, shafts, corridors, hazards, left, right,
-      top: Math.max(0, Math.min(...heights) - 115), bottom: Math.max(...heights) + 50 };
+      top: top ?? Math.max(0, Math.min(...heights) - 115), bottom: bottom ?? Math.max(...heights) + 50 };
   }
 
   function place(id, level) {
@@ -84,10 +90,14 @@
   function drawOverview(ctx, chambers, progress) {
     const regions = new Map(Object.entries(chambers).map(([id, level]) => {
       const point = place(id, level);
-      return [id, { level, point, frame: { x: point.x - 82, y: point.y - 31, w: 164, h: 37 } }];
+      const frame = level.vertical ? { x: point.x - 35, y: point.y - 38, w: 70, h: 46 } :
+        { x: point.x - 82, y: point.y - 31, w: 164, h: 37 };
+      return [id, { level, point, frame, terrain: survey(level) }];
     }));
     function port(region, exit) {
-      return [region.frame.x + region.frame.w * exit.x / region.level.width, region.frame.y + region.frame.h / 2];
+      const { frame, terrain, level } = region;
+      const height = level.vertical ? (exit.y - terrain.top) / (terrain.bottom - terrain.top) : 0.5;
+      return [frame.x + frame.w * exit.x / level.width, frame.y + frame.h * height];
     }
     function passage(start, end, bend) {
       ctx.beginPath();
@@ -124,7 +134,7 @@
     }
     for (const [id, region] of regions) {
       if (!progress.visited.has(id)) continue;
-      drawTerrain(ctx, survey(region.level), region.frame, colors[id], true);
+      drawTerrain(ctx, region.terrain, region.frame, colors[id], true);
       ctx.fillStyle = '#f9e1aa';
       for (const exit of region.level.exits) {
         if (discovered(progress, id, exit)) {
@@ -136,8 +146,11 @@
   }
 
   function drawDetail(ctx, level, id, page, player, checkpoint, progress) {
-    const data = survey(level, page * pageWidth, Math.min(level.width, (page + 1) * pageWidth));
-    const view = drawTerrain(ctx, data, { x: 25, y: 18, w: 630, h: 148 }, colors[id], false);
+    const data = level.vertical ?
+      survey(level, 0, level.width, page * pageHeight, Math.min(level.height, (page + 1) * pageHeight)) :
+      survey(level, page * pageWidth, Math.min(level.width, (page + 1) * pageWidth));
+    const frame = level.vertical ? { x: 213, y: 12, w: 254, h: 300 } : { x: 25, y: 18, w: 630, h: 148 };
+    const view = drawTerrain(ctx, data, frame, colors[id], false);
     ctx.font = 'bold 13px system-ui';
     ctx.textAlign = 'center';
     for (const [index, arch] of data.arches.entries()) {
@@ -154,7 +167,7 @@
     for (const [point, color, size] of [
       [checkpoint, '#e3aa61', 4], [player && [player.x, player.y], '#fff4cc', 5]
     ]) {
-      if (!point || point[0] < data.left || point[0] > data.right) continue;
+      if (!point || point[0] < data.left || point[0] > data.right || point[1] < data.top || point[1] > data.bottom) continue;
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(view.x(point[0]), view.y(point[1]), size, 0, Math.PI * 2);
@@ -163,5 +176,5 @@
     return data.arches;
   }
 
-  root.NinjaCartography = { survey, place, pageWidth, discovered, drawOverview, drawDetail };
+  root.NinjaCartography = { survey, place, pageWidth, pages, pageAt, discovered, drawOverview, drawDetail };
 })(typeof module === 'object' ? module.exports : globalThis);

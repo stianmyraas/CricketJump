@@ -173,3 +173,42 @@ test('portrait Adventures shorten the cavern crossings and preserve upward route
     }
   }
 });
+
+test('vertical Adventures fit a single screen and wrap in both directions at the same height', () => {
+  const world = NinjaWorld.generate(501, 4);
+  for (const [id, level] of Object.entries(world)) {
+    assert.equal(level.width, 540);
+    assert.ok(level.vertical && level.height > 4 * level.width);
+    for (const exit of level.exits) {
+      if (exit.to === 'surface') continue;
+      const reverse = world[exit.to].exits.find(arch => arch.to === id);
+      assert.equal(physics.nearbyExit(physics.create(world[exit.to], reverse.arrival)), reverse);
+    }
+  }
+  const level = world.hush;
+  for (const direction of [-1, 1]) {
+    const state = physics.create(level);
+    for (let tick = 0; tick < 400 && !state.wraps; tick++) physics.step(state, direction);
+    assert.equal(state.wraps, 1);
+    assert.equal(state.player.y, level.camp[1]);
+    assert.equal(Math.sign(state.player.vx), direction);
+    assert.ok(direction < 0 ? state.player.x > 535 : state.player.x < 5);
+  }
+});
+
+test('Daybreak Shaft can be reached from the stack and climbed to daylight', () => {
+  for (const seed of sampleSeeds) {
+    const level = NinjaWorld.generate(seed, 4).gate;
+    const shaft = level.climbs[0];
+    const lastLedge = level.terrain.filter(box => box.kind === 'ledge' && box.w === 180).at(-1);
+    const facing = shaft.mirrored ? 1 : -1;
+    const approach = physics.create(level, [270 - 40 * facing, lastLedge.y - 19]);
+    finishJump(approach, 26 * facing, -91);
+    assert.equal(approach.player.y, shaft.y - 19);
+    assert.ok(Math.abs(approach.player.x - shaft.x) < 65);
+
+    const state = physics.create(level, [shaft.x, shaft.y - 19]);
+    for (const [dx, dy] of wallClimb) finishJump(state, shaft.mirrored ? -dx : dx, dy);
+    assert.equal(physics.nearbyExit(state)?.to, 'surface');
+  }
+});

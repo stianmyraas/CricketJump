@@ -33,3 +33,13 @@ test('world maps put Daybreak Shaft above Hush Grotto and only identify traveled
     assert.equal(maps.discovered(progress, 'gate', surface), true);
   }
 });
+
+test('vertical maps page by height and place a high arch in its actual section', () => {
+  const level = NinjaWorld.generate(501, 4).gate;
+  const arch = level.exits.find(exit => exit.to === 'surface');
+  assert.ok(maps.pages(level) >= 3);
+  assert.equal(maps.pageAt(level, [arch.x, arch.y]), 0);
+  assert.equal(maps.pageAt(level, level.camp), maps.pages(level) - 1);
+  assert.ok(maps.survey(level, 0, level.width, 0, 870).arches.includes(arch));
+  assert.ok(!maps.survey(level, 0, level.width, 870, 1740).arches.includes(arch));
+});

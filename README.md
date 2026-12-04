@@ -81,7 +81,7 @@ Double-click **index.html** in Finder, or run `open index.html` from the project
 5. Cross narrow ledges and gaps, clear rock obstacles, and avoid red spikes and green spore pools. A red cross at the end of the aiming dots marks a predicted failure. Land near a blue beacon to set a checkpoint. After a fall, choose **Retry from checkpoint** or **Return to camp**.
 6. Climb Daybreak Shaft to reach the surface.
 
-Keyboard shortcuts include **E** for passages, **M** for the map, **R** for return to camp, and **Esc** for pause or back. Use **♪** to toggle sound. On phones, portrait mode fills the screen and shows more of the cavern above and below. Landscape play is also available.
+Keyboard shortcuts include **E** for passages, **M** for the map, **R** for return to camp, and **Esc** for pause or back. Use **♪** to toggle sound. On phones, portrait mode fills the screen. New Adventures use the same fixed-width view in landscape, with space on either side of the playfield.
 
 ## Try the Root Gallery playtest
 
