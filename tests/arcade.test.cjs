@@ -86,17 +86,33 @@ test('the current adventure routes the pantry through the tramway while old save
   assert.equal(world.pantry.exits[0].to, 'gate');
 });
 
-test('the cart changes rails only at junctions and hitting an open gap costs health', () => {
+test('only a jump at a blue crossover changes rails', () => {
   const level = NinjaWorld.generate(501, 6).cart;
-  const state = start(level);
-  const initial = state.arcade.lane;
-  const direction = initial === 0 ? 1 : -1;
-  arcade.step(state, { x: 0, y: direction }, dt);
-  assert.equal(state.arcade.lane, initial);
-  state.player.x = level.track.switches[0];
-  arcade.step(state, { x: 0, y: direction }, dt);
-  assert.equal(state.arcade.lane, 1 - initial);
-  const gap = level.track.gaps.find(gap => gap.lane === state.arcade.lane);
+  for (const crossover of level.track.crossovers) {
+    for (const lane of [0, 1]) {
+      const state = start(level);
+      state.arcade.lane = lane;
+      state.player.x = crossover;
+      state.player.y = arcade.railY(level.track, lane, crossover);
+      arcade.step(state, { x: 0, y: lane === 0 ? 1 : -1 }, dt);
+      assert.equal(state.arcade.lane, lane);
+      assert.ok(arcade.act(state));
+      assert.equal(state.arcade.transferLane, 1 - lane);
+      for (let frame = 0; frame < 98; frame++) arcade.step(state, { x: 0, y: 0 }, dt);
+      assert.equal(state.arcade.lane, 1 - lane);
+      assert.equal(state.arcade.transferLane, undefined);
+      assert.equal(state.health, 5);
+    }
+  }
+  const missed = start(level);
+  missed.player.x = level.track.crossovers[0] - level.track.crossoverWindow - 10;
+  assert.ok(arcade.act(missed));
+  assert.equal(missed.arcade.transferLane, undefined);
+});
+
+test('hitting an open gap costs health', () => {
+  const state = start(NinjaWorld.generate(501, 6).cart);
+  const gap = state.level.track.gaps.find(gap => gap.lane === state.arcade.lane);
   state.player.x = gap.start + 13;
   arcade.step(state, { x: 0, y: 0 }, dt);
   assert.equal(state.health, 4);

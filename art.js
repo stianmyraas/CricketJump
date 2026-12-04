@@ -603,13 +603,18 @@
         }
       }
     }
-    for (const x of track.switches) {
-      if (x < left - 76 || x > right + 76) continue;
+    for (const x of track.crossovers) {
+      if (x < left - 40 || x > right + 40) continue;
       for (const lane of [0, 1]) {
-        line(ctx, '#96765b', 3, [[x - 72, rail(lane, x - 72)], [x + 72, rail(1 - lane, x + 72)]]);
         const y = rail(lane, x);
-        glow(ctx, x, y, 37, time % 1200 < 770 ? '#f5c681a3' : '#f5c68170');
-        line(ctx, '#ffe0a3', 4, [[x - 7, y], [x + 7, y]]);
+        glow(ctx, x, y - 9, 45, time % 1200 < 770 ? '#7edde7a3' : '#7edde770');
+        line(ctx, '#acfbf0', 4, [[x - 25, y], [x - 6, y - 5], [x + 20, y - 18]]);
+        for (let i = 1; i <= 4; i++) {
+          const progress = i / 5;
+          const aim = x + 178 * progress;
+          const aimY = rail(lane, aim) * (1 - progress) + rail(1 - lane, aim) * progress;
+          ellipse(ctx, aim, aimY - 22 - Math.sin(progress * Math.PI) * 41, 2.5, 2.5, '#a6eee3a6');
+        }
       }
     }
     const warning = (x, lane) => {
@@ -684,7 +689,7 @@
     }
     ctx.save();
     ctx.translate(-cameraX, -cameraY);
-    drawRails(ctx, level.track, Math.max(0, cameraX - 35), Math.min(level.width, cameraX + width + 35), arcade.lane, time);
+    drawRails(ctx, level.track, Math.max(0, cameraX - 35), Math.min(level.width, cameraX + width + 35), arcade.transferLane ?? arcade.lane, time);
     const [exit] = level.exits;
     if (!state.closedExits.has(exit)) portal(ctx, exit, time, true, exit.title);
     if (state.damageGrace > 0) ctx.globalAlpha = 0.55 + 0.25 * Math.sin(time / 75);

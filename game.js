@@ -402,16 +402,11 @@
     hud.hidden = !playing;
     crouchButton.hidden = !playing || inOrigin() ||
       (!state.level.tunnels?.length && !['dojo', 'flood'].includes(progress.chamber));
-    walkControls.hidden = !playing || !(inOrigin() || progress.chamber === 'dojo' || state.combat || state.arcade);
-    for (const control of walkControls.querySelectorAll('button')) {
-      const first = Number(control.dataset.walk) < 0;
-      const cart = Boolean(state.level.track);
-      control.textContent = cart ? (first ? '↑' : '↓') : (first ? '←' : '→');
-      control.setAttribute('aria-label', cart ? (first ? 'Upper track' : 'Lower track') : (first ? 'Walk left' : 'Walk right'));
-    }
+    walkControls.hidden = !playing || !!state.level.track ||
+      !(inOrigin() || progress.chamber === 'dojo' || state.combat || state.arcade);
     sword.hidden = !playing || !state.combat;
     arcadeAction.hidden = !playing || !state.arcade;
-    if (state.arcade) arcadeAction.textContent = { ski: 'Hop', cart: 'Hop', chef: 'Throw', kite: 'Boost' }[state.arcade.mode];
+    if (state.arcade) arcadeAction.textContent = { ski: 'Hop', cart: 'Jump', chef: 'Throw', kite: 'Boost' }[state.arcade.mode];
     hint.hidden = !playing;
     camp.hidden = !playing || inOrigin();
     camp.textContent = sectionTest ? 'Restart section' : 'Return to camp';
@@ -724,10 +719,10 @@
     if (state.level.track) {
       const { x } = state.player;
       if (x < 650) return 'Tap or press Space at the amber markers to jump the gap.';
-      if (x < 880) return 'Hold up or down at lit junctions to switch tracks.';
+      if (x < 880) return 'Jump at a blue ramp to land on the other rail.';
       if (x > 3810) return 'Final descent. Watch for the last broken rails.';
       if (state.checkpoint && Math.abs(x - state.level.track.midpoint[0]) < 145) return 'Checkpoint. More gaps and fallen timber ahead.';
-      return 'Jump the amber-marked gaps and timber.';
+      return 'Amber marks hazards. Jump at blue ramps to change rails.';
     }
     if (state.arcade?.mode === 'ski') return 'Steer left and right. Tap or press Space to hop over rocks.';
     if (state.arcade?.mode === 'kite') return 'Steer in the updraft. Tap or press Space to boost.';
@@ -988,7 +983,6 @@
     const down = walkKeys.has('arrowdown') || walkKeys.has('s');
     const target = walkPointer && (walkPointer.moved || performance.now() - walkPointer.started >= walkDelay) ?
       [walkPointer.x, walkPointer.y] : undefined;
-    if (state.level.track) return { x: 0, y: walkTouch || Number(down) - Number(up), target };
     return { x: walkTouch || Number(right) - Number(left), y: Number(down) - Number(up), target };
   }
 
@@ -1004,7 +998,7 @@
         event.preventDefault();
         const exit = physics.nearbyExit(state, true);
         if (!event.repeat && exit && key === 'arrowup') traverse(false, exit);
-        else if (key === 'arrowup' && (state.arcade.mode === 'chef' || state.level.track)) walkKeys.add(key);
+        else if (key === 'arrowup' && state.arcade.mode === 'chef') walkKeys.add(key);
         else if (!event.repeat) arcadeInteract();
         return;
       }

@@ -17,7 +17,11 @@
     };
   }
 
-  function hopCart(game) {
+  function hopCart(state) {
+    const { arcade: game, level: { track }, player } = state;
+    if (track.crossovers.some(x => Math.abs(player.x - x) <= track.crossoverWindow)) {
+      game.transferLane = 1 - game.lane;
+    }
     game.jump = cartFlight;
     game.action = cartFlight + 0.06;
     game.queuedHop = false;
@@ -39,7 +43,7 @@
     if (!canAct(state)) return false;
     if (game.mode === 'cart') {
       if (!game.action) {
-        hopCart(game);
+        hopCart(state);
         return true;
       }
       game.queuedHop = true;
@@ -84,17 +88,20 @@
     return height + (dock.y - height) * merge;
   }
 
-  function rideCart(state, input, dt, exit) {
+  function rideCart(state, dt, exit) {
     const { player, arcade: game, level: { track } } = state;
     const oldX = player.x;
-    const midpoint = (railY(track, 0, player.x) + railY(track, 1, player.x)) / 2;
-    const direction = input.target ? Math.sign(input.target[1] - midpoint) : Math.sign(input.y);
-    if (direction && track.switches.some(switchX => Math.abs(player.x - switchX) <= 76)) {
-      game.lane = direction > 0 ? 1 : 0;
+    const height = railY(track, game.lane, oldX);
+    if (game.transferLane === undefined) {
+      player.vy = (height - player.y) * 9;
+      player.y += player.vy * Math.min(dt, 1 / 9);
+    } else {
+      const travel = 1 - game.jump / cartFlight;
+      const eased = travel * travel * (3 - 2 * travel);
+      const target = railY(track, game.transferLane, oldX);
+      player.vy = 0;
+      player.y = height + (target - height) * eased;
     }
-    const target = railY(track, game.lane, player.x);
-    player.vy = (target - player.y) * 9;
-    player.y += player.vy * Math.min(dt, 1 / 9);
     const grade = railY(track, game.lane, oldX + 18) - railY(track, game.lane, oldX - 18);
     const baseSpeed = 226 + clamp((oldX - 790) / 260, 0, 1) * 29 +
       clamp((oldX - 2400) / 330, 0, 1) * 8 + clamp((oldX - 3050) / 1100, 0, 1) * 63;
@@ -103,7 +110,7 @@
     if (oldX < track.midpoint[0] && player.x >= track.midpoint[0]) state.checkpoint = track.midpoint;
 
     const missingRail = track.gaps.some(gap => gap.lane === game.lane && player.x >= gap.start + 12 && player.x < gap.end - 8);
-    const hitsBlock = cartLift(game) < 24 && track.blocks.some(block =>
+    const hitsBlock = game.transferLane === undefined && cartLift(game) < 24 && track.blocks.some(block =>
       block.lane === game.lane && Math.abs(player.x - block.x) < 16);
     const hit = missingRail && !game.jump ? 'rail' : hitsBlock ? 'timber' : '';
     if (hit && physics.damage(state, hit) && state.status === 'playing') {
@@ -124,13 +131,19 @@
     const wasAirborne = game.jump > 0;
     game.jump = Math.max(0, game.jump - dt);
     if (game.mode === 'cart') {
-      game.landing = wasAirborne && !game.jump ? 0.18 : Math.max(0, (game.landing || 0) - dt);
-      if (game.queuedHop && !game.action) hopCart(game);
+      const landed = wasAirborne && !game.jump;
+      if (landed && game.transferLane !== undefined) {
+        game.lane = game.transferLane;
+        game.transferLane = undefined;
+        player.y = railY(state.level.track, game.lane, player.x);
+      }
+      game.landing = landed ? 0.18 : Math.max(0, (game.landing || 0) - dt);
+      if (game.queuedHop && !game.action) hopCart(state);
     }
     state.damageGrace = Math.max(0, state.damageGrace - dt);
     state.grounded = false;
     if (game.mode === 'cart') {
-      rideCart(state, input, dt, exit);
+      rideCart(state, dt, exit);
       return;
     }
     const steer = input.target ? clamp(distanceX(input.target[0], player.x, width) / 72, -1, 1) : input.x;
