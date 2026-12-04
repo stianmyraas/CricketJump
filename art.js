@@ -577,68 +577,37 @@
 
   function drawRails(ctx, track, left, right, lane, time) {
     const rail = (index, x) => OrdinaryArcade.railY(track, index, x) + 19;
-    for (const index of [0, 1]) {
-      const gaps = track.gaps.filter(gap => gap.lane === index && gap.start < right && gap.end > left);
-      for (let x = Math.ceil(left / 29) * 29; x <= right; x += 29) {
-        if (gaps.some(gap => x >= gap.start && x < gap.end)) continue;
-        const y = rail(index, x);
-        line(ctx, '#634837', 7, [[x - 7, y - 3], [x + 8, y + 12]]);
-      }
-      let from = left;
-      for (const gap of [...gaps, { start: right, end: right }]) {
-        if (gap.start > from) {
-          for (const offset of [0, 7]) {
-            const points = [[from, rail(index, from) + offset]];
-            for (let x = from + 21; x < gap.start; x += 21) points.push([x, rail(index, x) + offset]);
-            points.push([gap.start, rail(index, gap.start) + offset]);
-            line(ctx, offset ? '#705346' : index === lane ? '#e0c68f' : '#a79480', 3, points);
+    const runs = [
+      track.upper,
+      track.gaps.map((gap, i) => [i ? track.gaps[i - 1].end : 0, gap.start])
+        .concat([[track.gaps.at(-1).end, track.dock.x + 180]])
+    ];
+    for (const [laneIndex, segments] of runs.entries()) {
+      for (const [from, to] of segments) {
+        if (from > right || to < left) continue;
+        const start = Math.max(left, from);
+        const end = Math.min(right, to);
+        for (let x = Math.ceil(start / 29) * 29; x <= end; x += 29) {
+          const y = rail(laneIndex, x);
+          line(ctx, '#704d3b', 8, [[x - 8, y + 2], [x + 9, y + 9]]);
+          if (laneIndex && x % 58 === 0) {
+            line(ctx, '#50372f', 4, [[x - 10, y + 9], [x + 5, y + 57]]);
+            line(ctx, '#50372f', 4, [[x + 10, y + 9], [x - 5, y + 57]]);
           }
         }
-        from = Math.max(from, gap.end);
-      }
-      for (const gap of gaps) {
-        for (const x of [gap.start - 5, gap.end + 5]) {
-          const y = rail(index, x);
-          line(ctx, '#ed976f', 4, [[x, y - 6], [x, y + 8]]);
-        }
-      }
-    }
-    for (const x of track.crossovers) {
-      if (x < left - 40 || x > right + 40) continue;
-      for (const lane of [0, 1]) {
-        const y = rail(lane, x);
-        glow(ctx, x, y - 9, 45, time % 1200 < 770 ? '#7edde7a3' : '#7edde770');
-        line(ctx, '#acfbf0', 4, [[x - 25, y], [x - 6, y - 5], [x + 20, y - 18]]);
-        for (let i = 1; i <= 4; i++) {
-          const progress = i / 5;
-          const aim = x + 178 * progress;
-          const aimY = rail(lane, aim) * (1 - progress) + rail(1 - lane, aim) * progress;
-          ellipse(ctx, aim, aimY - 22 - Math.sin(progress * Math.PI) * 41, 2.5, 2.5, '#a6eee3a6');
-        }
-      }
-    }
-    const warning = (x, lane) => {
-      if (x < left - 50 || x > right + 65) return;
-      const y = rail(lane, x - 27);
-      glow(ctx, x - 27, y - 13, 25, '#f6ad595e');
-      line(ctx, '#fac276', 4, [[x - 35, y - 10], [x - 27, y - 19], [x - 19, y - 10]]);
-    };
-    for (const gap of track.gaps) {
-      warning(gap.start, gap.lane);
-      if (gap.start > right || gap.end < left) continue;
-      for (let i = 0; i < 5; i++) {
-        const x = gap.start - 12 + (gap.end - gap.start + 24) * i / 4;
-        const y = rail(gap.lane, x) - 24 - Math.sin(i / 4 * Math.PI) * 36;
-        ellipse(ctx, x, y, 2.8, 2.8, '#ffdb91bb');
+        const points = [[start, rail(laneIndex, start)]];
+        for (let x = start + 16; x < end; x += 16) points.push([x, rail(laneIndex, x)]);
+        points.push([end, rail(laneIndex, end)]);
+        line(ctx, '#2b2428', 9, points);
+        line(ctx, laneIndex === lane ? '#f1d29a' : '#ba9c78', 3, points);
       }
     }
     for (const block of track.blocks) {
-      warning(block.x - 42, block.lane);
-      if (block.x < left - 24 || block.x > right + 24) continue;
+      if (block.x < left - 26 || block.x > right + 26) continue;
       const y = rail(block.lane, block.x);
-      line(ctx, '#412a30', 13, [[block.x - 13, y - 6], [block.x + 12, y - 27]]);
-      line(ctx, '#b98261', 8, [[block.x - 14, y - 9], [block.x + 10, y - 28]]);
-      line(ctx, '#ebbf8c', 2, [[block.x - 12, y - 12], [block.x + 8, y - 30]]);
+      line(ctx, '#462b29', 16, [[block.x - 15, y - 7], [block.x + 12, y - 35]]);
+      line(ctx, '#b37a52', 11, [[block.x - 15, y - 9], [block.x + 10, y - 35]]);
+      line(ctx, '#e6b17d', 2, [[block.x - 13, y - 13], [block.x + 8, y - 35]]);
     }
     const [x, y] = track.midpoint;
     if (x >= left && x <= right) lantern(ctx, x, y - 35, time);
@@ -646,9 +615,8 @@
 
   function drawAcornCart(ctx, player, arcade, time) {
     const { x } = player;
-    const lift = OrdinaryArcade.cartLift(arcade);
-    const y = player.y - lift;
-    ellipse(ctx, x, player.y + 19, 33, 8, '#1e192773');
+    const y = player.y;
+    ellipse(ctx, x, y + 14, 32, 8, '#1e192773');
     if (arcade.landing > 0) {
       const travel = (0.18 - arcade.landing) * 180;
       for (let i = 0; i < 5; i++) ellipse(ctx, x - 24 - travel - i * 5,
@@ -674,6 +642,8 @@
     ellipse(ctx, x + 21, y + 1, 2.5, 2.5, '#f0cc8b');
   }
 
+  const clampCartPitch = velocity => Math.max(-0.19, Math.min(0.19, velocity / 1400));
+
   function drawTramway(ctx, state, cameraX, cameraY, time, width, height) {
     const { level, arcade, player } = state;
     const mist = ctx.createLinearGradient(0, 0, 0, height);
@@ -689,15 +659,15 @@
     }
     ctx.save();
     ctx.translate(-cameraX, -cameraY);
-    drawRails(ctx, level.track, Math.max(0, cameraX - 35), Math.min(level.width, cameraX + width + 35), arcade.transferLane ?? arcade.lane, time);
+    drawRails(ctx, level.track, Math.max(0, cameraX - 35), Math.min(level.width, cameraX + width + 35), arcade.lane, time);
     const [exit] = level.exits;
     if (!state.closedExits.has(exit)) portal(ctx, exit, time, true, exit.title);
     if (state.damageGrace > 0) ctx.globalAlpha = 0.55 + 0.25 * Math.sin(time / 75);
     const ahead = OrdinaryArcade.railY(level.track, arcade.lane, player.x + 18);
     const behind = OrdinaryArcade.railY(level.track, arcade.lane, player.x - 18);
-    const pivot = player.y - OrdinaryArcade.cartLift(arcade);
+    const pivot = player.y;
     ctx.translate(player.x, pivot);
-    ctx.rotate(Math.atan2(ahead - behind, 36) * 0.65);
+    ctx.rotate(arcade.onRail ? Math.atan2(ahead - behind, 36) * 0.75 : clampCartPitch(player.vy));
     ctx.translate(-player.x, -pivot);
     drawAcornCart(ctx, player, arcade, time);
     ctx.restore();
@@ -768,8 +738,15 @@
     const x = player.x;
     const y = player.y - lift;
     if (skiing) {
+      ctx.translate(x, y);
+      ctx.rotate(-player.vx / 360);
+      ctx.translate(-x, -y);
       for (const offset of [-9, 9]) line(ctx, '#e9ad66', 5, [[x + offset, y - 4], [x + offset + 3, y + 24]]);
-    } else if (!cooking) {
+    } else if (cooking) {
+      ctx.translate(x, y);
+      ctx.rotate(arcade.angle);
+      ctx.translate(-x, -y);
+    } else {
       line(ctx, '#d4cdb0', 1.5, [[x, y], [x - 24, y - 48], [x + 22, y - 48], [x, y]]);
       ctx.fillStyle = '#db8c78';
       ctx.beginPath();
@@ -779,7 +756,7 @@
       ctx.lineTo(x - 30, y - 51);
       ctx.fill();
     }
-    cricket(ctx, { ...player, y }, 'air', time, false);
+    cricket(ctx, { ...player, y, vx: cooking ? 0 : player.vx, vy: cooking ? 0 : player.vy, facing: 1 }, 'air', time, false);
     if (cooking) {
       for (const offset of [-7, 0, 7]) ellipse(ctx, x + 9 + offset, y - 19, 6, 6, '#f1e5ce');
       line(ctx, '#e3c9a5', 4, [[x + 1, y - 15], [x + 17, y - 15]]);

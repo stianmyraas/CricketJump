@@ -86,37 +86,33 @@ test('the current adventure routes the pantry through the tramway while old save
   assert.equal(world.pantry.exits[0].to, 'gate');
 });
 
-test('only a jump at a blue crossover changes rails', () => {
+test('the cart lands on a higher rail only if its physical jump reaches it', () => {
   const level = NinjaWorld.generate(501, 6).cart;
-  for (const crossover of level.track.crossovers) {
-    for (const lane of [0, 1]) {
-      const state = start(level);
-      state.arcade.lane = lane;
-      state.player.x = crossover;
-      state.player.y = arcade.railY(level.track, lane, crossover);
-      arcade.step(state, { x: 0, y: lane === 0 ? 1 : -1 }, dt);
-      assert.equal(state.arcade.lane, lane);
-      assert.ok(arcade.act(state));
-      assert.equal(state.arcade.transferLane, 1 - lane);
-      for (let frame = 0; frame < 98; frame++) arcade.step(state, { x: 0, y: 0 }, dt);
-      assert.equal(state.arcade.lane, 1 - lane);
-      assert.equal(state.arcade.transferLane, undefined);
-      assert.equal(state.health, 5);
-    }
-  }
-  const missed = start(level);
-  missed.player.x = level.track.crossovers[0] - level.track.crossoverWindow - 10;
-  assert.ok(arcade.act(missed));
-  assert.equal(missed.arcade.transferLane, undefined);
+  const takeoff = 1110;
+  const run = hold => {
+    const state = start(level);
+    state.player.x = takeoff;
+    state.player.y = arcade.railY(level.track, 1, takeoff);
+    assert.ok(arcade.act(state));
+    for (let frame = 0; frame < 140 && !state.arcade.onRail; frame++) arcade.step(state, { hold }, dt);
+    assert.equal(state.health, 5);
+    return state.arcade.lane;
+  };
+  assert.equal(run(false), 1);
+  assert.equal(run(true), 0);
 });
 
-test('hitting an open gap costs health', () => {
+test('rolling off a broken rail drops the cart before costing health', () => {
   const state = start(NinjaWorld.generate(501, 6).cart);
-  const gap = state.level.track.gaps.find(gap => gap.lane === state.arcade.lane);
-  state.player.x = gap.start + 13;
-  arcade.step(state, { x: 0, y: 0 }, dt);
+  const gap = state.level.track.gaps[0];
+  state.player.x = gap.start + 8;
+  state.player.y = arcade.railY(state.level.track, 1, state.player.x);
+  arcade.step(state, { hold: false }, dt);
+  assert.equal(state.health, 5);
+  assert.equal(state.arcade.onRail, false);
+  for (let frame = 0; frame < 100 && state.health === 5; frame++) arcade.step(state, { hold: false }, dt);
   assert.equal(state.health, 4);
-  assert.ok(state.arcade.jump > 0);
+  assert.ok(state.arcade.onRail);
 });
 
 test('timed hops clear the whole tramway and the halfway save resumes on the rails', () => {
@@ -125,12 +121,12 @@ test('timed hops clear the whole tramway and the halfway save resumes on the rai
     const level = levels.cart;
     const state = start(level);
     let hops = 0;
-    for (let frame = 0; frame < 2800 && state.closedExits.size && state.status === 'playing'; frame++) {
+    for (let frame = 0; frame < 3400 && state.closedExits.size && state.status === 'playing'; frame++) {
       const jumpGap = level.track.gaps.some(gap => gap.lane === state.arcade.lane &&
-        gap.start - state.player.x >= 0 && gap.start - state.player.x < 30);
+        gap.start - state.player.x >= 0 && gap.start - state.player.x < 24);
       const jumpBlock = level.track.blocks.some(block => block.lane === state.arcade.lane &&
-        block.x - state.player.x >= 0 && block.x - state.player.x < 60);
-      if ((jumpGap || jumpBlock) && !state.arcade.action && arcade.act(state)) hops++;
+        block.x - state.player.x >= 0 && block.x - state.player.x < 62);
+      if ((jumpGap || jumpBlock) && state.arcade.onRail && arcade.act(state)) hops++;
       arcade.step(state, { x: 0, y: 0 }, dt);
     }
     assert.ok(hops >= 5);
@@ -160,21 +156,38 @@ test('the side-scrolling course keeps old halfway saves and rolls toward the doc
   assert.equal(arcade.railY(level.track, 1, exit.x), exit.y);
 });
 
-test('cart jumps buffer near landing and the finale accelerates', () => {
-  const level = NinjaWorld.generate(501, 6).cart;
-  const state = start(level);
-  arcade.step(state, { x: 0, y: 0 }, dt);
-  const openingSpeed = state.player.vx;
+test('a buffered jump waits for contact with the rail', () => {
+  const state = start(NinjaWorld.generate(501, 6).cart);
+  arcade.step(state, { hold: false }, dt);
   assert.ok(arcade.act(state));
   assert.equal(arcade.act(state), false);
-  state.arcade.jump = 0.06;
-  state.arcade.action = 0.12;
+  const apex = state.player.y;
+  for (let frame = 0; frame < 82; frame++) arcade.step(state, { hold: false }, dt);
+  assert.ok(state.player.y < apex);
   assert.ok(arcade.act(state));
   assert.equal(state.arcade.takeoffs, 1);
-  for (let frame = 0; frame < 17; frame++) arcade.step(state, { x: 0, y: 0 }, dt);
+  for (let frame = 0; frame < 18; frame++) arcade.step(state, { hold: false }, dt);
   assert.equal(state.arcade.takeoffs, 2);
-  assert.equal(state.arcade.queuedHop, false);
-  state.player.x = 4080;
-  arcade.step(state, { x: 0, y: 0 }, dt);
-  assert.ok(state.player.vx > openingSpeed + 70);
+});
+
+test('skiing accelerates downhill and carving controls speed', () => {
+  const straight = start(world.frost);
+  const turning = start(world.frost);
+  for (let frame = 0; frame < 84; frame++) {
+    arcade.step(straight, { x: 0, y: 0 }, dt);
+    arcade.step(turning, { x: 1, y: 0 }, dt);
+  }
+  assert.ok(straight.player.vy > turning.player.vy + 80);
+});
+
+test('Chef Cricket rotates, thrusts, and coasts with momentum across the arena edge', () => {
+  const state = start(world.pantry);
+  state.arcade.ants = [{ x: 35, y: 600, heading: 0, phase: 0, speed: 0 }];
+  for (let frame = 0; frame < 50; frame++) arcade.step(state, { x: 1, y: 0 }, dt);
+  assert.ok(Math.abs(state.arcade.angle) < 0.1);
+  for (let frame = 0; frame < 48; frame++) arcade.step(state, { x: 0, y: -1 }, dt);
+  assert.ok(state.player.vx > 100);
+  state.player.x = 535;
+  for (let frame = 0; frame < 10; frame++) arcade.step(state, { x: 0, y: 0 }, dt);
+  assert.ok(state.player.x < 25 && state.player.vx > 95);
 });

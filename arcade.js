@@ -1,7 +1,7 @@
 (function (root) {
   const physics = typeof module === 'object' ? require('./physics.js').CricketPhysics : CricketPhysics;
-  const cartFlight = 0.76;
-  const cartBuffer = 0.17;
+  const cartBuffer = 0.15;
+  const cartHold = 0.19;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const wrap = (value, width) => (value % width + width) % width;
   const distanceX = (a, b, width) => wrap(a - b + width / 2, width) - width / 2;
@@ -12,47 +12,38 @@
     const lane = level.track ?
       Number((player?.y ?? level.camp[1]) > (level.track.lanes[0] + level.track.lanes[1]) / 2) : undefined;
     return {
-      mode, action: 0, jump: 0, lane, angle: -Math.PI / 2, cakes: [],
+      mode, action: 0, jump: 0, lane, onRail: Boolean(level.track), angle: -Math.PI / 2, cakes: [],
       ants: (level.ants || []).map(ant => ({ ...ant })), elapsed: 0
     };
   }
 
   function hopCart(state) {
-    const { arcade: game, level: { track }, player } = state;
-    if (track.crossovers.some(x => Math.abs(player.x - x) <= track.crossoverWindow)) {
-      game.transferLane = 1 - game.lane;
-    }
-    game.jump = cartFlight;
-    game.action = cartFlight + 0.06;
-    game.queuedHop = false;
+    const { arcade: game, player } = state;
+    game.onRail = false;
+    game.airTime = 0;
+    game.queuedHop = 0;
     game.takeoffs = (game.takeoffs || 0) + 1;
-  }
-
-  function cartLift(game) {
-    return game.jump ? Math.sin(game.jump / cartFlight * Math.PI) * 65 : 0;
+    player.vy = -530;
   }
 
   function canAct(state) {
     const game = state.arcade;
     if (!game || state.status !== 'playing' || state.closedExits.size === 0 && state.grounded) return false;
-    return game.mode === 'cart' ? game.action <= cartBuffer && !game.queuedHop : !game.action;
+    return game.mode === 'cart' ? game.onRail || game.airTime > 0.23 && !game.queuedHop : !game.action;
   }
 
   function act(state, target) {
     const game = state.arcade;
     if (!canAct(state)) return false;
     if (game.mode === 'cart') {
-      if (!game.action) {
-        hopCart(state);
-        return true;
-      }
-      game.queuedHop = true;
+      if (game.onRail) hopCart(state);
+      else game.queuedHop = cartBuffer;
       return true;
     }
     if (game.mode === 'chef') {
       const { player, level } = state;
       const dx = target ? distanceX(target[0], player.x, level.width) : Math.cos(game.angle);
-      const dy = target ? target[1] - player.y : Math.sin(game.angle);
+      const dy = target ? distanceX(target[1], player.y, level.height - 256) : Math.sin(game.angle);
       const magnitude = Math.hypot(dx, dy);
       if (!magnitude) return false;
       game.angle = Math.atan2(dy, dx);
@@ -88,34 +79,70 @@
     return height + (dock.y - height) * merge;
   }
 
-  function rideCart(state, dt, exit) {
+  function hasRail(track, lane, x) {
+    if (!lane) return track.upper.some(([start, end]) => x >= start && x <= end);
+    return !track.gaps.some(gap => x >= gap.start + 7 && x < gap.end - 7);
+  }
+
+  function landCart(state, lane) {
+    const { arcade: game, level: { track }, player } = state;
+    game.lane = lane;
+    game.onRail = true;
+    game.landing = 0.18;
+    player.y = railY(track, lane, player.x);
+    player.vy = 0;
+    if (game.queuedHop > 0) hopCart(state);
+  }
+
+  function rideCart(state, input, dt, exit) {
     const { player, arcade: game, level: { track } } = state;
+    game.landing = Math.max(0, (game.landing || 0) - dt);
+    game.queuedHop = Math.max(0, (game.queuedHop || 0) - dt);
     const oldX = player.x;
-    const height = railY(track, game.lane, oldX);
-    if (game.transferLane === undefined) {
-      player.vy = (height - player.y) * 9;
-      player.y += player.vy * Math.min(dt, 1 / 9);
-    } else {
-      const travel = 1 - game.jump / cartFlight;
-      const eased = travel * travel * (3 - 2 * travel);
-      const target = railY(track, game.transferLane, oldX);
-      player.vy = 0;
-      player.y = height + (target - height) * eased;
+    const oldY = player.y;
+    const slope = railY(track, game.lane, oldX + 18) - railY(track, game.lane, oldX - 18);
+    const pace = 240 + clamp((oldX - 800) / 650, 0, 1) * 26 + clamp((oldX - 4000) / 1500, 0, 1) * 60;
+    if (game.onRail || !player.vx) {
+      const target = pace + clamp(slope * 4, -25, 31);
+      player.vx = player.vx ? player.vx + (target - player.vx) * 3 * dt : target;
     }
-    const grade = railY(track, game.lane, oldX + 18) - railY(track, game.lane, oldX - 18);
-    const baseSpeed = 226 + clamp((oldX - 790) / 260, 0, 1) * 29 +
-      clamp((oldX - 2400) / 330, 0, 1) * 8 + clamp((oldX - 3050) / 1100, 0, 1) * 63;
-    player.vx = baseSpeed + clamp(grade * 3.2, -22, 24);
     player.x += player.vx * dt;
     if (oldX < track.midpoint[0] && player.x >= track.midpoint[0]) state.checkpoint = track.midpoint;
 
-    const missingRail = track.gaps.some(gap => gap.lane === game.lane && player.x >= gap.start + 12 && player.x < gap.end - 8);
-    const hitsBlock = game.transferLane === undefined && cartLift(game) < 24 && track.blocks.some(block =>
-      block.lane === game.lane && Math.abs(player.x - block.x) < 16);
-    const hit = missingRail && !game.jump ? 'rail' : hitsBlock ? 'timber' : '';
-    if (hit && physics.damage(state, hit) && state.status === 'playing') {
-      game.jump = 0.46;
-      game.action = Math.max(game.action, game.jump);
+    if (game.onRail && hasRail(track, game.lane, player.x)) {
+      player.y = railY(track, game.lane, player.x);
+    } else {
+      if (game.onRail) game.airTime = 0;
+      game.onRail = false;
+      game.airTime += dt;
+      player.vy += (input.hold && player.vy < 0 && game.airTime < cartHold ? 480 : 1450) * dt;
+      player.y += player.vy * dt;
+      if (player.vy >= 0) {
+        for (const lane of [0, 1]) {
+          const floor = railY(track, lane, player.x);
+          if (oldY <= railY(track, lane, oldX) + 0.5 && player.y >= floor && hasRail(track, lane, player.x)) {
+            landCart(state, lane);
+            break;
+          }
+        }
+      }
+    }
+    if (player.y > railY(track, 1, player.x) + 91) {
+      if (physics.damage(state, 'rail', true) && state.status === 'playing') {
+        const gap = track.gaps.find(gap => player.x >= gap.start && player.x < gap.end);
+        if (gap) player.x = gap.end + 8;
+        game.queuedHop = 0;
+        landCart(state, 1);
+      }
+    }
+    for (const block of track.blocks) {
+      const offset = player.y - railY(track, block.lane, player.x);
+      if (Math.abs(player.x - block.x) < 21 && offset > -25 && offset < 13 &&
+          physics.damage(state, 'timber') && state.status === 'playing' && game.onRail) {
+        game.onRail = false;
+        game.airTime = 0;
+        player.vy = -240;
+      }
     }
     if (state.status === 'playing' && player.x >= exit.x) finish(state, exit);
   }
@@ -128,34 +155,34 @@
     const [exit] = level.exits;
     game.elapsed += dt;
     game.action = Math.max(0, game.action - dt);
-    const wasAirborne = game.jump > 0;
     game.jump = Math.max(0, game.jump - dt);
-    if (game.mode === 'cart') {
-      const landed = wasAirborne && !game.jump;
-      if (landed && game.transferLane !== undefined) {
-        game.lane = game.transferLane;
-        game.transferLane = undefined;
-        player.y = railY(state.level.track, game.lane, player.x);
-      }
-      game.landing = landed ? 0.18 : Math.max(0, (game.landing || 0) - dt);
-      if (game.queuedHop && !game.action) hopCart(state);
-    }
     state.damageGrace = Math.max(0, state.damageGrace - dt);
     state.grounded = false;
     if (game.mode === 'cart') {
-      rideCart(state, dt, exit);
+      rideCart(state, input, dt, exit);
       return;
     }
-    const steer = input.target ? clamp(distanceX(input.target[0], player.x, width) / 72, -1, 1) : input.x;
-    const speed = game.mode === 'ski' ? 247 : 192;
-    const directionY = input.target ? clamp((input.target[1] - player.y) / 68, -1, 1) : input.y;
-    player.vx += (steer * speed - player.vx) * Math.min(1, 7 * dt);
-    player.x = wrap(player.x + player.vx * dt, width);
-
     if (game.mode === 'chef') {
-      player.vy += (directionY * speed - player.vy) * Math.min(1, 7 * dt);
-      player.y = clamp(player.y + player.vy * dt, 160, level.height - 96);
-      if (Math.hypot(player.vx, player.vy) > 22) game.angle = Math.atan2(player.vy, player.vx);
+      const minY = 160;
+      const extent = level.height - minY - 96;
+      const wrapY = value => minY + wrap(value - minY, extent);
+      const dx = input.target && distanceX(input.target[0], player.x, width);
+      const dy = input.target && distanceX(input.target[1], player.y, extent);
+      const steer = input.target && Math.hypot(dx, dy) > 20;
+      if (steer) game.angle = Math.atan2(dy, dx);
+      else game.angle += (input.x || 0) * 3.7 * dt;
+      const thrust = steer || input.y < 0;
+      const damping = Math.exp(-(input.y > 0 ? 5 : 0.48) * dt);
+      const power = thrust ? 325 * dt : 0;
+      player.vx = (player.vx + Math.cos(game.angle) * power) * damping;
+      player.vy = (player.vy + Math.sin(game.angle) * power) * damping;
+      const speed = Math.hypot(player.vx, player.vy);
+      if (speed > 230) {
+        player.vx *= 230 / speed;
+        player.vy *= 230 / speed;
+      }
+      player.x = wrap(player.x + player.vx * dt, width);
+      player.y = wrapY(player.y + player.vy * dt);
       for (const ant of game.ants) {
         ant.heading += Math.sin(game.elapsed * 1.1 + ant.phase) * dt * 1.05;
         ant.x = wrap(ant.x + Math.cos(ant.heading) * ant.speed * dt, width);
@@ -164,13 +191,13 @@
           ant.y = clamp(ant.y, 170, level.height - 105);
           ant.heading = -ant.heading;
         }
-        if (Math.hypot(distanceX(ant.x, player.x, width), ant.y - player.y) < 33) physics.damage(state, 'ant');
+        if (Math.hypot(distanceX(ant.x, player.x, width), distanceX(ant.y, player.y, extent)) < 33) physics.damage(state, 'ant');
       }
       for (const cake of game.cakes) {
         cake.x = wrap(cake.x + cake.vx * dt, width);
-        cake.y += cake.vy * dt;
+        cake.y = wrapY(cake.y + cake.vy * dt);
         cake.life -= dt;
-        const hit = game.ants.findIndex(ant => Math.hypot(distanceX(ant.x, cake.x, width), ant.y - cake.y) < 28);
+        const hit = game.ants.findIndex(ant => Math.hypot(distanceX(ant.x, cake.x, width), distanceX(ant.y, cake.y, extent)) < 28);
         if (hit >= 0) {
           game.ants.splice(hit, 1);
           cake.life = 0;
@@ -182,8 +209,17 @@
     }
 
     const skiing = game.mode === 'ski';
-    player.vy = skiing ? 285 : game.jump ? -260 : -130;
-    if (!skiing) state.stamina = Math.min(100, state.stamina + 13 * dt);
+    const steer = input.target ? clamp(distanceX(input.target[0], player.x, width) / 72, -1, 1) : input.x;
+    const speed = skiing ? 265 : 192;
+    player.vx += (steer * speed - player.vx) * Math.min(1, (skiing ? 4 : 7) * dt);
+    player.x = wrap(player.x + player.vx * dt, width);
+    if (skiing) {
+      const downhill = 325 - 133 * Math.abs(player.vx) / speed;
+      player.vy += (downhill - player.vy) * 3.25 * dt;
+    } else {
+      player.vy = game.jump ? -260 : -130;
+      state.stamina = Math.min(100, state.stamina + 13 * dt);
+    }
     player.y += player.vy * dt;
     for (const obstacle of level.obstacles) {
       const near = Math.hypot(distanceX(obstacle.x, player.x, width), obstacle.y - player.y) < obstacle.radius + 13;
@@ -192,5 +228,5 @@
     if (state.status === 'playing' && (skiing ? player.y >= exit.y : player.y <= exit.y)) finish(state, exit);
   }
 
-  root.OrdinaryArcade = { create, act, step, railY, cartLift, canAct };
+  root.OrdinaryArcade = { create, act, step, railY, canAct, hasRail };
 })(typeof module === 'object' ? module.exports : globalThis);

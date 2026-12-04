@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Rebuilt the cart ride around physical jumps, higher rail landings, and hold-to-jump-higher input. Added ski carving and coast-and-thrust movement in the pantry.
+
 - Replaced manual tramway track switches with timed jumps at blue crossover ramps.
 
 - Added a gentler opening, marked gap approaches, fallen timber, buffered jumps, and a faster final descent to the Acorn Tramway.

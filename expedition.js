@@ -179,30 +179,26 @@
     }));
     if (!withCart) return { hush: ninja, frost, pantry, gate };
     const cart = course('Cart Cricket · Acorn Tramway', 'cart', 'gate', 1, 540, 0, 0, -1);
-    cart.width = 4720;
+    cart.width = 6060;
     cart.vertical = false;
-    const lanes = [260, 402];
-    const mirrored = random(2);
-    const side = lane => lane ^ mirrored;
-    cart.camp = [260, lanes[side(0)]];
-    Object.assign(cart.exits[0], { x: 4450, y: 338 });
-    const midpoint = [2360, lanes[side(0)]];
+    const lanes = [245, 355];
+    cart.camp = [260, lanes[1]];
+    const dock = { x: 5830, y: 355, start: 5700 };
+    Object.assign(cart.exits[0], { x: dock.x, y: dock.y });
+    const midpoint = [2360, lanes[1]];
     cart.checkpoints = [cart.camp, midpoint];
     cart.track = {
-      lanes, midpoint, dock: { x: 4450, y: 338, start: 4320 },
-      profile: [[0, 0], [420, 0], [700, 26], [1020, 48], [1330, -25], [1640, -64],
-        [1970, -27], [2360, 0], [2570, 22], [2820, 52], [3140, 9], [3380, -33],
-        [3700, -26], [3920, 18], [4230, 39], [4510, 17], [4720, 17]],
-      // An easy first gap, mixed hazards before the lantern, then a fast final descent.
-      crossovers: [700, 1310, 2390, 3440], crossoverWindow: 32,
-      blocks: [[960, 0], [1945, 0], [2170, 1], [3050, 0], [3550, 1], [3840, 0]]
-        .map(([x, lane]) => ({ x, lane: side(lane) })),
-      gaps: [
-        [525, 612, 0], [995, 1108, 1], [1135, 1255, 0], [1580, 1714, 0], [1580, 1714, 1],
-        [1850, 1940, 1], [2170, 2286, 0], [2660, 2760, 0], [2860, 2980, 1],
-        [3265, 3405, 0], [3265, 3405, 1], [3550, 3655, 0], [3895, 4003, 1],
-        [4190, 4310, 0], [4190, 4310, 1]
-      ].map(([start, end, lane]) => ({ start, end, lane: side(lane) }))
+      lanes, midpoint, dock,
+      profile: [[0, 0], [480, 0], [940, 58], [1120, 20], [1500, -28], [1840, 0],
+        [2110, 38], [2360, 0], [2600, -50], [2910, 35], [3335, -20],
+        [3690, 32], [4020, -35], [4350, 35], [4690, 18], [5060, -51],
+        [5310, 26], [5690, 52], [5830, 0], [6060, 0]],
+      upper: [[1190, 1540], [2900, 3220], [4400, 4730], [5270, 5490]],
+      blocks: [[980, 1], [1535, 1], [2140, 1], [3030, 0], [3470, 1], [4710, 1], [5325, 0]]
+        .map(([x, lane]) => ({ x, lane })),
+      gaps: [[690, 786], [1310, 1420], [1780, 1920], [2675, 2810],
+        [3170, 3280], [3720, 3860], [4170, 4300], [4940, 5070], [5480, 5620]]
+        .map(([start, end]) => ({ start, end, lane: 1 }))
     };
     return { hush: ninja, frost, pantry, cart, gate };
   }

@@ -25,7 +25,8 @@
     const savedX = saved?.checkpoint?.[0];
     const climb = level.climbs?.find(candidate => candidate.formerLanternX === savedX);
     const savedY = saved?.checkpoint?.[1];
-    const formerCartCheckpoint = level.track && savedY === level.track.midpoint[0] && [162, 378].includes(savedX);
+    const formerCartCheckpoint = level.track &&
+      (savedX === level.track.midpoint[0] || savedY === level.track.midpoint[0] && [162, 378].includes(savedX));
     const checkpoint = level.checkpoints?.find(([x, y]) => x === savedX && y === savedY) ||
       (formerCartCheckpoint ? level.track.midpoint : undefined) ||
       (!level.vertical && level.checkpoints?.find(([x]) => x === (climb?.x ?? savedX))) || undefined;

@@ -49,6 +49,7 @@
   const walkControls = document.querySelector('#walk-controls');
   const walkKeys = new Set();
   let walkTouch = 0;
+  let cartButtonDown = false;
   let walkPointer;
   let lastSwordTap;
   let aim;
@@ -395,6 +396,7 @@
     clearAim();
     walkKeys.clear();
     walkTouch = 0;
+    cartButtonDown = false;
     walkPointer = undefined;
     lastSwordTap = undefined;
     overlay.replaceChildren();
@@ -715,16 +717,15 @@
   }
 
   function openingHint() {
-    if (state.arcade?.mode === 'chef') return state.arcade.ants.length + ' ants left. Tap an ant to throw food, or move and press Space.';
+    if (state.arcade?.mode === 'chef') return state.arcade.ants.length + ' ants left. Hold the field to thrust, tap to throw. On keyboard, turn with ← / →, thrust with ↑, and throw with Space.';
     if (state.level.track) {
       const { x } = state.player;
-      if (x < 650) return 'Tap or press Space at the amber markers to jump the gap.';
-      if (x < 880) return 'Jump at a blue ramp to land on the other rail.';
-      if (x > 3810) return 'Final descent. Watch for the last broken rails.';
-      if (state.checkpoint && Math.abs(x - state.level.track.midpoint[0]) < 145) return 'Checkpoint. More gaps and fallen timber ahead.';
-      return 'Amber marks hazards. Jump at blue ramps to change rails.';
+      if (x < 760) return 'Tap or press Space near the edge to jump.';
+      if (x < 1290) return 'Hold your jump to reach the high rail.';
+      if (state.checkpoint && Math.abs(x - state.level.track.midpoint[0]) < 120) return 'Checkpoint';
+      return '';
     }
-    if (state.arcade?.mode === 'ski') return 'Steer left and right. Tap or press Space to hop over rocks.';
+    if (state.arcade?.mode === 'ski') return 'Carve left and right to slow down. Point downhill to pick up speed. Tap or press Space to hop.';
     if (state.arcade?.mode === 'kite') return 'Steer in the updraft. Tap or press Space to boost.';
 
     if (inOrigin()) {
@@ -789,7 +790,7 @@
       }
     }
     if (state.arcade) {
-      arcadeAction.disabled = !OrdinaryArcade.canAct(state) || Boolean(exit);
+      arcadeAction.disabled = (!state.level.track && !OrdinaryArcade.canAct(state)) || Boolean(exit);
       const message = exit ? 'The exit is open.' : openingHint();
       if (hint.textContent !== message) hint.textContent = message;
       return;
@@ -854,6 +855,7 @@
       canWalk: Math.hypot(state.player.x - x, state.player.y - y) > targetRadius
     };
     field.setPointerCapture(event.pointerId);
+    if (state.level.track) arcadeInteract();
   });
 
   function updateGesture(event) {
@@ -895,7 +897,7 @@
       const shortPress = now - walkPointer.started < walkDelay && !walkPointer.moved;
       walkPointer = undefined;
       if (state.arcade) {
-        if (shortPress) arcadeInteract(point(event));
+        if (shortPress && !state.level.track) arcadeInteract(point(event));
         return;
       }
       if (!shortPress || !state.combat) {
@@ -941,6 +943,7 @@
   window.addEventListener('blur', () => {
     walkKeys.clear();
     walkTouch = 0;
+    cartButtonDown = false;
     walkPointer = undefined;
     lastSwordTap = undefined;
   });
@@ -977,6 +980,7 @@
   }
 
   function arcadeInput() {
+    if (state.level.track) return { hold: walkKeys.has(' ') || walkKeys.has('arrowup') || !!walkPointer || cartButtonDown };
     const left = walkKeys.has('arrowleft') || walkKeys.has('a');
     const right = walkKeys.has('arrowright') || walkKeys.has('d');
     const up = walkKeys.has('arrowup') || walkKeys.has('w');
@@ -986,7 +990,18 @@
     return { x: walkTouch || Number(right) - Number(left), y: Number(down) - Number(up), target };
   }
 
-  arcadeAction.addEventListener('click', () => arcadeInteract());
+  arcadeAction.addEventListener('pointerdown', event => {
+    if (!state.level.track) return;
+    arcadeAction.setPointerCapture(event.pointerId);
+    cartButtonDown = true;
+    arcadeInteract();
+  });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    arcadeAction.addEventListener(event, () => { cartButtonDown = false; });
+  }
+  arcadeAction.addEventListener('click', event => {
+    if (!state.level.track || event.detail === 0) arcadeInteract();
+  });
   camp.addEventListener('click', recover);
   passage.addEventListener('click', () => traverse());
   document.querySelector('#map').addEventListener('click', () => renderScreen('map'));
@@ -999,7 +1014,10 @@
         const exit = physics.nearbyExit(state, true);
         if (!event.repeat && exit && key === 'arrowup') traverse(false, exit);
         else if (key === 'arrowup' && state.arcade.mode === 'chef') walkKeys.add(key);
-        else if (!event.repeat) arcadeInteract();
+        else {
+          if (state.level.track) walkKeys.add(key);
+          if (!event.repeat) arcadeInteract();
+        }
         return;
       }
       if (key === 'w' || key === 's') {

@@ -15,9 +15,9 @@ Choose **Adventure Mode → New Game** to start in Surface Meadow as a regular c
 New Adventures follow a one-way route. Finish each challenge and press **↑** or tap the exit to continue.
 
 - **Ninja Cricket · Root Shaft.** Use slingshot jumps and the sword to climb out.
-- **Ski Cricket · Frost Chute.** Steer downhill and hop over snow-covered obstacles with **Space** or a tap.
-- **Chef Cricket · Ant Pantry.** Move with the arrows or by holding a point on the field. Tap an ant to throw food toward it, or press **Space** to throw in your direction of travel.
-- **Cart Cricket · Acorn Tramway.** Ride an acorn-shell cart from left to right. Tap or press **Space** to jump at amber markers. Jump at a blue ramp to land on the other track. The ride builds from simple gaps to fallen timber and a faster final descent. A lantern halfway along the track saves your place.
+- **Ski Cricket · Frost Chute.** Point downhill to build speed. Carve sideways to slow down, and hop over snow-covered obstacles with **Space** or a tap.
+- **Chef Cricket · Ant Pantry.** Turn with **← / →**, thrust with **↑**, brake with **↓**, and throw food with **Space**. On touch, hold the field to thrust toward your finger, or tap to throw. The cricket coasts and wraps around the arena.
+- **Cart Cricket · Acorn Tramway.** Ride an acorn-shell cart from left to right. Tap or press **Space** near a rail edge to jump. Hold longer for more height. Land on a higher rail to take that route. The ride builds from simple gaps to fallen timber and a faster final descent. A lantern halfway along the track saves your place.
 - **Kite Cricket · Daybreak Shaft.** Steer upward through brambles. Tap or press **Space** to spend stamina on a boost.
 
 The challenge layouts are seeded. **Continue** resumes the same stage and layout. Earlier Adventure saves keep their original route. **Start exploring** opens the older expedition separately.
