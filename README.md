@@ -14,6 +14,8 @@ Choose **Adventure Mode → New Game** to start in Surface Meadow as a regular c
 
 New Adventures follow a one-way route. Finish each challenge and press **↑** or tap the exit to continue.
 
+Walk to the gear rack in each section and press **↑** or tap **Suit up** to start. Once the challenge is complete, walk to the exit and press **↑** or tap the passage prompt.
+
 - **Parkour Cricket · Root Shaft.** Climb either side of rock pillars, dodge spiders and spikes, and knock loose objects into predators. The branches reconnect before the ski exit. Rest at lantern ledges along the climb.
 - **Ski Cricket · Frost Chute.** Point downhill to build speed. Carve sideways to slow down, and hop over snow-covered obstacles with **Space** or a tap.
 - **Chef Cricket · Ant Pantry.** Turn with **← / →**, thrust with **↑**, brake with **↓**, and throw food with **Space**. On touch, hold the field to thrust toward your finger, or tap to throw. The cricket coasts and wraps around the arena.

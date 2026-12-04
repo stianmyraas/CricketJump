@@ -596,6 +596,21 @@ async function main() {
     ]) {
       await click(choice);
       await label(chapter);
+      if (choice !== 'Opening and Training Hall') {
+        const hintIs = text => 'document.querySelector("#hint").textContent === ' + JSON.stringify(text);
+        await until(hintIs('Walk to the gear rack.'));
+        await pressUp();
+        await until(hintIs('Walk to the gear rack.'));
+        const key = choice.startsWith('Cannon') ? 'ArrowLeft' : 'ArrowRight';
+        await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key });
+        await until('!document.querySelector("#passage").hidden && document.querySelector("#passage").textContent === "Suit up"');
+        await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key });
+        await pressUp();
+        await until('document.querySelector("#passage").hidden');
+        if (choice.startsWith('Cannon')) {
+          await until('!document.querySelector("#cannon-controls").hidden');
+        }
+      }
       await evaluate('document.querySelector("#pause").click()');
       await click('Choose another section');
       await heading('Test Mode');

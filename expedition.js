@@ -197,6 +197,7 @@
     const cannon = course('Cannon Cricket · Shale Gate', 'cannon', 'gate', 1, 495, 429, 429, 1);
     cannon.width = 1320;
     cannon.camp[0] = 90;
+    cannon.checkpoints = [cannon.camp];
     cannon.exits[0].x = 1250;
     cannon.battery = {
       muzzle: [105, 398],

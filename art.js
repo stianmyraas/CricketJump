@@ -840,7 +840,56 @@
     ctx.restore();
   }
 
+  const gearColors = {
+    ski: '#8ac7de', chef: '#f7e6c1', cart: '#d4a16b', cannon: '#aebd84', kite: '#c195c1', parkour: '#dd9165'
+  };
+
+  function drawSectionWalk(ctx, state, camera, cameraY, time, width, height, activeExit, walkTarget) {
+    const { level, player, sectionWalk } = state;
+    const { min, max, station } = sectionWalk;
+    const exit = level.exits[0];
+    const color = gearColors[level.arcade || 'parkour'];
+    const y = player.y;
+    const wall = ctx.createLinearGradient(0, 0, 0, height);
+    wall.addColorStop(0, '#101923');
+    wall.addColorStop(1, '#282936');
+    ctx.fillStyle = wall;
+    ctx.fillRect(0, 0, width, height);
+    ctx.save();
+    ctx.translate(-camera, -cameraY);
+    for (let x = min - 40; x < max + 60; x += 43) {
+      line(ctx, '#3b3841', 3, [[x - 15, y - 125], [x - 3, y - 94], [x - 10, y - 70]]);
+    }
+    ctx.fillStyle = '#453b38';
+    ctx.fillRect(min - 25, y + 18, max - min + 50, 25);
+    line(ctx, '#a48b6a', 3, [[min - 25, y + 18], [max + 25, y + 18]]);
+    if (station) {
+      glow(ctx, station.x, y - 32, 84, color + '69');
+      line(ctx, '#847363', 5, [[station.x - 23, y + 17], [station.x - 23, y - 59],
+        [station.x + 23, y - 59], [station.x + 23, y + 17]]);
+      line(ctx, color, 4, [[station.x, y - 57], [station.x, y - 46],
+        [station.x - 14, y - 36], [station.x + 14, y - 36], [station.x, y - 46]]);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(station.x - 13, y - 33, 26, 25, [4, 4, 7, 7]);
+      ctx.fill();
+      line(ctx, '#272b33', 3, [[station.x - 8, y - 29], [station.x + 8, y - 15]]);
+    } else {
+      portal(ctx, exit, time, activeExit === exit, exit.title || 'Exit');
+    }
+    if (walkTarget) {
+      const x = Math.max(min, Math.min(max, walkTarget.x));
+      ellipse(ctx, x, y + 17, 8, 2, '#ffe6a9');
+    }
+    cricket(ctx, player, Math.abs(player.vx) > 1 ? 'walk' : 'idle', time, !station, !station && level.parkour);
+    ctx.restore();
+  }
+
   function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit, cameraY = 0, walkTarget, width = 960, height = 540) {
+    if (!menu && state.sectionWalk) {
+      drawSectionWalk(ctx, state, camera, cameraY, time, width, height, activeExit, walkTarget);
+      return;
+    }
     if (!menu && state.arcade) {
       if (state.level.track) drawTramway(ctx, state, camera, cameraY, time, width, height);
       else if (state.level.battery) drawCannon(ctx, state, cameraY, time, width, height);

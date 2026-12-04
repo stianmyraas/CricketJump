@@ -22,6 +22,37 @@
     };
   }
 
+  function prepareSection(state) {
+    const { level, player } = state;
+    const [x, y] = level.camp;
+    if ((!level.arcade && !level.parkour) || player.x !== x || player.y !== y) return;
+    const station = { x, y };
+    const start = x + (x < 125 ? 110 : -110);
+    state.sectionWalk = { station, min: Math.min(start, x) - 32, max: Math.max(start, x) + 32 };
+    player.x = start;
+  }
+
+  function nearbyOutfit(state) {
+    const station = state.sectionWalk?.station;
+    return station && Math.abs(state.player.x - station.x) < 37 ? station : undefined;
+  }
+
+  function suitUp(state) {
+    const station = nearbyOutfit(state);
+    if (!station) return false;
+    Object.assign(state.player, { x: station.x, vx: 0, vy: 0, still: physics.settings.settleTime });
+    state.sectionWalk = undefined;
+    return true;
+  }
+
+  function walkSection(state, direction, dt) {
+    const { player, sectionWalk } = state;
+    const next = clamp(player.x + direction * physics.settings.walkSpeed * dt, sectionWalk.min, sectionWalk.max);
+    player.vx = (next - player.x) / dt;
+    if (Math.abs(player.vx) > 1) player.facing = Math.sign(player.vx);
+    player.x = next;
+  }
+
   function hopCart(state) {
     const { arcade: game, player } = state;
     game.onRail = false;
@@ -33,7 +64,7 @@
 
   function canAct(state) {
     const game = state.arcade;
-    if (!game || state.status !== 'playing' || state.closedExits.size === 0 && state.grounded) return false;
+    if (!game || state.sectionWalk || state.status !== 'playing' || state.closedExits.size === 0 && state.grounded) return false;
     return game.mode === 'cart' ? game.onRail || game.airTime > 0.23 && !game.queuedHop : !game.action;
   }
 
@@ -73,7 +104,9 @@
   }
 
   function finish(state, exit) {
-    Object.assign(state.player, { x: exit.x, y: exit.y, vx: 0, vy: 0, still: physics.settings.settleTime });
+    const start = exit.x - 132;
+    state.sectionWalk = { min: start - 29, max: Math.min(state.level.width - 19, exit.x + 35) };
+    Object.assign(state.player, { x: start, y: exit.y, vx: 0, vy: 0, still: physics.settings.settleTime, facing: 1 });
     state.grounded = true;
     state.closedExits.delete(exit);
   }
@@ -232,7 +265,7 @@
 
   function step(state, input, dt) {
     const game = state.arcade;
-    if (state.status !== 'playing' || state.closedExits.size === 0 && state.grounded) return;
+    if (state.sectionWalk || state.status !== 'playing' || state.closedExits.size === 0 && state.grounded) return;
     const { player, level } = state;
     const { width } = level;
     const [exit] = level.exits;
@@ -315,5 +348,5 @@
     if (state.status === 'playing' && (skiing ? player.y >= exit.y : player.y <= exit.y)) finish(state, exit);
   }
 
-  root.OrdinaryArcade = { create, act, step, railY, canAct, hasRail, blastRadius, dirtSize, cannonPoint, cannonImpact, aimCannon };
+  root.OrdinaryArcade = { create, act, step, railY, canAct, hasRail, blastRadius, dirtSize, cannonPoint, cannonImpact, aimCannon, prepareSection, nearbyOutfit, suitUp, walkSection };
 })(typeof module === 'object' ? module.exports : globalThis);

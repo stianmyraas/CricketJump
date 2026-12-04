@@ -410,13 +410,8 @@
     hud.hidden = !playing;
     crouchButton.hidden = !playing || inOrigin() || state.level.parkour ||
       (!state.level.tunnels?.length && !['dojo', 'flood'].includes(progress.chamber));
-    walkControls.hidden = !playing || !!state.level.track || state.arcade?.mode === 'cannon' ||
-      !(inOrigin() || progress.chamber === 'dojo' || state.level.parkour || state.combat || state.arcade);
     sword.hidden = !playing || !state.combat || !!state.level.unarmed;
-    const usingCannon = playing && state.arcade?.mode === 'cannon';
-    cannonControls.hidden = !usingCannon;
-    arcadeAction.hidden = !playing || !state.arcade || usingCannon;
-    if (state.arcade) arcadeAction.textContent = { ski: 'Hop', cart: 'Jump', chef: 'Throw', cannon: 'Fire', kite: 'Boost' }[state.arcade.mode];
+    syncSectionControls(playing);
     hint.hidden = !playing;
     camp.hidden = !playing || inOrigin();
     camp.textContent = sectionTest ? 'Restart section' : 'Return to camp';
@@ -568,6 +563,16 @@
     camera = cameraTarget();
   }
 
+  function syncSectionControls(playing) {
+    const arcadeActive = playing && state.arcade && !state.sectionWalk;
+    walkControls.hidden = !playing || (!state.sectionWalk &&
+      (state.level.track || state.arcade?.mode === 'cannon' ||
+      !(inOrigin() || progress.chamber === 'dojo' || state.level.parkour || state.combat || state.arcade)));
+    cannonControls.hidden = !arcadeActive || state.arcade.mode !== 'cannon';
+    arcadeAction.hidden = !arcadeActive || state.arcade.mode === 'cannon';
+    if (arcadeActive) arcadeAction.textContent = { ski: 'Hop', cart: 'Jump', chef: 'Throw', cannon: 'Fire', kite: 'Boost' }[state.arcade.mode];
+  }
+
   function loadState(next, restoreHealth = false) {
     state = next;
     field.parentElement.classList.toggle('vertical-room', Boolean(state.level.vertical));
@@ -585,6 +590,7 @@
     state.combat = NinjaCombat.create(state.level);
     state.arcade = OrdinaryArcade.create(state.level, state.player);
     state.closedExits = new Set(state.level.exits.filter(exit => state.arcade || !progressRules.isOpen(progress, exit)));
+    OrdinaryArcade.prepareSection(state);
     touchCrouch = false;
     crouchButton.setAttribute('aria-pressed', 'false');
     camera = cameraTarget();
@@ -690,9 +696,23 @@
     loadState(next, true);
   }
 
-  function traverse(continueFromPlaytest = false, exit = physics.nearbyExit(state)) {
+  function nearbyInteraction(allowWalking = false) {
+    return state.sectionWalk?.station ? OrdinaryArcade.nearbyOutfit(state) : physics.nearbyExit(state, allowWalking);
+  }
+
+  function traverse(continueFromPlaytest = false, exit = nearbyInteraction()) {
     if (screen !== 'playing' || aim) return;
     if (!exit) return;
+    if (exit === state.sectionWalk?.station) {
+      if (OrdinaryArcade.suitUp(state)) {
+        walkPointer = undefined;
+        walkKeys.clear();
+        walkTouch = 0;
+        tone(295, 690, 0.3);
+        updateHud();
+      }
+      return;
+    }
     if (inOrigin()) {
       advanceOrigin(exit);
       return;
@@ -790,17 +810,25 @@
     if (aim && (aim.stamina !== state.stamina || aim.playerX !== state.player.x || aim.playerY !== state.player.y)) {
       refreshAim();
     }
-    const exit = physics.nearbyExit(state);
+    const exit = nearbyInteraction();
+    syncSectionControls(true);
     if (exit !== activeExit || (exit && passage.hidden)) {
       activeExit = exit;
       passage.hidden = !exit;
       if (exit) {
-        passage.textContent = exit === NinjaOrigin.outfit ? 'Suit up'
+        passage.textContent = exit === NinjaOrigin.outfit || exit === state.sectionWalk?.station ? 'Suit up'
           : exit === NinjaOrigin.departure ? 'Begin the journey'
           : exit.to === 'surface' ? 'Reach the surface'
           : exit.to === 'finish' ? (state.combat ? 'Leave ' + state.level.name : 'Finish training')
           : exit.link ? 'Enter upper passage' : 'Enter ' + (exit.title || activeLevels()[exit.to].name);
       }
+    }
+    if (state.sectionWalk) {
+      const message = state.sectionWalk.station
+        ? exit ? 'Press ↑ or tap Suit up to start.' : 'Walk to the gear rack.'
+        : exit ? 'The exit is open.' : 'Walk to the exit.';
+      if (hint.textContent !== message) hint.textContent = message;
+      return;
     }
     if (state.arcade) {
       arcadeAction.disabled = (!state.level.track && !OrdinaryArcade.canAct(state)) || Boolean(exit);
@@ -865,7 +893,7 @@
   const doubleTapRadius = 24;
 
   field.addEventListener('pointerdown', event => {
-    if (screen !== 'playing' || state.arcade?.mode === 'cannon' || aim || walkPointer || event.button !== 0) return;
+    if (screen !== 'playing' || (state.arcade?.mode === 'cannon' && !state.sectionWalk) || aim || walkPointer || event.button !== 0) return;
     const [x, y] = point(event);
     const bounds = field.getBoundingClientRect();
     const targetRadius = Math.max(31, 24 * field.width / bounds.width);
@@ -877,11 +905,11 @@
       canWalk: Math.hypot(state.player.x - x, state.player.y - y) > targetRadius
     };
     field.setPointerCapture(event.pointerId);
-    if (state.level.track) arcadeInteract();
+    if (state.level.track && !state.sectionWalk) arcadeInteract();
   });
 
   function updateGesture(event) {
-    if (state.arcade) {
+    if (state.arcade || state.sectionWalk) {
       if (walkPointer?.id === event.pointerId) {
         if (Math.hypot(event.clientX - walkPointer.clientX, event.clientY - walkPointer.clientY) > dragThreshold) {
           walkPointer.moved = true;
@@ -918,6 +946,7 @@
       const now = performance.now();
       const shortPress = now - walkPointer.started < walkDelay && !walkPointer.moved;
       walkPointer = undefined;
+      if (state.sectionWalk) return;
       if (state.arcade) {
         if (shortPress && !state.level.track) arcadeInteract(point(event));
         return;
@@ -1042,10 +1071,10 @@
   window.addEventListener('keydown', event => {
     const key = event.key.toLowerCase();
     if ((event.target === cannonAngle || event.target === cannonPower) && key.startsWith('arrow')) return;
-    if (screen === 'playing' && state.arcade) {
+    if (screen === 'playing' && state.arcade && !state.sectionWalk) {
       if (key === ' ' || key === 'arrowup') {
         event.preventDefault();
-        const exit = physics.nearbyExit(state, true);
+        const exit = nearbyInteraction(true);
         if (!event.repeat && exit && key === 'arrowup') traverse(false, exit);
         else if (key === 'arrowup' && ['chef', 'cannon'].includes(state.arcade.mode)) walkKeys.add(key);
         else {
@@ -1067,9 +1096,9 @@
     if (screen === 'playing' && key === 'arrowup') {
       event.preventDefault();
       if (event.repeat || aim) return;
-      const exit = physics.nearbyExit(state, true);
+      const exit = nearbyInteraction(true);
       if (exit) traverse(false, exit);
-      else if ((!inOrigin() || state.player.suited) && !touchCrouch && !walkKeys.has('arrowdown') && physics.hop(state)) {
+      else if (!state.sectionWalk && (!inOrigin() || state.player.suited) && !touchCrouch && !walkKeys.has('arrowdown') && physics.hop(state)) {
         tone(165, 235, 0.12);
       }
       return;
@@ -1122,7 +1151,9 @@
         const brokenBefore = state.broken.size;
         const inUpdraft = state.inUpdraft;
         const heldRoot = state.grip;
-        if (state.arcade) {
+        if (state.sectionWalk) {
+          OrdinaryArcade.walkSection(state, walkInput(), physics.settings.dt);
+        } else if (state.arcade) {
           const takeoffs = state.arcade.takeoffs;
           const landing = state.arcade.landing;
           OrdinaryArcade.step(state, arcadeInput(), physics.settings.dt);

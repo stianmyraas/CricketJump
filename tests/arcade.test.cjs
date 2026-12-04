@@ -15,6 +15,36 @@ function start(level) {
   return state;
 }
 
+function walkToExit(state) {
+  assert.equal(physics.nearbyExit(state), undefined);
+  assert.equal(arcade.act(state), false);
+  for (let frame = 0; frame < 150; frame++) arcade.walkSection(state, 1, dt);
+  return physics.nearbyExit(state);
+}
+
+test('each challenge has a gear rack that requires walking before suiting up', () => {
+  const levels = NinjaWorld.generate(501, 7);
+  for (const level of Object.values(levels)) {
+    const state = start(level);
+    arcade.prepareSection(state);
+    const x = state.player.x;
+    assert.equal(arcade.suitUp(state), false);
+    assert.equal(arcade.act(state), false);
+    if (state.arcade) arcade.step(state, { x: 0, y: 0 }, dt);
+    assert.equal(state.player.x, x);
+    const direction = Math.sign(level.camp[0] - x);
+    for (let frame = 0; frame < 115; frame++) arcade.walkSection(state, direction, dt);
+    assert.ok(arcade.suitUp(state));
+    assert.deepEqual([state.player.x, state.player.y], level.camp);
+    assert.ok(!state.sectionWalk);
+    if (state.arcade) assert.equal(arcade.canAct(state), true);
+  }
+  const cart = levels.cart;
+  const resumed = physics.create(cart, cart.track.midpoint);
+  arcade.prepareSection(resumed);
+  assert.equal(resumed.sectionWalk, undefined);
+});
+
 test('each chapter has one exit and starts the next chapter at its own camp', () => {
   const saved = progress.load(undefined, world);
   for (const [id, destination] of [['hush', 'frost'], ['frost', 'pantry'], ['pantry', 'gate'], ['gate', 'surface']]) {
@@ -47,7 +77,7 @@ test('a downhill run can hop past rocks, wrap at the edge and unlock the exit', 
   assert.equal(state.health, 5);
   state.player.y = world.frost.exits[0].y - 1;
   arcade.step(state, { x: 0, y: 0 }, dt);
-  assert.equal(physics.nearbyExit(state)?.to, 'pantry');
+  assert.equal(walkToExit(state)?.to, 'pantry');
 });
 
 test('Chef Cricket can throw food at every wandering ant and open the only exit', () => {
@@ -63,7 +93,7 @@ test('Chef Cricket can throw food at every wandering ant and open the only exit'
   }
   assert.ok(shots >= 7);
   assert.equal(state.arcade.ants.length, 0);
-  assert.equal(physics.nearbyExit(state)?.to, 'gate');
+  assert.equal(walkToExit(state)?.to, 'gate');
 });
 
 test('Kite Cricket moves upward and a charged boost reaches the surface', () => {
@@ -72,7 +102,7 @@ test('Kite Cricket moves upward and a charged boost reaches the surface', () => 
   assert.ok(arcade.act(state));
   assert.equal(state.stamina, 80);
   for (let frame = 0; frame < 6; frame++) arcade.step(state, { x: 0, y: 0 }, dt);
-  assert.equal(physics.nearbyExit(state)?.to, 'surface');
+  assert.equal(walkToExit(state)?.to, 'surface');
 });
 
 test('the current adventure routes the pantry through the tramway while old saves retain their route', () => {
@@ -131,7 +161,7 @@ test('timed hops clear the whole tramway and the halfway save resumes on the rai
     }
     assert.ok(hops >= 5);
     assert.equal(state.health, 5);
-    assert.equal(physics.nearbyExit(state)?.to, 'gate');
+    assert.equal(walkToExit(state)?.to, 'gate');
     assert.equal(state.checkpoint, level.track.midpoint);
     const payload = { seed, worldVersion: 6, origin: 'complete', chamber: 'cart', checkpoint: state.checkpoint };
     const restored = progress.load({ getItem: () => JSON.stringify(payload) }, NinjaWorld.generate);
@@ -226,7 +256,7 @@ test('Cannon Cricket craters the hill and clears the bunker to open its only exi
       shoot();
       assert.equal(cannon.armor, armor);
     }
-    assert.equal(physics.nearbyExit(state)?.to, 'gate');
+    assert.equal(walkToExit(state)?.to, 'gate');
     assert.equal(state.health, 5);
     assert.equal(start(state.level).arcade.cannon.dirt.flat().filter(Boolean).length, originalDirt);
   }
