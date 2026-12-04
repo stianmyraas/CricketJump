@@ -257,7 +257,23 @@
     line(ctx, '#af834d', 2, [[x - 17, y - 7], [x - 5, y - 7]]);
   }
 
-  function cricket(ctx, player, pose, time, suited = true, parkour = false) {
+  function slingerVest(ctx, x, y) {
+    ellipse(ctx, x, y, 16, 9, '#b85d32', -0.18);
+    line(ctx, '#e89150', 3, [[x - 12, y - 3], [x - 3, y - 7], [x + 9, y - 7]]);
+    line(ctx, '#653b2c', 4, [[x - 6, y - 7], [x + 4, y + 7]]);
+    ellipse(ctx, x + 6, y + 5, 5, 4, '#633b29');
+    ellipse(ctx, x + 5, y + 3, 2, 2, '#ffd182');
+  }
+
+  function slingerCap(ctx, x, y) {
+    ellipse(ctx, x, y, 12, 7, '#754530', 0.08);
+    ellipse(ctx, x - 3, y - 2, 6, 3, '#bd7846', -0.25);
+    line(ctx, '#d68b4e', 3, [[x - 10, y + 2], [x + 6, y + 4], [x + 15, y + 3]]);
+  }
+
+  function cricket(ctx, player, pose, time, outfit = true, parkour = false) {
+    const suited = outfit === true;
+    const slinger = outfit === 'slinger';
     const airborne = pose === 'air';
     const crawling = player.crouched && pose === 'walk';
     const walking = pose === 'walk';
@@ -290,6 +306,7 @@
       line(ctx, '#d2b18a', 2, [[-20, 4], [-15, 1]]);
       ellipse(ctx, -5, 3, 14, 8, '#223047', -0.15);
     }
+    if (slinger) slingerVest(ctx, -6, 1);
     if (parkour) {
       ellipse(ctx, -6, 2, 13, 8, '#bc7750', -0.17);
       line(ctx, '#f1c18a', 3, [[-13, -5], [-7, 7], [-1, 6]]);
@@ -302,6 +319,7 @@
       line(ctx, '#bb5156', 4, [[2, -13], [14, -15], [20, -13]]);
       line(ctx, '#bb5156', 3, [[4, -12], [-9, -15], [-22, -10 + (airborne ? -4 : 0)]]);
     }
+    if (slinger) slingerCap(ctx, 12, -16);
     if (parkour) line(ctx, '#e0ab72', 3, [[4, -13], [16, -15], [22, -13]]);
     line(ctx, '#6c8d53', 2, [[11, -16], [13, -24], [21, -29]]);
     line(ctx, '#6c8d53', 2, [[7, -16], [5, -23], [1, -28]]);
@@ -983,7 +1001,7 @@
     if (state.sectionWalk) {
       drawArcadeWalker(ctx, state, time, walkTarget);
     } else {
-      cricket(ctx, player, 'idle', time, true);
+      cricket(ctx, player, 'idle', time, 'slinger');
       if (aim) {
         const scale = Math.min(1, CricketPhysics.settings.maxPull / (Math.hypot(aim.dx, aim.dy) || 1));
         const pouch = [x - aim.dx * scale * 0.45, y - aim.dy * scale * 0.45];
@@ -1016,7 +1034,10 @@
       [x + 19, y - 58], [x + 19, y + 17]]);
     line(ctx, ready ? color : '#a39a8c', 4, [[x, y - 57], [x, y - 46],
       [x - 14, y - 36], [x + 14, y - 36], [x, y - 46]]);
-    if (ready) {
+    if (ready && state.level.slingshot) {
+      slingerVest(ctx, x, y - 20);
+      slingerCap(ctx, x, y - 42);
+    } else if (ready) {
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.roundRect(x - 13, y - 33, 26, 25, [4, 4, 7, 7]);
@@ -1056,7 +1077,8 @@
       ellipse(ctx, x, player.y + 17, 8, 2, '#ffe6a9');
     }
     const pose = !state.grounded ? 'air' : Math.abs(player.vx) > 1 ? 'walk' : 'idle';
-    cricket(ctx, player, pose, time, !sectionWalk.station);
+    const outfit = !sectionWalk.station && (state.level.slingshot ? 'slinger' : true);
+    cricket(ctx, player, pose, time, outfit);
   }
 
   function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit, cameraY = 0, walkTarget, width = 960, height = 540) {
