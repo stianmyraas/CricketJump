@@ -600,6 +600,18 @@ async function main() {
       await label(chapter);
       if (choice !== 'Opening and Training Hall') {
         const hintIs = text => 'document.querySelector("#hint").textContent === ' + JSON.stringify(text);
+        if (choice.startsWith('Angry')) {
+          await until(`(() => {
+            const field = document.querySelector('#field');
+            const ctx = field.getContext('2d');
+            const anchor = field.height * (field.height > field.width ? 0.56 : 0.67);
+            const top = Math.min(0, (755 - field.height) / 2);
+            const cameraY = Math.max(top, Math.min(Math.max(top, 755 - field.height), 656 - anchor));
+            const { data } = ctx.getImageData(22, Math.round(656 - cameraY - 24), 58, 44);
+            return ctx.getTransform().isIdentity && data.some((red, i) =>
+              i % 4 === 0 && red === 117 && data[i + 1] === 167 && data[i + 2] === 68);
+          })()`);
+        }
         await until(hintIs('Walk to the gear rack.'));
         await pressUp();
         await until(hintIs('Walk to the gear rack.'));

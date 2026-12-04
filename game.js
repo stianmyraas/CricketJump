@@ -541,7 +541,8 @@
   function cameraTarget() {
     const xAnchor = state.level.track ? field.width * 0.24 : portrait ? field.width * 0.48 : 400;
     const falling = inOrigin() && progress.origin === 'surface' && state.player.y > NinjaOrigin.surface;
-    const yAnchor = portrait ? field.height * (falling ? 0.42 : 0.56) : 330;
+    const yAnchor = portrait ? field.height * (falling ? 0.42 : 0.56)
+      : state.level.slingshot ? field.height * 0.67 : 330;
     const top = portrait && inOrigin() ? Math.min(0, NinjaOrigin.surface - field.height * 0.6)
       : Math.min(0, ((state.level.height || 540) - field.height) / 2);
     return {

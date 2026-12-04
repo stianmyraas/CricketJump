@@ -33,7 +33,7 @@
     const [x, y] = level.camp;
     if ((!level.arcade && !level.parkour) || player.x !== x || player.y !== y) return;
     const station = { x, y };
-    const start = x + (x < 125 ? 110 : -110);
+    const start = clamp(x + (x < 125 ? 110 : -110), 44, level.width - 44);
     state.sectionWalk = { station, min: Math.min(start, x) - 32, max: Math.max(start, x) + 32 };
     player.x = start;
   }

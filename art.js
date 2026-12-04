@@ -964,8 +964,8 @@
         line(ctx, cracked ? '#514251' : '#f1d0a26b', cracked ? 3 : 2, cracked ?
           [[left + 5, top], [w * 0.1, -h * 0.05], [-w * 0.09, h * 0.2], [w / 2 - 4, h / 2]] :
           [[left + 5, top + 6], [w / 2 - 5, top + 6]]);
-      ctx.restore();
       }
+      ctx.restore();
     }
     for (const spark of sling.sparks) {
       const travel = (0.38 - spark.life) * 105;
