@@ -402,10 +402,10 @@
     overlay.replaceChildren();
     const playing = screen === 'playing';
     hud.hidden = !playing;
-    crouchButton.hidden = !playing || inOrigin() ||
+    crouchButton.hidden = !playing || inOrigin() || state.level.parkour ||
       (!state.level.tunnels?.length && !['dojo', 'flood'].includes(progress.chamber));
     walkControls.hidden = !playing || !!state.level.track ||
-      !(inOrigin() || progress.chamber === 'dojo' || state.combat || state.arcade);
+      !(inOrigin() || progress.chamber === 'dojo' || state.level.parkour || state.combat || state.arcade);
     sword.hidden = !playing || !state.combat;
     arcadeAction.hidden = !playing || !state.arcade;
     if (state.arcade) arcadeAction.textContent = { ski: 'Hop', cart: 'Jump', chef: 'Throw', kite: 'Boost' }[state.arcade.mode];
@@ -451,7 +451,7 @@
     } else if (screen === 'section-tests') {
       const choices = document.createElement('div');
       choices.className = 'playtest-actions section-test-grid';
-      choices.append(button('Opening and Dojo', () => startSectionTest('intro')));
+      choices.append(button('Opening and Training Hall', () => startSectionTest('intro')));
       for (const [id, level] of Object.entries(testWorld())) {
         choices.append(button(level.name, () => startSectionTest(id)));
       }
@@ -585,7 +585,7 @@
     elapsed = 0;
     if (inOrigin()) {
       NinjaOrigin.configure(state, progress.origin);
-      currentLevel.textContent = progress.origin === 'surface' ? state.level.name : 'Hidden Ninja Dojo';
+      currentLevel.textContent = progress.origin === 'surface' ? state.level.name : 'Hidden Training Hall';
     } else {
       currentLevel.textContent = state.level.name;
     }
@@ -731,13 +731,12 @@
     if (inOrigin()) {
       if (progress.origin === 'surface') return state.player.y > NinjaOrigin.surface + 20 ?
         (state.player.y > NinjaOrigin.floor - 740 ? 'A warm light flickers far below.' : 'The meadow disappears above.') : 'Hold right or touch and hold ahead to walk.';
-      if (progress.origin === 'dojo') return 'Walk to the lit stand and put on the ninja outfit.';
+      if (progress.origin === 'dojo') return 'Walk to the lit stand and put on your climbing gear.';
       return 'Drag back and release to jump the training pit. The tunnel beyond leads to Hush Grotto.';
     }
     const climb = state.level.climbs?.find(chamber =>
       Math.abs(state.player.x - (chamber.x + 125)) < 255 && state.player.y >= chamber.top - 30);
     if (climb) {
-      if (climb.kind === 'practice-walls') return 'Jump into a rough wall to catch it, then aim away and release.';
       const destination = climb.to === 'surface' ? 'Surface' : activeLevels()[climb.to].name;
       return climb.kind === 'walls' ?
         destination + ' is above. Jump into the rough wall, then jump off toward the opposite side.' :
@@ -1107,7 +1106,7 @@
       }
       if (inOrigin() && progress.origin === 'surface' && NinjaOrigin.landed(state)) {
         progress.origin = 'dojo';
-        currentLevel.textContent = 'Hidden Ninja Dojo';
+        currentLevel.textContent = 'Hidden Training Hall';
         NinjaOrigin.configure(state, progress.origin);
         tone(160, 240, 0.18);
         if (progress === expedition) saveExpedition();

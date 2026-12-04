@@ -213,31 +213,35 @@ test('Daybreak Shaft can be reached from the stack and climbed to daylight', () 
   }
 });
 
-test('the campaign Ninja can catch a practice wall and rebound toward the center', () => {
+test('Parkour Cricket climbs a continuous tunnel from its floor to the ski exit', () => {
   const level = NinjaWorld.generate(501, 6).hush;
+  assert.equal(level.name, 'Parkour Cricket · Root Shaft');
+  const walls = level.terrain.filter(box => box.material);
+  assert.equal(walls.length, 2);
+  assert.ok(walls.every(wall => wall.y < 250 && wall.y + wall.h >= level.camp[1] + 19));
+  assert.equal(level.exits.length, 1);
   const state = physics.create(level);
-  finishJump(state, 64, -84);
-  assert.equal(state.wall?.box.material, 'roots');
-  assert.equal(physics.launch(state, 48, -75), false);
-  assert.ok(physics.launch(state, -68, -80));
-  assert.equal(state.wall, undefined);
-  assert.ok(state.player.vx < 0 && state.player.vy < 0);
+  physics.enableHealth(state);
+  const pulls = [[42, -125], [-65, -125], [65, -125], [-65, -125], [65, -125], [-65, -125],
+    [65, -125], [-65, -125], [65, -125], [-88, -125], [65, -125], [-65, -94]];
+  const contacts = new Set();
+  for (const [dx, dy] of pulls) {
+    if (state.wall && state.stamina < 45) {
+      for (let tick = 0; tick < 240 && state.wall && state.stamina < 46; tick++) physics.step(state);
+    }
+    finishJump(state, dx, dy);
+    if (state.wall) contacts.add(state.wall.box.material);
+  }
+  assert.deepEqual(contacts, new Set(['roots', 'rough']));
+  assert.equal(state.health, 5);
+  assert.equal(physics.nearbyExit(state)?.to, 'frost');
 });
 
-test('the Ninja reaches the ski exit by jumping between walls', () => {
-  for (const seed of sampleSeeds) {
-    const levels = NinjaWorld.generate(seed, 6);
-    const level = levels.hush;
-    const shaft = level.climbs.find(climb => climb.kind === 'walls');
-    const entry = physics.create(level, [shaft.x, shaft.y - 19]);
-    for (const [index, [dx, dy]] of wallClimb.entries()) {
-      finishJump(entry, dx, dy);
-      assert.equal(entry.wall?.box.material, ['rough', 'dry', 'rough', undefined][index]);
-    }
-    assert.equal(physics.nearbyExit(entry)?.to, 'frost');
-    assert.equal(level.exits.length, 1);
-    const legacy = { seed, worldVersion: 6, chamber: 'hush', checkpoint: level.formerWallLantern.point };
-    const resumed = progress.load({ getItem: () => JSON.stringify(legacy) }, NinjaWorld.generate);
-    assert.deepEqual(resumed.checkpoint, [shaft.x, shaft.y - 19]);
-  }
+test('older Root Shaft lanterns resume on a nearby ledge in the Parkour tunnel', () => {
+  const seed = 501;
+  const level = NinjaWorld.generate(seed, 6).hush;
+  const old = { seed, worldVersion: 6, chamber: 'hush', checkpoint: [387, 607] };
+  const resumed = progress.load({ getItem: () => JSON.stringify(old) }, NinjaWorld.generate);
+  assert.ok(level.checkpoints.some(point => point[0] === resumed.checkpoint[0] && point[1] === resumed.checkpoint[1]));
+  assert.ok(resumed.checkpoint[1] >= old.checkpoint[1] && resumed.checkpoint[1] - old.checkpoint[1] < 900);
 });

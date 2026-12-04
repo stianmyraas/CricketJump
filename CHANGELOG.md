@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Renamed Root Shaft to Parkour Cricket and rebuilt it as a continuous wall-jump tunnel with resting ledges.
+
 - Added practice walls and a final wall-jump shaft to the Ninja chapter.
 
 - Rebuilt the cart ride around physical jumps, higher rail landings, and hold-to-jump-higher input. Added ski carving and coast-and-thrust movement in the pantry.

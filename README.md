@@ -8,13 +8,13 @@ The current design brief is [NinjaCricket.md](NinjaCricket.md). [CricketJump.md]
 
 ## Adventure Mode
 
-Choose **Adventure Mode → New Game** to start in Surface Meadow as a regular cricket. Walk right with **D**, **→**, or the on-screen arrow. You can also touch and hold ahead of the cricket. The opening shaft drops more than 2,400 game units to the hidden dojo. After the fall, approach the outfit stand and press **↑** to suit up. Drag back and release to cross the dojo pit, then press **↑** at the arch to begin the journey. The same key enters passages throughout the game. Away from an interaction, **↑** hops. **Adventure Mode → Continue** resumes from the dojo, the outfit stand, or your most recent underground lantern.
+Choose **Adventure Mode → New Game** to start in Surface Meadow as a regular cricket. Walk right with **D**, **→**, or the on-screen arrow. You can also touch and hold ahead of the cricket. The opening shaft drops more than 2,400 game units to the hidden training hall. After the fall, approach the outfit stand and press **↑** to suit up. Drag back and release to cross the dojo pit, then press **↑** at the arch to begin the journey. The same key enters passages throughout the game. Away from an interaction, **↑** hops. **Adventure Mode → Continue** resumes from the training hall, the outfit stand, or your most recent underground lantern.
 
 ## Adventure stages
 
 New Adventures follow a one-way route. Finish each challenge and press **↑** or tap the exit to continue.
 
-- **Ninja Cricket · Root Shaft.** Use slingshot jumps and the sword to climb out. Catch the rough walls near camp to practice, then jump between the walls in the final shaft to reach the ski exit.
+- **Parkour Cricket · Root Shaft.** Jump between the walls of one continuous tunnel to reach the ski exit. Rest at lantern ledges along the climb.
 - **Ski Cricket · Frost Chute.** Point downhill to build speed. Carve sideways to slow down, and hop over snow-covered obstacles with **Space** or a tap.
 - **Chef Cricket · Ant Pantry.** Turn with **← / →**, thrust with **↑**, brake with **↓**, and throw food with **Space**. On touch, hold the field to thrust toward your finger, or tap to throw. The cricket coasts and wraps around the arena.
 - **Cart Cricket · Acorn Tramway.** Ride an acorn-shell cart from left to right. Tap or press **Space** near a rail edge to jump. Hold longer for more height. Land on a higher rail to take that route. The ride builds from simple gaps to fallen timber and a faster final descent. A lantern halfway along the track saves your place.
@@ -135,7 +135,7 @@ Progress is stored per browser and address. If the browser restricts storage whe
 
 Plain Canvas 2D, Pointer Events, and optional Web Audio allow the prototype to open directly from disk. The simulation runs at a fixed time step and uses the same launch rules for guidance and live play.
 
-- `origin.js` defines the meadow, shaft, and hidden dojo. `expedition.js` builds the full campaign. `levels.js` defines the shorter practice layouts.
+- `origin.js` defines the meadow, shaft, and hidden training hall. `expedition.js` builds the full campaign. `levels.js` defines the shorter practice layouts.
 - `physics.js` handles movement, jump stamina, contact, and prediction.
 - `combat.js` handles patrol movement, sword range, stamina, stagger, and predator contact. `spider.js` handles sight, pursuit, and surface routes.
 - `art.js` renders the caverns and characters. `game.js` handles input, camera, screens, and audio.

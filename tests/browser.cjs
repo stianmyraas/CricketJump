@@ -525,11 +525,11 @@ async function main() {
       await until(condition, 230);
       await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     };
-    await holdRight('document.querySelector("#current-level").textContent === "Hidden Ninja Dojo"');
+    await holdRight('document.querySelector("#current-level").textContent === "Hidden Training Hall"');
     await reload();
     await heading('Ordinary Cricket');
     await chooseAdventure('continue');
-    await label('Hidden Ninja Dojo');
+    await label('Hidden Training Hall');
     await send('Input.dispatchTouchEvent', {
       type: 'touchStart', touchPoints: [{ x: walkRight.x + walkRight.width / 2, y: walkRight.y + walkRight.height / 2 }]
     });
@@ -540,25 +540,20 @@ async function main() {
     await reload();
     await heading('Ordinary Cricket');
     await chooseAdventure('continue');
-    await label('Hidden Ninja Dojo');
+    await label('Hidden Training Hall');
     await jump(physics.create(origin.level, [origin.outfit.x, origin.outfit.y]), -80, -64, true);
     await pressUp();
-    await label('Ninja Cricket · Root Shaft');
+    await label('Parkour Cricket · Root Shaft');
     const adventure = JSON.parse(await evaluate('localStorage.getItem("ninja-cricket-adventure-v1")'));
     assert.equal(adventure.origin, 'complete');
     assert.equal(adventure.chamber, 'hush');
     assert.equal(adventure.worldVersion, 6);
     assert.equal(await evaluate('document.querySelector("#field").width'), 540);
-    for (const key of ['ArrowLeft', 'ArrowRight']) {
-      await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key });
-      await until('document.querySelector("#hint").textContent === "Wrapped to the opposite edge."', 95);
-      await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key });
-      await click('Return to camp');
-    }
+    assert.equal(await evaluate('document.querySelector("#sword").hidden'), true);
     await reload();
     await heading('Ordinary Cricket');
     await chooseAdventure('continue');
-    await label('Ninja Cricket · Root Shaft');
+    await label('Parkour Cricket · Root Shaft');
     assert.equal(JSON.parse(await evaluate('localStorage.getItem("cricket-jump-expedition-v1")')).chamber, 'hush');
     await evaluate('document.querySelector("#pause").click()');
     await click('Main menu');
@@ -578,8 +573,8 @@ async function main() {
     await click('Test Mode');
     await heading('Test Mode');
     for (const [choice, chapter] of [
-      ['Opening and Dojo', 'Surface Meadow'],
-      ['Ninja Cricket · Root Shaft', 'Ninja Cricket · Root Shaft'],
+      ['Opening and Training Hall', 'Surface Meadow'],
+      ['Parkour Cricket · Root Shaft', 'Parkour Cricket · Root Shaft'],
       ['Ski Cricket · Frost Chute', 'Ski Cricket · Frost Chute'],
       ['Chef Cricket · Ant Pantry', 'Chef Cricket · Ant Pantry'],
       ['Cart Cricket · Acorn Tramway', 'Cart Cricket · Acorn Tramway'],

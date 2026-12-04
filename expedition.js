@@ -149,31 +149,12 @@
   }
 
   function linearAdventure(random, withCart) {
-    const ninja = verticalChamber('hush', ['frost'], { hush: 4, frost: 3 }, { hush: 0 }, random);
-    ninja.name = 'Ninja Cricket · Root Shaft';
-    const ledges = ninja.terrain.filter(box => box.kind === 'ledge');
-    const top = ledges.at(-1);
-    const oldTop = [top.x + 69, top.y - 19];
-    top.x = 19;
-    top.w = 231;
-    const bottom = ninja.camp[1] + 19;
-    ninja.terrain.push(
-      { x: 10, y: bottom - 240, w: 29, h: 176, material: 'rough' },
-      { x: 501, y: bottom - 240, w: 29, h: 176, material: 'roots' },
-      shelf(180, ledges.at(-2).y, 180)
-    );
-    ninja.climbs.push({ kind: 'practice-walls', x: 145, y: bottom, top: bottom - 240 });
-    ninja.checkpoints = ninja.checkpoints.filter(([, y]) => y !== oldTop[1]);
-    ninja.exits.length = 0;
-    tunnelShaft(ninja, 'frost', 0, top.y, false);
-    ninja.exits[0].title = 'Ski Cricket';
-    ninja.formerWallLantern = { point: oldTop, current: ninja.checkpoints.at(-2) };
+    const parkour = parkourTunnel(verticalChamber('hush', ['frost'], { hush: 4, frost: 3 }, { hush: 0 }, random));
     function course(name, mode, to, depth, height, start, end, column) {
       return { name, arcade: mode, depth, column, width: 540, height, vertical: true,
         camp: [270, start], exits: [{ to, x: 270, y: end, title: to === 'pantry' ? 'Chef Cricket' : to === 'cart' ? 'Cart Cricket' : to === 'gate' ? 'Kite Cricket' : 'Surface' }],
         terrain: [], hazards: [], food: [], checkpoints: [[270, start]], oneWay: true };
     }
-    ninja.oneWay = true;
     const frost = course('Ski Cricket · Frost Chute', 'ski', 'pantry', 3, 4250, 245, 4000, -1);
     frost.obstacles = Array.from({ length: 36 }, (_, index) => ({
       x: 35 + random(470), y: 560 + 94 * index, radius: 18 + random(12)
@@ -187,7 +168,7 @@
     gate.obstacles = Array.from({ length: 27 }, (_, index) => ({
       x: 27 + random(486), y: 510 + 96 * index, radius: 18 + random(21)
     }));
-    if (!withCart) return { hush: ninja, frost, pantry, gate };
+    if (!withCart) return { hush: parkour, frost, pantry, gate };
     const cart = course('Cart Cricket · Acorn Tramway', 'cart', 'gate', 1, 540, 0, 0, -1);
     cart.width = 6060;
     cart.vertical = false;
@@ -210,7 +191,37 @@
         [3170, 3280], [3720, 3860], [4170, 4300], [4940, 5070], [5480, 5620]]
         .map(([start, end]) => ({ start, end, lane: 1 }))
     };
-    return { hush: ninja, frost, pantry, cart, gate };
+    return { hush: parkour, frost, pantry, cart, gate };
+  }
+
+  function parkourTunnel(original) {
+    const bottom = original.camp[1] + 19;
+    const top = 215;
+    const camp = [205, bottom - 19];
+    const level = {
+      ...original, name: 'Parkour Cricket · Root Shaft', parkour: true, oneWay: true, camp,
+      hint: 'Climb between the two walls. Pull toward the wall you’re holding to jump up and away.',
+      terrain: [
+        floor(0, bottom, original.width),
+        { x: 0, y: top - 30, w: 84, h: bottom - top + 30, material: 'rough' },
+        { x: 375, y: top, w: 165, h: bottom - top, material: 'roots' }
+      ],
+      exits: [{ to: 'frost', x: 450, y: top - 19, title: 'Ski Cricket' }],
+      checkpoints: [camp, [426, top - 19]], creatures: [], hazards: [], grips: [],
+      food: [], climbs: [], tunnels: [{ x: 84, y: top, w: 291, h: bottom - top }]
+    };
+    let left = true;
+    for (let y = bottom - 650; y > top + 260; y -= 590) {
+      const lip = left ? 84 : 321;
+      level.terrain.push(shelf(lip, y, 54));
+      level.checkpoints.push([lip + 27, y - 19]);
+      level.food.push([lip + 27, y - 26]);
+      left = !left;
+    }
+    for (let y = bottom - 110; y > top - 30; y -= 123) {
+      level.food.push([103, y], [356, y - 60]);
+    }
+    return level;
   }
 
   function verticalChamber(id, neighbors, depths, columns, random) {

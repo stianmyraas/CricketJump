@@ -3,8 +3,8 @@
   const floor = 2870;
   const shaft = { left: 215, right: 390, top: surface, bottom: floor - 165, fallSpeed: 630 };
   const landing = [310, floor - 19];
-  const outfit = { to: 'suit', x: 450, y: floor - 19, title: 'Ninja outfit' };
-  const departure = { to: 'journey', x: 186, y: floor - 94, title: 'Hush Grotto' };
+  const outfit = { to: 'suit', x: 450, y: floor - 19, title: 'Climbing gear' };
+  const departure = { to: 'journey', x: 186, y: floor - 94, title: 'Root Shaft' };
   const level = {
     name: 'Surface Meadow', width: 540, vertical: true, height: floor + 160,
     camp: [105, surface - 19], shaft,

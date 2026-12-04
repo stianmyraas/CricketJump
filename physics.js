@@ -267,6 +267,9 @@
     state.grounded = onGround && !state.grip;
     state.wall = !onGround && wall && player.y >= wall.box.y && player.y < wall.box.y + wall.box.h
       ? wall : undefined;
+    if (state.wall && state.level.parkour) {
+      state.stamina = Math.min(settings.maxStamina, state.stamina + 22 * dt);
+    }
     if (onGround && Math.hypot(player.vx, player.vy) < 18) {
       player.still += dt;
       if (ready(state)) player.vx = 0;

@@ -140,10 +140,10 @@
     line(ctx, '#976543', 4, [[x, y + 17], [x, y - 25]]);
     if (!state.player.suited) {
       glow(ctx, x, y - 9, 100, '#f5b5656d');
-      ctx.fillStyle = '#293449';
+      ctx.fillStyle = '#ad7355';
       ctx.fillRect(x - 13, y - 16, 26, 29);
       line(ctx, '#d15058', 5, [[x - 15, y - 20], [x + 16, y - 20], [x + 23, y - 11]]);
-      line(ctx, '#d0b591', 4, [[x - 19, y + 11], [x + 14, y - 25]]);
+      line(ctx, '#efd0a4', 4, [[x - 8, y - 15], [x, y + 9], [x + 8, y - 15]]);
     }
   }
 
@@ -257,7 +257,7 @@
     line(ctx, '#af834d', 2, [[x - 17, y - 7], [x - 5, y - 7]]);
   }
 
-  function cricket(ctx, player, pose, time, suited = true) {
+  function cricket(ctx, player, pose, time, suited = true, parkour = false) {
     const airborne = pose === 'air';
     const crawling = player.crouched && pose === 'walk';
     const walking = pose === 'walk';
@@ -290,6 +290,10 @@
       line(ctx, '#d2b18a', 2, [[-20, 4], [-15, 1]]);
       ellipse(ctx, -5, 3, 14, 8, '#223047', -0.15);
     }
+    if (parkour) {
+      ellipse(ctx, -6, 2, 13, 8, '#bc7750', -0.17);
+      line(ctx, '#f1c18a', 3, [[-13, -5], [-7, 7], [-1, 6]]);
+    }
     ellipse(ctx, 11, -6, 11, 12, suited ? '#202d42' : '#648847');
     ellipse(ctx, 13, -8, 8.5, 4.3, '#a6cb66');
     ellipse(ctx, 16, -8, 3.5, 3.4, '#fff6cd');
@@ -298,6 +302,7 @@
       line(ctx, '#bb5156', 4, [[2, -13], [14, -15], [20, -13]]);
       line(ctx, '#bb5156', 3, [[4, -12], [-9, -15], [-22, -10 + (airborne ? -4 : 0)]]);
     }
+    if (parkour) line(ctx, '#e0ab72', 3, [[4, -13], [16, -15], [22, -13]]);
     line(ctx, '#6c8d53', 2, [[11, -16], [13, -24], [21, -29]]);
     line(ctx, '#6c8d53', 2, [[7, -16], [5, -23], [1, -28]]);
     ctx.restore();
@@ -816,6 +821,14 @@
       }
       const wall = NinjaMaterials[box.material];
       if (wall) {
+        if (state.level.parkour) {
+          const start = Math.max(1, Math.floor((cameraY - box.y) / 118));
+          for (let layer = start; box.y + layer * 118 < Math.min(box.y + box.h, cameraY + height + 30); layer++) {
+            const y = box.y + layer * 118;
+            line(ctx, '#b2a2893a', 2.5, [[box.x + 7, y - 12], [box.x + box.w * 0.43, y + 5],
+              [box.x + box.w - 5, y - 9]]);
+          }
+        }
         for (const x of [box.x + 3, box.x + box.w - 3]) {
           line(ctx, wall.color, 4, [[x, box.y + 7], [x, box.y + box.h - 6]]);
           if (wall.slide === null) {
@@ -949,7 +962,8 @@
         : Math.abs(state.player.vy) > 32 ? 'air' : 'idle';
       ctx.save();
       if (state.damageGrace > 0) ctx.globalAlpha = 0.72 + 0.18 * Math.sin(time / 87);
-      cricket(ctx, state.player, pose, time, state.player.suited !== false);
+      const parkour = state.level.parkour || id === 'origin' && state.player.suited;
+      cricket(ctx, state.player, pose, time, !parkour && state.player.suited !== false, parkour);
       ctx.restore();
       if (state.combat) drawSword(ctx, state);
     }
