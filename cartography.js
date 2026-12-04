@@ -1,6 +1,6 @@
 (function (root) {
   const colors = {
-    ninja: '#b6a0d9', cannon: '#bdaf99', cart: '#d39f7a', frost: '#a7d3ef', pantry: '#e0a570', hush: '#83ad9d', roots: '#bad183', flood: '#78b5d6', well: '#b79ad5',
+    angry: '#daa470', ninja: '#b6a0d9', cannon: '#bdaf99', cart: '#d39f7a', frost: '#a7d3ef', pantry: '#e0a570', hush: '#83ad9d', roots: '#bad183', flood: '#78b5d6', well: '#b79ad5',
     web: '#a0a9ce', crossing: '#d8a184', crystal: '#84c7cd', gate: '#d8bf84'
   };
   const sites = {

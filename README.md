@@ -22,6 +22,7 @@ Walk to the gear rack in each section and press **↑** or tap **Suit up** to st
 - **Cart Cricket · Acorn Tramway.** Ride an acorn-shell cart from left to right. Tap or press **Space** near a rail edge to jump. Hold longer for more height. Land on a higher rail to take that route. The ride builds from simple gaps to fallen timber and a faster final descent. A lantern halfway along the track saves your place.
 - **Cannon Cricket · Shale Gate.** Lob seed shells over the hill and crater the dirt shielding the bunker. Land three hits on the bunker to open the gate. Set the angle and velocity with the sliders, then press **Fire**. On keyboard, use **↑/↓** for angle, **←/→** for velocity, and **Space** to fire.
 - **Ninja Cricket · Spore Forge.** Drag or swipe through airborne spore pods for three waves. Leave the jagged crystals alone. Once the forge is clear, walk to the exit.
+- **Angry Cricket · Resin Ramparts.** Pull back anywhere on the field and release to lob a seed. Break timber supports to drop stone onto the three glowing resin locks, then walk out.
 - **Kite Cricket · Daybreak Shaft.** Steer upward through brambles. Tap or press **Space** to spend stamina on a boost.
 
 The challenge layouts are seeded. **Continue** resumes the same stage and layout. Earlier Adventure saves keep their original route. **Start exploring** opens the older expedition separately.

@@ -14,6 +14,10 @@
     return {
       mode, action: 0, jump: 0, lane, onRail: Boolean(level.track), angle: -Math.PI / 2, cakes: [],
       ants: (level.ants || []).map(ant => ({ ...ant })), elapsed: 0,
+      sling: level.slingshot ? {
+        blocks: level.slingshot.blocks.map(block => ({ ...block, vy: 0, hp: block.kind === 'stone' ? 2 : 1 })),
+        shot: undefined, sparks: []
+      } : undefined,
       slicing: level.slicing ? { round: 0, cut: 0, burst: 0, next: 0.6, targets: [], trails: [], sparks: [] } : undefined,
       cannon: level.battery ? {
         angle: 35, speed: 400,
@@ -61,6 +65,7 @@
     const { player, sectionWalk } = state;
     if (state.arcade?.cannon) ageBlasts(state.arcade.cannon, dt);
     if (state.arcade?.slicing) ageSlashes(state.arcade.slicing, dt);
+    if (state.arcade?.sling && !sectionWalk.station) settleRamparts(state, dt);
     if (!state.grounded) {
       const gap = sectionWalk.y - player.y;
       const travel = 410 * dt;
@@ -91,7 +96,7 @@
 
   function canAct(state) {
     const game = state.arcade;
-    if (!game || game.slicing || state.sectionWalk || state.status !== 'playing' || state.closedExits.size === 0 && state.grounded) return false;
+    if (!game || game.slicing || game.sling || state.sectionWalk || state.status !== 'playing' || state.closedExits.size === 0 && state.grounded) return false;
     return game.mode === 'cart' ? game.onRail || game.airTime > 0.23 && !game.queuedHop : !game.action;
   }
 
@@ -352,6 +357,94 @@
     slicing.targets = slicing.targets.filter(target => target.y < level.camp[1] + 40);
   }
 
+  const slingGravity = 820;
+  const seedRadius = 10;
+
+  function slingReady(state) {
+    return Boolean(state.status === 'playing' && state.arcade?.sling && !state.arcade.sling.shot &&
+      !state.sectionWalk && state.closedExits.size);
+  }
+
+  function seedAt(shot, time) {
+    return [shot.x + shot.vx * time, shot.y + shot.vy * time + slingGravity * time * time / 2];
+  }
+
+  function makeSeed(state, dx, dy) {
+    if (!slingReady(state)) return undefined;
+    const vector = physics.velocity(dx, dy);
+    if (!vector) return undefined;
+    const [x, y] = state.level.slingshot.origin;
+    return { x, y, ...vector, age: 0 };
+  }
+
+  function fireSeed(state, dx, dy) {
+    const shot = makeSeed(state, dx, dy);
+    if (!shot) return false;
+    state.arcade.sling.shot = shot;
+    return true;
+  }
+
+  function struckBlock(blocks, x, y) {
+    return blocks.find(block => block.hp > 0 && Math.hypot(
+      x - clamp(x, block.x, block.x + block.w), y - clamp(y, block.y, block.y + block.h)) <= seedRadius);
+  }
+
+  function seedPreview(state, dx, dy) {
+    const shot = makeSeed(state, dx, dy);
+    if (!shot) return [];
+    const points = [];
+    for (let time = 0.03; time < 2; time += 0.025) {
+      const [x, y] = seedAt(shot, time);
+      if (x < 0 || x > state.level.width || y + seedRadius >= state.level.slingshot.floor) break;
+      if (struckBlock(state.arcade.sling.blocks, x, y)) {
+        points.push([x, y]);
+        break;
+      }
+      points.push([x, y]);
+    }
+    return points;
+  }
+
+  function nickBlock(sling, block) {
+    block.hp--;
+    sling.sparks.push({ x: block.x + block.w / 2, y: block.y + block.h / 2, kind: block.kind, life: 0.38 });
+  }
+
+  function settleRamparts(state, dt) {
+    const { level, arcade: { sling } } = state;
+    for (const spark of sling.sparks) spark.life -= dt;
+    sling.sparks = sling.sparks.filter(spark => spark.life > 0);
+    for (const block of sling.blocks.filter(block => block.hp > 0).sort((a, b) => b.y + b.h - a.y - a.h)) {
+      if (block.hp <= 0) continue;
+      const bottom = block.y + block.h;
+      const speed = block.vy + slingGravity * dt;
+      const next = bottom + speed * dt;
+      const support = sling.blocks.filter(other => other.hp > 0 && other.y >= bottom - 0.01 && other.y <= next &&
+        block.x < other.x + other.w && other.x < block.x + block.w).sort((a, b) => a.y - b.y)[0];
+      if (support && speed > 125) nickBlock(sling, support);
+      const floor = support?.hp > 0 ? support.y : level.slingshot.floor;
+      block.y = Math.min(next, floor) - block.h;
+      block.vy = next >= floor ? 0 : speed;
+    }
+  }
+
+  function stepSling(state, dt, exit) {
+    const { level, arcade: { sling } } = state;
+    settleRamparts(state, dt);
+    const shot = sling.shot;
+    if (shot) {
+      shot.age += dt;
+      const [x, y] = seedAt(shot, shot.age);
+      const hit = struckBlock(sling.blocks, x, y);
+      if (hit) nickBlock(sling, hit);
+      if (hit || x < -20 || x > level.width + 20 || y + seedRadius >= level.slingshot.floor) sling.shot = undefined;
+    }
+    if (!sling.blocks.some(block => block.kind === 'seal' && block.hp > 0)) {
+      sling.shot = undefined;
+      finish(state, exit);
+    }
+  }
+
   function step(state, input, dt) {
     const game = state.arcade;
     if (state.sectionWalk || state.status !== 'playing' || state.closedExits.size === 0 && state.grounded) return;
@@ -363,6 +456,10 @@
     game.jump = Math.max(0, game.jump - dt);
     state.damageGrace = Math.max(0, state.damageGrace - dt);
     state.grounded = false;
+    if (game.sling) {
+      stepSling(state, dt, exit);
+      return;
+    }
     if (game.slicing) {
       stepSlicing(state, dt, exit);
       return;
@@ -441,5 +538,5 @@
     if (state.status === 'playing' && (skiing ? player.y >= exit.y : player.y <= exit.y)) finish(state, exit);
   }
 
-  root.OrdinaryArcade = { create, act, step, railY, canAct, hasRail, blastRadius, dirtSize, cannonPoint, cannonImpact, aimCannon, prepareSection, nearbyOutfit, suitUp, walkSection, exitLanding, slice };
+  root.OrdinaryArcade = { create, act, step, railY, canAct, hasRail, blastRadius, dirtSize, cannonPoint, cannonImpact, aimCannon, prepareSection, nearbyOutfit, suitUp, walkSection, exitLanding, slice, slingReady, fireSeed, seedAt, seedPreview };
 })(typeof module === 'object' ? module.exports : globalThis);

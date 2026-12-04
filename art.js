@@ -923,8 +923,82 @@
     ctx.restore();
   }
 
+  function drawResinRamparts(ctx, state, cameraY, time, width, height, walkTarget, aim) {
+    const { level, arcade: { sling }, player } = state;
+    const [x, y] = level.slingshot.origin;
+    const backdrop = ctx.createLinearGradient(0, 0, 0, height);
+    backdrop.addColorStop(0, '#292337');
+    backdrop.addColorStop(1, '#594132');
+    ctx.fillStyle = backdrop;
+    ctx.fillRect(0, 0, width, height);
+    ctx.save();
+    ctx.translate(0, -cameraY);
+    for (let i = 0; i < 10; i++) {
+      const px = 29 + i * 57;
+      line(ctx, '#6e524b88', 6, [[px, 340], [px + 12, 414], [px - 6, 488]]);
+      if (i % 3 === 1) glow(ctx, px + 25, 542, 75, '#eda55f31');
+    }
+    arcadeDecks(ctx, state);
+    for (const block of sling.blocks) {
+      if (block.hp <= 0) continue;
+      const { x: bx, y: by, w, h, kind } = block;
+      const color = kind === 'wood' ? '#b88257' : kind === 'seal' ? '#f5b263' : '#858092';
+      if (kind === 'seal') glow(ctx, bx + w / 2, by + h / 2, 32, '#ffb3568c');
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, w, h, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#322833';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      if (kind === 'seal') {
+        ellipse(ctx, bx + w / 2, by + h / 2, 9, 9, '#72432e');
+        ellipse(ctx, bx + w / 2, by + h / 2, 4, 5, '#ffe4a6');
+      } else {
+        const cracked = kind === 'stone' && block.hp === 1;
+        line(ctx, cracked ? '#514251' : '#f1d0a26b', cracked ? 3 : 2, cracked ?
+          [[bx + 5, by], [bx + w * 0.6, by + h * 0.45], [bx + w * 0.41, by + h * 0.7], [bx + w - 4, by + h]] :
+          [[bx + 5, by + 6], [bx + w - 5, by + 6]]);
+      }
+    }
+    for (const spark of sling.sparks) {
+      const travel = (0.38 - spark.life) * 105;
+      ctx.globalAlpha = spark.life / 0.38;
+      for (let i = 0; i < 7; i++) {
+        const angle = i * Math.PI * 2 / 7;
+        ellipse(ctx, spark.x + Math.cos(angle) * travel, spark.y + Math.sin(angle) * travel, 3, 2, '#ffcb98', angle);
+      }
+    }
+    ctx.globalAlpha = 1;
+    const [exit] = level.exits;
+    if (!state.closedExits.has(exit)) portal(ctx, exit, time, true, exit.title);
+    line(ctx, '#a67c60', 8, [[x - 18, y - 11], [x, y + 37], [x + 18, y - 11]]);
+    line(ctx, '#79583f', 9, [[x, y + 33], [x, level.slingshot.floor - 4]]);
+    if (state.sectionWalk) {
+      drawArcadeWalker(ctx, state, time, walkTarget);
+    } else {
+      cricket(ctx, player, 'idle', time, true);
+      if (aim) {
+        const scale = Math.min(1, CricketPhysics.settings.maxPull / (Math.hypot(aim.dx, aim.dy) || 1));
+        const pouch = [x - aim.dx * scale * 0.45, y - aim.dy * scale * 0.45];
+        line(ctx, '#f3c08c', 3, [[x - 18, y - 11], pouch, [x + 18, y - 11]]);
+        ellipse(ctx, pouch[0], pouch[1], 9, 8, '#ead3a0');
+        OrdinaryArcade.seedPreview(state, aim.dx, aim.dy).forEach(([px, py], i) => {
+          if (i % 3 === 0) ellipse(ctx, px, py, 3, 3, '#ffe4a69a');
+        });
+      } else if (sling.shot) {
+        const [px, py] = OrdinaryArcade.seedAt(sling.shot, sling.shot.age);
+        ellipse(ctx, px, py, 10, 8, '#ead3a0', time / 110);
+      } else {
+        line(ctx, '#f3c08c', 3, [[x - 18, y - 11], [x, y], [x + 18, y - 11]]);
+        ellipse(ctx, x, y, 9, 8, '#ead3a0');
+      }
+    }
+    ctx.restore();
+  }
+
   const gearColors = {
-    slice: '#b6a0d9', ski: '#8ac7de', chef: '#f7e6c1', cart: '#d4a16b', cannon: '#aebd84', kite: '#c195c1', parkour: '#dd9165'
+    sling: '#daa470', slice: '#b6a0d9', ski: '#8ac7de', chef: '#f7e6c1', cart: '#d4a16b', cannon: '#aebd84', kite: '#c195c1', parkour: '#dd9165'
   };
 
   function gearRack(ctx, state) {
@@ -983,6 +1057,7 @@
     if (!menu && state.arcade) {
       if (state.level.track) drawTramway(ctx, state, camera, cameraY, time, width, height, walkTarget);
       else if (state.level.battery) drawCannon(ctx, state, cameraY, time, width, height, walkTarget);
+      else if (state.level.slingshot) drawResinRamparts(ctx, state, cameraY, time, width, height, walkTarget, aim);
       else if (state.level.slicing) drawSporeForge(ctx, state, cameraY, time, width, height, walkTarget);
       else drawArcade(ctx, state, cameraY, time, width, height, walkTarget);
       return;

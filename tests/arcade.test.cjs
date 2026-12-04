@@ -27,7 +27,7 @@ function walkToExit(state) {
 }
 
 test('each challenge has a gear rack that requires walking before suiting up', () => {
-  const levels = NinjaWorld.generate(501, 8);
+  const levels = NinjaWorld.generate(501, 9);
   for (const level of Object.values(levels)) {
     const state = start(level);
     arcade.prepareSection(state);
@@ -41,7 +41,7 @@ test('each challenge has a gear rack that requires walking before suiting up', (
     assert.ok(arcade.suitUp(state));
     assert.deepEqual([state.player.x, state.player.y], level.camp);
     assert.ok(!state.sectionWalk);
-    if (state.arcade && !state.arcade.slicing) assert.equal(arcade.canAct(state), true);
+    if (state.arcade && !state.arcade.slicing && !state.arcade.sling) assert.equal(arcade.canAct(state), true);
   }
   const cart = levels.cart;
   const resumed = physics.create(cart, cart.track.midpoint);
@@ -316,5 +316,30 @@ test('swipes cut spores across all waves, crystals hurt, and the player walks ou
   assert.equal(slicing.round, 3);
   assert.equal(state.health, 4);
   assert.deepEqual([state.player.x, state.player.y], state.level.camp);
+  assert.equal(walkToExit(state)?.to, 'gate');
+});
+
+
+test('Resin Ramparts is on the new route and can be cleared by dropping barricades', () => {
+  const level = NinjaWorld.generate(501, 9).angry;
+  const state = start(level);
+  const { sling } = state.arcade;
+  const locks = () => sling.blocks.filter(block => block.kind === 'seal' && block.hp > 0).length;
+  assert.equal(NinjaWorld.generate(501, 9).ninja.exits[0].to, 'angry');
+  assert.equal(NinjaWorld.generate(501, 8).ninja.exits[0].to, 'gate');
+  assert.equal(arcade.fireSeed(state, 0, 0), false);
+  for (let i = 0; i < 120; i++) arcade.step(state, {}, dt);
+  assert.deepEqual(sling.blocks.map(block => block.y), level.slingshot.blocks.map(block => block.y));
+
+  for (const [index, dy] of [17, -15, -29].entries()) {
+    assert.ok(arcade.seedPreview(state, 100, dy).length > 2);
+    assert.ok(arcade.fireSeed(state, 100, dy));
+    assert.equal(arcade.fireSeed(state, 100, dy), false);
+    for (let i = 0; i < 300; i++) arcade.step(state, {}, dt);
+    assert.equal(locks(), 2 - index);
+  }
+  assert.equal(sling.blocks[2].hp, 2);
+  assert.ok(sling.blocks[2].y > level.slingshot.blocks[2].y);
+  assert.deepEqual([state.player.x, state.player.y], level.camp);
   assert.equal(walkToExit(state)?.to, 'gate');
 });

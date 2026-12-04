@@ -77,7 +77,7 @@
 
   function generate(seed, version = 2) {
     const random = seededRandom(seed);
-    if (version >= 5 && version <= 8) return linearAdventure(random, version);
+    if (version >= 5 && version <= 9) return linearAdventure(random, version);
     const [a, b, c, d, e, f] = shuffle(Object.keys(layouts).filter(id => id !== 'hush' && id !== 'gate'), random);
     const ring = ['hush', a, b, c, 'gate', d, e, f];
     const depth = { hush: 4, [a]: 3, [b]: 2, [c]: 1, gate: 0, [d]: 1, [e]: 2, [f]: 3 };
@@ -212,7 +212,28 @@
     const ninja = course('Ninja Cricket · Spore Forge', 'slice', 'gate', 1, 785, 680, 680, -1);
     ninja.exits[0].x = 462;
     ninja.slicing = { quotas: [4, 5, 6], offset: random(5) };
-    return { hush: parkour, frost, pantry, cart, cannon, ninja, gate };
+    if (version === 8) return { hush: parkour, frost, pantry, cart, cannon, ninja, gate };
+    Object.assign(ninja.exits[0], { to: 'angry', title: 'Angry Cricket' });
+    const angry = course('Angry Cricket · Resin Ramparts', 'sling', 'gate', 1, 755, 656, 656, 1);
+    angry.camp[0] = 131;
+    angry.checkpoints = [angry.camp];
+    angry.exits[0].x = 500;
+    angry.slingshot = {
+      origin: [132, 594], floor: 674,
+      blocks: [
+        { x: 264, y: 617, w: 27, h: 57, kind: 'wood' },
+        { x: 291, y: 645, w: 43, h: 29, kind: 'seal' },
+        { x: 257, y: 584, w: 78, h: 33, kind: 'stone' },
+        { x: 359, y: 595, w: 29, h: 79, kind: 'wood' },
+        { x: 351, y: 564, w: 44, h: 31, kind: 'seal' },
+        { x: 348, y: 534, w: 55, h: 30, kind: 'wood' },
+        { x: 426, y: 623, w: 78, h: 51, kind: 'stone' },
+        { x: 434, y: 585, w: 27, h: 38, kind: 'wood' },
+        { x: 462, y: 602, w: 34, h: 21, kind: 'seal' },
+        { x: 424, y: 552, w: 77, h: 33, kind: 'stone' }
+      ]
+    };
+    return { hush: parkour, frost, pantry, cart, cannon, ninja, angry, gate };
   }
 
   function parkourTunnel(original) {

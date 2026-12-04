@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added Angry Cricket and Resin Ramparts, with drag-to-launch seeds, a trajectory guide, and collapsing barricades.
 - Added Ninja Cricket and the Spore Forge, with three swipe-to-slice waves and brittle crystal hazards.
 - Integrated gear racks and exit landings into the playable chambers and kept the cricket’s position at the end of each arcade challenge.
 - Added gear racks at the start of each Arcade and Parkour chapter and walkable exit landings after arcade challenges.

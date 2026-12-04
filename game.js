@@ -28,7 +28,7 @@
   const currentLevel = document.querySelector('#current-level');
   let storage;
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
-  const currentAdventureVersion = 8;
+  const currentAdventureVersion = 9;
   const adventureKey = 'ninja-cricket-adventure-v1';
   let adventureWorld;
   let adventure = progressRules.load(storage, (seed, version) => {
@@ -567,10 +567,10 @@
   function syncSectionControls(playing) {
     const arcadeActive = playing && state.arcade && !state.sectionWalk;
     walkControls.hidden = !playing || (!state.sectionWalk &&
-      (state.level.track || ['cannon', 'slice'].includes(state.arcade?.mode) ||
+      (state.level.track || ['cannon', 'slice', 'sling'].includes(state.arcade?.mode) ||
       !(inOrigin() || progress.chamber === 'dojo' || state.level.parkour || state.combat || state.arcade)));
     cannonControls.hidden = !arcadeActive || state.arcade.mode !== 'cannon';
-    arcadeAction.hidden = !arcadeActive || ['cannon', 'slice'].includes(state.arcade.mode);
+    arcadeAction.hidden = !arcadeActive || ['cannon', 'slice', 'sling'].includes(state.arcade.mode);
     if (!arcadeAction.hidden) arcadeAction.textContent = { ski: 'Hop', cart: 'Jump', chef: 'Throw', cannon: 'Fire', kite: 'Boost' }[state.arcade.mode];
   }
 
@@ -746,6 +746,10 @@
   }
 
   function openingHint() {
+    if (state.arcade?.sling) {
+      const left = state.arcade.sling.blocks.filter(block => block.kind === 'seal' && block.hp > 0).length;
+      return left + (left === 1 ? ' resin lock left.' : ' resin locks left.') + ' Drag back and release to fire a seed.';
+    }
     if (state.arcade?.slicing) {
       const { round, cut } = state.arcade.slicing;
       const quotas = state.level.slicing.quotas;
@@ -814,7 +818,7 @@
       staminaMeter.value = percent;
       staminaValue.textContent = percent + '%';
     }
-    if (aim && (aim.stamina !== state.stamina || aim.playerX !== state.player.x || aim.playerY !== state.player.y)) {
+    if (aim && !state.arcade?.sling && (aim.stamina !== state.stamina || aim.playerX !== state.player.x || aim.playerY !== state.player.y)) {
       refreshAim();
     }
     const exit = nearbyInteraction();
@@ -901,6 +905,13 @@
 
   field.addEventListener('pointerdown', event => {
     if (screen !== 'playing' || (state.arcade?.mode === 'cannon' && !state.sectionWalk) || aim || walkPointer || event.button !== 0) return;
+    if (state.arcade?.sling && !state.sectionWalk) {
+      if (!OrdinaryArcade.slingReady(state)) return;
+      const [x, y] = point(event);
+      aim = { id: event.pointerId, x, y, dx: 0, dy: 0 };
+      field.setPointerCapture(event.pointerId);
+      return;
+    }
     const [x, y] = point(event);
     const bounds = field.getBoundingClientRect();
     const targetRadius = Math.max(31, 24 * field.width / bounds.width);
@@ -916,6 +927,12 @@
   });
 
   function updateGesture(event) {
+    if (state.arcade?.sling && aim?.id === event.pointerId) {
+      const [x, y] = point(event);
+      aim.dx = aim.x - x;
+      aim.dy = aim.y - y;
+      return;
+    }
     if (state.arcade?.slicing && !state.sectionWalk && walkPointer?.id === event.pointerId) {
       const next = point(event);
       if (OrdinaryArcade.slice(state, [walkPointer.x, walkPointer.y], next)) tone(435, 740, 0.09);
@@ -981,7 +998,9 @@
       return;
     }
     if (aim?.id !== event.pointerId) return;
-    if (physics.launch(state, aim.dx, aim.dy, true)) tone(135, 280, 0.16);
+    const launched = state.arcade?.sling ? OrdinaryArcade.fireSeed(state, aim.dx, aim.dy)
+      : physics.launch(state, aim.dx, aim.dy, true);
+    if (launched) tone(135, 280, 0.16);
     clearAim();
   });
   for (const type of ['pointercancel', 'lostpointercapture']) {
