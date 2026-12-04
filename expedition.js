@@ -77,7 +77,7 @@
 
   function generate(seed, version = 2) {
     const random = seededRandom(seed);
-    if (version === 5 || version === 6) return linearAdventure(random, version === 6);
+    if (version >= 5 && version <= 7) return linearAdventure(random, version);
     const [a, b, c, d, e, f] = shuffle(Object.keys(layouts).filter(id => id !== 'hush' && id !== 'gate'), random);
     const ring = ['hush', a, b, c, 'gate', d, e, f];
     const depth = { hush: 4, [a]: 3, [b]: 2, [c]: 1, gate: 0, [d]: 1, [e]: 2, [f]: 3 };
@@ -148,11 +148,13 @@
     }));
   }
 
-  function linearAdventure(random, withCart) {
+  function linearAdventure(random, version) {
+    const withCart = version >= 6;
+    const withCannon = version >= 7;
     const parkour = parkourTunnel(verticalChamber('hush', ['frost'], { hush: 4, frost: 3 }, { hush: 0 }, random));
     function course(name, mode, to, depth, height, start, end, column) {
       return { name, arcade: mode, depth, column, width: 540, height, vertical: true,
-        camp: [270, start], exits: [{ to, x: 270, y: end, title: to === 'pantry' ? 'Chef Cricket' : to === 'cart' ? 'Cart Cricket' : to === 'gate' ? 'Kite Cricket' : 'Surface' }],
+        camp: [270, start], exits: [{ to, x: 270, y: end, title: to === 'pantry' ? 'Chef Cricket' : to === 'cart' ? 'Cart Cricket' : to === 'cannon' ? 'Cannon Cricket' : to === 'gate' ? 'Kite Cricket' : 'Surface' }],
         terrain: [], hazards: [], food: [], checkpoints: [[270, start]], oneWay: true };
     }
     const frost = course('Ski Cricket · Frost Chute', 'ski', 'pantry', 3, 4250, 245, 4000, -1);
@@ -169,7 +171,7 @@
       x: 27 + random(486), y: 510 + 96 * index, radius: 18 + random(21)
     }));
     if (!withCart) return { hush: parkour, frost, pantry, gate };
-    const cart = course('Cart Cricket · Acorn Tramway', 'cart', 'gate', 1, 540, 0, 0, -1);
+    const cart = course('Cart Cricket · Acorn Tramway', 'cart', withCannon ? 'cannon' : 'gate', 1, 540, 0, 0, -1);
     cart.width = 6060;
     cart.vertical = false;
     const lanes = [245, 355];
@@ -191,7 +193,14 @@
         [3170, 3280], [3720, 3860], [4170, 4300], [4940, 5070], [5480, 5620]]
         .map(([start, end]) => ({ start, end, lane: 1 }))
     };
-    return { hush: parkour, frost, pantry, cart, gate };
+    if (!withCannon) return { hush: parkour, frost, pantry, cart, gate };
+    const cannon = course('Cannon Cricket · Shale Gate', 'cannon', 'gate', 1, 840, 728, 155, 1);
+    cannon.battery = {
+      strikes: [1.2, 2.6, 4, 6.1, 6.6, 8, 9.5, 11.8, 12.2, 13.5, 14, 15.5]
+        .map((at, i) => ({ at, x: 48 + random(445), target: [96, 270, 444][i % 3], speed: 120 + i * 4 })),
+      locks: [162, 270, 378].map(x => ({ x, y: 205 }))
+    };
+    return { hush: parkour, frost, pantry, cart, cannon, gate };
   }
 
   function parkourTunnel(original) {

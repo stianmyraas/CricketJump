@@ -22,7 +22,7 @@
   const currentLevel = document.querySelector('#current-level');
   let storage;
   try { storage = window.localStorage; } catch { /* Storage may be disabled. */ }
-  const currentAdventureVersion = 6;
+  const currentAdventureVersion = 7;
   const adventureKey = 'ninja-cricket-adventure-v1';
   let adventureWorld;
   let adventure = progressRules.load(storage, (seed, version) => {
@@ -404,11 +404,11 @@
     hud.hidden = !playing;
     crouchButton.hidden = !playing || inOrigin() || state.level.parkour ||
       (!state.level.tunnels?.length && !['dojo', 'flood'].includes(progress.chamber));
-    walkControls.hidden = !playing || !!state.level.track ||
+    walkControls.hidden = !playing || !!state.level.track || state.arcade?.mode === 'cannon' ||
       !(inOrigin() || progress.chamber === 'dojo' || state.level.parkour || state.combat || state.arcade);
     sword.hidden = !playing || !state.combat || !!state.level.unarmed;
     arcadeAction.hidden = !playing || !state.arcade;
-    if (state.arcade) arcadeAction.textContent = { ski: 'Hop', cart: 'Jump', chef: 'Throw', kite: 'Boost' }[state.arcade.mode];
+    if (state.arcade) arcadeAction.textContent = { ski: 'Hop', cart: 'Jump', chef: 'Throw', cannon: 'Fire', kite: 'Boost' }[state.arcade.mode];
     hint.hidden = !playing;
     camp.hidden = !playing || inOrigin();
     camp.textContent = sectionTest ? 'Restart section' : 'Return to camp';
@@ -515,6 +515,7 @@
         : state.hazard === 'snow' ? 'The cricket crashed on the slope.'
         : state.hazard === 'rail' ? 'The acorn cart came off the rails.'
         : state.hazard === 'timber' ? 'The cart hit fallen timber.'
+        : state.hazard === 'shale' ? 'Falling shale overwhelmed the cannon.'
         : state.hazard === 'bramble' ? 'The kite caught on the brambles.' : 'The cricket missed a landing.';
       describe(retryAt ? reason + ' Back to the perch in a moment.' : reason);
       if (state.checkpoint) add('Retry from checkpoint', retry, true);
@@ -717,6 +718,13 @@
   }
 
   function openingHint() {
+    if (state.arcade?.mode === 'cannon') {
+      if (state.arcade.cannon.ready) {
+        const seams = state.arcade.cannon.locks.filter(lock => lock.intact).length;
+        return 'Blast the glowing seams. ' + seams + (seams === 1 ? ' remains.' : ' remain.');
+      }
+      return 'Tap ahead of falling rocks to intercept them. On keyboard, aim with the arrows and fire with Space.';
+    }
     if (state.arcade?.mode === 'chef') return state.arcade.ants.length + ' ants left. Hold the field to thrust, tap to throw. On keyboard, turn with ← / →, thrust with ↑, and throw with Space.';
     if (state.level.track) {
       const { x } = state.player;
@@ -985,6 +993,7 @@
     const right = walkKeys.has('arrowright') || walkKeys.has('d');
     const up = walkKeys.has('arrowup') || walkKeys.has('w');
     const down = walkKeys.has('arrowdown') || walkKeys.has('s');
+    if (state.arcade.mode === 'cannon') return { x: Number(right) - Number(left), y: Number(down) - Number(up) };
     const target = walkPointer && (walkPointer.moved || performance.now() - walkPointer.started >= walkDelay) ?
       [walkPointer.x, walkPointer.y] : undefined;
     return { x: walkTouch || Number(right) - Number(left), y: Number(down) - Number(up), target };
@@ -1013,7 +1022,7 @@
         event.preventDefault();
         const exit = physics.nearbyExit(state, true);
         if (!event.repeat && exit && key === 'arrowup') traverse(false, exit);
-        else if (key === 'arrowup' && state.arcade.mode === 'chef') walkKeys.add(key);
+        else if (key === 'arrowup' && ['chef', 'cannon'].includes(state.arcade.mode)) walkKeys.add(key);
         else {
           if (state.level.track) walkKeys.add(key);
           if (!event.repeat) arcadeInteract();

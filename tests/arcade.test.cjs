@@ -191,3 +191,52 @@ test('Chef Cricket rotates, thrusts, and coasts with momentum across the arena e
   for (let frame = 0; frame < 10; frame++) arcade.step(state, { x: 0, y: 0 }, dt);
   assert.ok(state.player.x < 25 && state.player.vx > 95);
 });
+
+test('new Adventures place Cannon Cricket between the tramway and the kite', () => {
+  const current = NinjaWorld.generate(501, 7);
+  const old = NinjaWorld.generate(501, 6);
+  assert.equal(current.cart.exits[0].to, 'cannon');
+  assert.equal(current.cannon.exits.length, 1);
+  assert.equal(current.cannon.exits[0].to, 'gate');
+  assert.equal(old.cart.exits[0].to, 'gate');
+});
+
+test('Cannon Cricket intercepts the shale wave and blasts open its only exit', () => {
+  const level = NinjaWorld.generate(501, 7).cannon;
+  const state = start(level);
+  const cannon = state.arcade.cannon;
+  assert.ok(arcade.act(state, [162, 205]));
+  for (let frame = 0; frame < 120; frame++) arcade.step(state, { x: 0, y: 0 }, dt);
+  assert.ok(cannon.locks.every(lock => lock.intact));
+  assert.equal(physics.nearbyExit(state), undefined);
+
+  for (let frame = 0; frame < 3000 && !cannon.ready && state.status === 'playing'; frame++) {
+    if (!state.arcade.action && cannon.rocks.length && cannon.shells.length < 2) {
+      const rock = cannon.rocks.reduce((a, b) => a.y > b.y ? a : b);
+      const flight = Math.hypot(rock.x - 270, rock.y - 689) / (795 + rock.vy);
+      arcade.act(state, [rock.x + rock.vx * flight, rock.y + rock.vy * flight]);
+    }
+    arcade.step(state, { x: 0, y: 0 }, dt);
+  }
+  assert.ok(cannon.ready);
+  assert.equal(state.health, 5);
+  assert.ok(cannon.locks.every(lock => lock.intact));
+
+  for (const lock of cannon.locks) {
+    while (state.arcade.action) arcade.step(state, { x: 0, y: 0 }, dt);
+    assert.ok(arcade.act(state, [lock.x, lock.y]));
+    for (let frame = 0; frame < 160 && lock.intact; frame++) arcade.step(state, { x: 0, y: 0 }, dt);
+    assert.equal(lock.intact, false);
+  }
+  assert.equal(physics.nearbyExit(state)?.to, 'gate');
+});
+
+test('keyboard aiming moves the target and escaped rocks damage the cannon', () => {
+  const state = start(NinjaWorld.generate(501, 7).cannon);
+  for (let frame = 0; frame < 60; frame++) arcade.step(state, { x: 1, y: -1 }, dt);
+  assert.deepEqual(state.arcade.cannon.aim.map(Math.round), [425, 205]);
+  state.arcade.cannon.rocks.push({ x: 96, y: 720, vx: 0, vy: 140 });
+  arcade.step(state, { x: 0, y: 0 }, dt);
+  assert.equal(state.health, 4);
+  assert.equal(state.hazard, 'shale');
+});

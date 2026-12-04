@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added Cannon Cricket, a shale interception and gate-opening chapter after the tramway.
+
 - Added branching tunnels, spiders, spike ledges, and loose physical objects to Parkour Cricket.
 
 - Renamed Root Shaft to Parkour Cricket and rebuilt it as a continuous wall-jump tunnel with resting ledges.

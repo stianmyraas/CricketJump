@@ -678,6 +678,81 @@
     ctx.restore();
   }
 
+  function drawCannon(ctx, state, cameraY, time, width, height) {
+    const { level, arcade: { cannon }, player } = state;
+    const wall = ctx.createLinearGradient(0, 0, 0, height);
+    wall.addColorStop(0, '#141f2d');
+    wall.addColorStop(0.56, '#3b4246');
+    wall.addColorStop(1, '#20242b');
+    ctx.fillStyle = wall;
+    ctx.fillRect(0, 0, width, height);
+    ctx.save();
+    ctx.translate(0, -cameraY);
+    for (let row = 85; row < 760; row += 62) {
+      line(ctx, '#d0c1a631', 4, [[0, row], [33 + noise(row) * 22, row + 13], [67, row + 38]]);
+      line(ctx, '#d0c1a631', 4, [[540, row], [493 - noise(row + 9) * 23, row + 13], [465, row + 40]]);
+    }
+    const [exit] = level.exits;
+    const sealed = state.closedExits.has(exit);
+    if (sealed) {
+      ctx.fillStyle = '#63686a';
+      ctx.beginPath();
+      ctx.roundRect(102, 124, 336, 124, [14, 17, 8, 8]);
+      ctx.fill();
+      line(ctx, '#9b9d8e', 3, [[105, 148], [208, 163], [316, 150], [435, 168]]);
+      for (const lock of cannon.locks) {
+        const color = !lock.intact ? '#22272d' : cannon.ready ? '#fff0ba' : '#9e795f';
+        if (lock.intact && cannon.ready) glow(ctx, lock.x, lock.y, 55, '#ffc179c4');
+        line(ctx, color, 4, [[lock.x - 18, lock.y - 27], [lock.x - 6, lock.y - 9], [lock.x + 10, lock.y - 1],
+          [lock.x - 1, lock.y + 19], [lock.x + 9, lock.y + 29]]);
+      }
+    } else {
+      portal(ctx, exit, time, true, exit.title);
+    }
+    const pads = [96, 270, 444];
+    for (const x of pads) {
+      ellipse(ctx, x, 731, 45, 12, '#191c28');
+      line(ctx, '#95866a', 6, [[x - 43, 722], [x + 43, 722]]);
+    }
+    for (const rock of cannon.rocks) {
+      line(ctx, '#d98b677d', 4, [[rock.x, rock.y], [rock.x - rock.vx * 0.20, rock.y - rock.vy * 0.20]]);
+      ellipse(ctx, rock.x, rock.y, 11, 10, '#ab8067', time / 550);
+      ellipse(ctx, rock.x - 3, rock.y - 4, 6, 3, '#d5ad8d');
+    }
+    for (const shell of cannon.shells) {
+      const angle = Math.atan2(shell.to[1] - shell.y, shell.to[0] - shell.x);
+      line(ctx, '#c3e3a866', 3, [[shell.x, shell.y], [shell.x - Math.cos(angle) * 22, shell.y - Math.sin(angle) * 22]]);
+      ellipse(ctx, shell.x, shell.y, 7, 4.5, '#d8c995', angle);
+    }
+    for (const blast of cannon.blasts) {
+      const radius = OrdinaryArcade.blastRadius(blast.age);
+      if (radius <= 0) continue;
+      glow(ctx, blast.x, blast.y, radius, '#eadf9bd2');
+      ctx.strokeStyle = '#ffedc9';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(blast.x, blast.y, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (sealed) {
+      const [x, y] = cannon.aim;
+      const angle = Math.atan2(y - 689, x - 270);
+      line(ctx, '#455547', 16, [[270, 700], [270 + Math.cos(angle) * 42, 689 + Math.sin(angle) * 42]]);
+      ellipse(ctx, 270, 705, 23, 17, '#7b653f');
+      cricket(ctx, { ...player, x: 237, y: 704 }, 'idle', time, false);
+      ctx.strokeStyle = '#f2dca6';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, 10, 0, Math.PI * 2);
+      ctx.stroke();
+      line(ctx, '#f2dca6', 1, [[x - 16, y], [x - 7, y]]);
+      line(ctx, '#f2dca6', 1, [[x + 7, y], [x + 16, y]]);
+    } else {
+      cricket(ctx, player, 'idle', time, false);
+    }
+    ctx.restore();
+  }
+
   function drawArcade(ctx, state, cameraY, time, width, height) {
     const { level, arcade, player } = state;
     const skiing = arcade.mode === 'ski';
@@ -773,6 +848,7 @@
   function draw(ctx, state, id, camera, aim, dots, time, menu, activeExit, cameraY = 0, walkTarget, width = 960, height = 540) {
     if (!menu && state.arcade) {
       if (state.level.track) drawTramway(ctx, state, camera, cameraY, time, width, height);
+      else if (state.level.battery) drawCannon(ctx, state, cameraY, time, width, height);
       else drawArcade(ctx, state, cameraY, time, width, height);
       return;
     }

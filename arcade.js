@@ -13,7 +13,11 @@
       Number((player?.y ?? level.camp[1]) > (level.track.lanes[0] + level.track.lanes[1]) / 2) : undefined;
     return {
       mode, action: 0, jump: 0, lane, onRail: Boolean(level.track), angle: -Math.PI / 2, cakes: [],
-      ants: (level.ants || []).map(ant => ({ ...ant })), elapsed: 0
+      ants: (level.ants || []).map(ant => ({ ...ant })), elapsed: 0,
+      cannon: level.battery ? {
+        aim: [270, 360], next: 0, ready: false, rocks: [], shells: [], blasts: [],
+        locks: level.battery.locks.map(lock => ({ ...lock, intact: true }))
+      } : undefined
     };
   }
 
@@ -38,6 +42,13 @@
     if (game.mode === 'cart') {
       if (game.onRail) hopCart(state);
       else game.queuedHop = cartBuffer;
+      return true;
+    }
+    if (game.mode === 'cannon') {
+      const cannon = game.cannon;
+      if (target) cannon.aim = [clamp(target[0], 20, 520), clamp(target[1], 95, 685)];
+      cannon.shells.push({ x: 270, y: 689, to: [...cannon.aim] });
+      game.action = 0.34;
       return true;
     }
     if (game.mode === 'chef') {
@@ -147,6 +158,63 @@
     if (state.status === 'playing' && player.x >= exit.x) finish(state, exit);
   }
 
+  function blastRadius(age) {
+    return 66 * Math.min(1, age / 0.14, (0.48 - age) / 0.12);
+  }
+
+  function stepCannon(state, input, dt, exit) {
+    const { level, arcade: game } = state;
+    const cannon = game.cannon;
+    const { strikes } = level.battery;
+    cannon.aim[0] = clamp(cannon.aim[0] + (input.x || 0) * 310 * dt, 20, 520);
+    cannon.aim[1] = clamp(cannon.aim[1] + (input.y || 0) * 310 * dt, 95, 685);
+    const strike = strikes[cannon.next];
+    if (strike && game.elapsed >= strike.at) {
+      cannon.rocks.push({ x: strike.x, y: 90, vx: (strike.target - strike.x) * strike.speed / 630, vy: strike.speed });
+      cannon.next++;
+    }
+    for (const rock of cannon.rocks) {
+      rock.x += rock.vx * dt;
+      rock.y += rock.vy * dt;
+      if (rock.y > 720) {
+        physics.damage(state, 'shale');
+        rock.done = true;
+      }
+    }
+    for (const shell of cannon.shells) {
+      const dx = shell.to[0] - shell.x;
+      const dy = shell.to[1] - shell.y;
+      const gap = Math.hypot(dx, dy);
+      if (gap <= 795 * dt) {
+        cannon.blasts.push({ x: shell.to[0], y: shell.to[1], age: 0 });
+        shell.done = true;
+      } else {
+        shell.x += dx * 795 * dt / gap;
+        shell.y += dy * 795 * dt / gap;
+      }
+    }
+    cannon.shells = cannon.shells.filter(shell => !shell.done);
+    for (const blast of cannon.blasts) {
+      blast.age += dt;
+      if (blast.age >= 0.48) continue;
+      const radius = blastRadius(blast.age);
+      for (const rock of cannon.rocks) {
+        if (Math.hypot(rock.x - blast.x, rock.y - blast.y) < radius + 12) rock.done = true;
+      }
+      if (cannon.ready && !blast.spent) {
+        const lock = cannon.locks.find(lock => lock.intact && Math.hypot(lock.x - blast.x, lock.y - blast.y) < radius);
+        if (lock) {
+          lock.intact = false;
+          blast.spent = true;
+        }
+      }
+    }
+    cannon.blasts = cannon.blasts.filter(blast => blast.age < 0.48);
+    cannon.rocks = cannon.rocks.filter(rock => !rock.done);
+    cannon.ready = cannon.next === strikes.length && !cannon.rocks.length;
+    if (state.status === 'playing' && cannon.locks.every(lock => !lock.intact)) finish(state, exit);
+  }
+
   function step(state, input, dt) {
     const game = state.arcade;
     if (state.status !== 'playing' || state.closedExits.size === 0 && state.grounded) return;
@@ -158,6 +226,10 @@
     game.jump = Math.max(0, game.jump - dt);
     state.damageGrace = Math.max(0, state.damageGrace - dt);
     state.grounded = false;
+    if (game.mode === 'cannon') {
+      stepCannon(state, input, dt, exit);
+      return;
+    }
     if (game.mode === 'cart') {
       rideCart(state, input, dt, exit);
       return;
@@ -228,5 +300,5 @@
     if (state.status === 'playing' && (skiing ? player.y >= exit.y : player.y <= exit.y)) finish(state, exit);
   }
 
-  root.OrdinaryArcade = { create, act, step, railY, canAct, hasRail };
+  root.OrdinaryArcade = { create, act, step, railY, canAct, hasRail, blastRadius };
 })(typeof module === 'object' ? module.exports : globalThis);
