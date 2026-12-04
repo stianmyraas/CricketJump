@@ -35,7 +35,7 @@ Stop moving near a lantern or camp to recover one health point every few seconds
 
 ## Try the Movement Dojo
 
-Choose **Movement Dojo** from the title screen. Use **A/D** or **←/→** to walk, or hold the on-screen arrows in the dojo. Walking and crawling cost no stamina. Tap **↑** for a short hop, hold **↓** to crouch, and hold **↓** with a direction to crawl. Try crawling under the low overhang just right of the camp. The cricket stays low if there is no room to stand. Drag anywhere on the playfield and release for a full jump.
+Choose **Test Mode → Movement Dojo** from the title screen. Use **A/D** or **←/→** to walk, or hold the on-screen arrows in the dojo. Walking and crawling cost no stamina. Tap **↑** for a short hop, hold **↓** to crouch, and hold **↓** with a direction to crawl. Try crawling under the low overhang just right of the camp. The cricket stays low if there is no room to stand. Drag anywhere on the playfield and release for a full jump.
 
 1. Jump left into the rough stone. A green marker in the trajectory shows where a wall catch will occur.
 2. While sliding, pull toward the wall and down, then release to launch up and away. The aim preview follows your slide. Aim high enough to catch dry stone on the opposite side.
@@ -45,19 +45,19 @@ The dojo is separate from the expedition save.
 
 ## Try Patrol Tunnel
 
-Choose **Predator trials → Patrol Tunnel** from the title screen. Walk toward the centipede with **A/D**, **←/→**, or the on-screen arrows. When the centipede is in reach, double-click or double-tap the playfield, press **F**, or tap **Sword**. Jump past while it staggers. A swing costs 12 stamina and takes just under two seconds to recover. The centipede recovers and resumes its patrol.
+Choose **Test Mode → Predator trials → Patrol Tunnel** from the title screen. Walk toward the centipede with **A/D**, **←/→**, or the on-screen arrows. When the centipede is in reach, double-click or double-tap the playfield, press **F**, or tap **Sword**. Jump past while it staggers. A swing costs 12 stamina and takes just under two seconds to recover. The centipede recovers and resumes its patrol.
 
 You can also watch its pattern and take the overhead shelves. The aiming dots preview the terrain. Use the moving centipede itself to judge timing. Reach the far arch, then choose **Try another route** to replay. Patrol Tunnel uses separate session progress.
 
 ## Try Spider Hollow
 
-Choose **Predator trials → Spider Hollow**. A hunting spider pauses when it spots you, then pursues along the floor, walls, and ceiling. Jump behind stone shelves to break line of sight. The spider checks your last visible position briefly before returning to its starting spot.
+Choose **Test Mode → Predator trials → Spider Hollow**. A hunting spider pauses when it spots you, then pursues along the floor, walls, and ceiling. Jump behind stone shelves to break line of sight. The spider checks your last visible position briefly before returning to its starting spot.
 
 Use **F** or **Sword** to stagger it if it gets close, or reach the far arch above the hunter. Spider Hollow uses separate session progress.
 
 ## Try Web Hollow
 
-Choose **Predator trials → Web Hollow** to practice the web cut or upper root route. The trial spans more than three screen widths.
+Choose **Test Mode → Predator trials → Web Hollow** to practice the web cut or upper root route. The trial spans more than three screen widths.
 
 - **Lower route.** Approach the hanging web, face it, and press **F** or **Sword** when the strand is in reach. The cut opens the tunnel and alerts the spider. Keep moving, or use a second strike once the sword recovers.
 - **Upper route.** Climb the rough stone shelves and aim for a glowing root grip above the curtain. Follow the food and the checkpoint beacon toward the far end.
@@ -66,7 +66,7 @@ The territorial spider responds to a touched or cut strand and guards a defined 
 
 ## Try Crossing Grotto
 
-Choose **Predator trials → Crossing Grotto** for a cavern that spans nearly four screen widths and has an upper route above the patrol floor.
+Choose **Test Mode → Predator trials → Crossing Grotto** for a cavern that spans nearly four screen widths and has an upper route above the patrol floor.
 
 The trial starts at a safe perch overlooking the patrol. Watch for dust and the tangle prompt, then aim a shallow jump at the glowing root beyond the predators. Catch it to collect food and aim your next jump. If the predators catch you near the perch, the game returns you there automatically after a brief pause. The overhead shelves remain an alternate route.
 
@@ -74,7 +74,7 @@ For a first-time playtest, ask the player to cross in whichever way they choose.
 
 ## Try Flooded Tunnels
 
-Choose **Playtests → Flooded Tunnels playtest**, or enter from Hush Grotto beside the blue checkpoint. Drop down the wet shaft. The starting ledge is above jump range and the wet walls won't take a grip.
+Choose **Test Mode → Playtests → Flooded Tunnels playtest**, or enter from Hush Grotto beside the blue checkpoint. Drop down the wet shaft. The starting ledge is above jump range and the wet walls won't take a grip.
 
 - **Drainage route:** At the bottom, go left. Hold **↓** and a direction, or tap **Crouch** and then hold the cave floor to crawl. The drain opens into Spore Well.
 - **Dry climb:** Go right and use the stone ledges and exposed root. Reaching Root Gallery through this route unlocks the return passage there. Expedition discoveries persist across reloads.
@@ -96,13 +96,13 @@ Keyboard shortcuts include **E** for passages, **M** for the map, **R** for retu
 
 ## Try the Root Gallery playtest
 
-Choose **Playtests → Root Gallery playtest**. Follow the stone shelves or aim through the glowing rings on hanging roots. The aim preview ends on a green grip marker when a jump will catch. Once hanging, pull back again to launch toward another root or a shelf. Grabbing costs no extra stamina, and the cricket recovers slowly while hanging.
+Choose **Test Mode → Playtests → Root Gallery playtest**. Follow the stone shelves or aim through the glowing rings on hanging roots. The aim preview ends on a green grip marker when a jump will catch. Once hanging, pull back again to launch toward another root or a shelf. Grabbing costs no extra stamina, and the cricket recovers slowly while hanging.
 
 Reach the Crystal Vault arch, then choose **Try another route** to restart from camp. This playtest keeps its own progress.
 
 ## Try the Spore Well playtest
 
-Choose **Playtests → Spore Well playtest** from the main menu to start beside the well. Follow amber food across the broad islands, or land on the bright mushroom cap for a shortcut. A mint arrow in the jump preview marks a bounce. The mushroom reuses your incoming direction and supplies the boost without spending more stamina.
+Choose **Test Mode → Playtests → Spore Well playtest** from the main menu to start beside the well. Follow amber food across the broad islands, or land on the bright mushroom cap for a shortcut. A mint arrow in the jump preview marks a bounce. The mushroom reuses your incoming direction and supplies the boost without spending more stamina.
 
 After reaching the far arch, **Try another route** puts you back at camp. Look above the pool for another way out. Routes discovered in the playtest stay in that session and your expedition keeps its saved position and map.
 
@@ -110,13 +110,13 @@ For a first-time playtest, let the player explore without coaching. Watch whethe
 
 ## Try the Crystal Vault playtest
 
-Choose **Playtests → Crystal Vault playtest** from the main menu. Take the upper shelves around the cracked amber crystal, or break through two barriers on the lower route and climb back up to the Daybreak Shaft arch. From camp, try a long, nearly horizontal pull to the left to break the first barrier. Look for an amber impact marker in the preview. A weaker hit bounces back.
+Choose **Test Mode → Playtests → Crystal Vault playtest** from the main menu. Take the upper shelves around the cracked amber crystal, or break through two barriers on the lower route and climb back up to the Daybreak Shaft arch. From camp, try a long, nearly horizontal pull to the left to break the first barrier. Look for an amber impact marker in the preview. A weaker hit bounces back.
 
 The barriers stay open until you reset or leave the chamber. **Try another route** restarts the vault at camp after you reach the far arch. As with Spore Well, this playtest keeps its own map and progress.
 
 ## Try the Daybreak Shaft playtest
 
-Choose **Playtests → Daybreak Shaft playtest** to start at the base of the final climb. Follow the stone staircase, or aim into the rising dust to ride an updraft onto a high shelf. Mint dots in the prediction show where the air lifts the cricket. The current carries you to the right without using extra stamina.
+Choose **Test Mode → Playtests → Daybreak Shaft playtest** to start at the base of the final climb. Follow the stone staircase, or aim into the rising dust to ride an updraft onto a high shelf. Mint dots in the prediction show where the air lifts the cricket. The current carries you to the right without using extra stamina.
 
 Reach the surface and choose **Try another route** to return to the base. This playtest keeps its own progress.
 

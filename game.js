@@ -444,9 +444,6 @@
       add(directExpedition.visited.size > 1 || directExpedition.finished || directExpedition.checkpoint ? 'Continue exploring' : 'Start exploring',
         () => startExpedition(directExpedition));
       add('Test Mode', () => renderScreen('section-tests'));
-      add('Movement Dojo', () => startPlaytest('dojo'));
-      add('Predator trials', () => renderScreen('predators'));
-      add('Playtests', () => renderScreen('playtests'));
       add('Leaderboard', () => renderScreen('leaderboard'));
     } else if (screen === 'section-tests') {
       const choices = document.createElement('div');
@@ -456,6 +453,9 @@
         choices.append(button(level.name, () => startSectionTest(id)));
       }
       card.append(choices);
+      add('Movement Dojo', () => startPlaytest('dojo'));
+      add('Predator trials', () => renderScreen('predators'));
+      add('Playtests', () => renderScreen('playtests'));
       add('Main menu', () => renderScreen('menu'));
     } else if (screen === 'test-complete') {
       add('Replay section', () => startSectionTest(sectionTest), true);
@@ -471,7 +471,7 @@
       add('Spider Hollow', () => startPlaytest('spiders'));
       add('Web Hollow', () => startPlaytest('web'));
       add('Crossing Grotto', () => startPlaytest('crossing'));
-      add('Main menu', () => renderScreen('menu'));
+      add('Back to Test Mode', () => renderScreen('section-tests'));
     } else if (screen === 'playtests') {
       const choices = document.createElement('div');
       choices.className = 'playtest-actions';
@@ -479,7 +479,7 @@
         choices.append(button(activeLevels()[room].name + ' playtest', () => startPlaytest(room)));
       }
       card.append(choices);
-      add('Main menu', () => renderScreen('menu'));
+      add('Back to Test Mode', () => renderScreen('section-tests'));
     } else if (screen === 'crossed') {
       describe('Try another way through the chamber.');
       add('Try another route', () => startPlaytest(playtestRoom), true);

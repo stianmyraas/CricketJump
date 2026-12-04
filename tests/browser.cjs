@@ -140,6 +140,7 @@ async function main() {
   const clearSave = () => evaluate('localStorage.removeItem("cricket-jump-expedition-v1")');
 
   async function openPlaytest(name) {
+    await click('Test Mode');
     await click('Playtests');
     await heading('Choose a playtest');
     await click(name + ' playtest');
@@ -196,6 +197,7 @@ async function main() {
     await clearSave();
     console.log('Desktop Chrome: walking off the left boundary wraps to the far side');
 
+    await click('Test Mode');
     await click('Predator trials');
     await click('Crossing Grotto');
     await label('Crossing Grotto');
@@ -214,6 +216,7 @@ async function main() {
     await click('Main menu');
     console.log('Desktop Chrome: timed root catch from the perch, and Crystal Vault transition');
 
+    await click('Test Mode');
     await click('Predator trials');
     await click('Web Hollow');
     await label('Web Hollow');
@@ -236,6 +239,7 @@ async function main() {
     await click('Main menu');
     console.log('Desktop Chrome: Web Hollow sword cut, scrolling root route, and Spore Well transition');
 
+    await click('Test Mode');
     await click('Predator trials');
     await click('Spider Hollow');
     await label('Spider Hollow');
@@ -254,6 +258,7 @@ async function main() {
     await click('Main menu');
     console.log('Desktop Chrome: spider pursuit, contact, and shelf escape');
 
+    await click('Test Mode');
     await click('Predator trials');
     await click('Patrol Tunnel');
     await label('Patrol Tunnel');
@@ -279,6 +284,7 @@ async function main() {
     assert.equal(await evaluate('localStorage.getItem("cricket-jump-expedition-v1")'), null);
     console.log('Desktop Chrome: centipede encounter, sword stagger, shelf bypass and replay');
 
+    await click('Test Mode');
     await click('Movement Dojo');
     await label('Movement Dojo');
     await delay(120);
@@ -435,6 +441,7 @@ async function main() {
     await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await reload();
     await heading('Ordinary Cricket');
+    await click('Test Mode');
     await click('Predator trials');
     await click('Patrol Tunnel');
     await label('Patrol Tunnel');
@@ -469,6 +476,7 @@ async function main() {
     await click('Main menu');
     console.log('Mobile-sized Chrome: touch crouch and walking through the drain to Spore Well');
 
+    await click('Test Mode');
     await click('Movement Dojo');
     await label('Movement Dojo');
     await delay(120);
@@ -570,6 +578,11 @@ async function main() {
     await evaluate('document.querySelector("#pause").click()');
     await click('Main menu');
     const adventureBeforeTests = await evaluate('localStorage.getItem("ninja-cricket-adventure-v1")');
+    const titleButtons = await evaluate('Array.from(document.querySelectorAll(".card .actions button"), button => button.textContent)');
+    assert.ok(titleButtons.includes('Test Mode'));
+    for (const label of ['Movement Dojo', 'Predator trials', 'Playtests']) {
+      assert.ok(!titleButtons.includes(label));
+    }
     await click('Test Mode');
     await heading('Test Mode');
     for (const [choice, chapter] of [
@@ -578,7 +591,6 @@ async function main() {
       ['Ski Cricket · Frost Chute', 'Ski Cricket · Frost Chute'],
       ['Chef Cricket · Ant Pantry', 'Chef Cricket · Ant Pantry'],
       ['Cart Cricket · Acorn Tramway', 'Cart Cricket · Acorn Tramway'],
-      ['Cannon Cricket · Shale Gate', 'Cannon Cricket · Shale Gate'],
       ['Cannon Cricket · Shale Gate', 'Cannon Cricket · Shale Gate'],
       ['Kite Cricket · Daybreak Shaft', 'Kite Cricket · Daybreak Shaft']
     ]) {
