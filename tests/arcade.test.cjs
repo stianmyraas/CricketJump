@@ -201,42 +201,39 @@ test('new Adventures place Cannon Cricket between the tramway and the kite', () 
   assert.equal(old.cart.exits[0].to, 'gate');
 });
 
-test('Cannon Cricket intercepts the shale wave and blasts open its only exit', () => {
-  const level = NinjaWorld.generate(501, 7).cannon;
-  const state = start(level);
-  const cannon = state.arcade.cannon;
-  assert.ok(arcade.act(state, [162, 205]));
-  for (let frame = 0; frame < 120; frame++) arcade.step(state, { x: 0, y: 0 }, dt);
-  assert.ok(cannon.locks.every(lock => lock.intact));
-  assert.equal(physics.nearbyExit(state), undefined);
-
-  for (let frame = 0; frame < 3000 && !cannon.ready && state.status === 'playing'; frame++) {
-    if (!state.arcade.action && cannon.rocks.length && cannon.shells.length < 2) {
-      const rock = cannon.rocks.reduce((a, b) => a.y > b.y ? a : b);
-      const flight = Math.hypot(rock.x - 270, rock.y - 689) / (795 + rock.vy);
-      arcade.act(state, [rock.x + rock.vx * flight, rock.y + rock.vy * flight]);
+test('Cannon Cricket craters the hill and clears the bunker to open its only exit', () => {
+  for (const seed of [1, 501, 997]) {
+    const state = start(NinjaWorld.generate(seed, 7).cannon);
+    const { cannon } = state.arcade;
+    const countDirt = () => cannon.dirt.flat().filter(Boolean).length;
+    const shoot = target => {
+      assert.ok(arcade.act(state, target));
+      for (let frame = 0; frame < 240; frame++) arcade.step(state, {}, dt);
+      assert.equal(cannon.shells.length, 0);
+    };
+    const originalDirt = countDirt();
+    shoot([269, 224]);
+    assert.ok(countDirt() < originalDirt);
+    const afterHill = countDirt();
+    const { bunker } = state.level.battery;
+    shoot([bunker.x, bunker.y]);
+    assert.ok(countDirt() < afterHill);
+    assert.equal(cannon.armor, 3);
+    assert.equal(physics.nearbyExit(state), undefined);
+    for (const armor of [2, 1, 0]) {
+      shoot([bunker.x, bunker.y]);
+      assert.equal(cannon.armor, armor);
     }
-    arcade.step(state, { x: 0, y: 0 }, dt);
+    assert.equal(physics.nearbyExit(state)?.to, 'gate');
+    assert.equal(state.health, 5);
+    assert.equal(start(state.level).arcade.cannon.dirt.flat().filter(Boolean).length, originalDirt);
   }
-  assert.ok(cannon.ready);
-  assert.equal(state.health, 5);
-  assert.ok(cannon.locks.every(lock => lock.intact));
-
-  for (const lock of cannon.locks) {
-    while (state.arcade.action) arcade.step(state, { x: 0, y: 0 }, dt);
-    assert.ok(arcade.act(state, [lock.x, lock.y]));
-    for (let frame = 0; frame < 160 && lock.intact; frame++) arcade.step(state, { x: 0, y: 0 }, dt);
-    assert.equal(lock.intact, false);
-  }
-  assert.equal(physics.nearbyExit(state)?.to, 'gate');
 });
 
-test('keyboard aiming moves the target and escaped rocks damage the cannon', () => {
+test('keyboard aiming adjusts the cannon trajectory and can fire without a touch target', () => {
   const state = start(NinjaWorld.generate(501, 7).cannon);
-  for (let frame = 0; frame < 60; frame++) arcade.step(state, { x: 1, y: -1 }, dt);
-  assert.deepEqual(state.arcade.cannon.aim.map(Math.round), [425, 205]);
-  state.arcade.cannon.rocks.push({ x: 96, y: 720, vx: 0, vy: 140 });
-  arcade.step(state, { x: 0, y: 0 }, dt);
-  assert.equal(state.health, 4);
-  assert.equal(state.hazard, 'shale');
+  for (let frame = 0; frame < 60; frame++) arcade.step(state, { x: -1, y: -1 }, dt);
+  assert.deepEqual(state.arcade.cannon.aim.map(Math.round), [354, 133]);
+  assert.ok(arcade.act(state));
+  assert.deepEqual(state.arcade.cannon.shells[0].aim, state.arcade.cannon.aim);
 });

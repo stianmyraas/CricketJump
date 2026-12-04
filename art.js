@@ -693,36 +693,34 @@
       line(ctx, '#d0c1a631', 4, [[540, row], [493 - noise(row + 9) * 23, row + 13], [465, row + 40]]);
     }
     const [exit] = level.exits;
+    const { bunker, muzzle } = level.battery;
     const sealed = state.closedExits.has(exit);
+    const tile = OrdinaryArcade.dirtSize;
+    for (let row = 0; row < cannon.dirt.length; row++) {
+      for (let column = 0; column < cannon.dirt[row].length; column++) {
+        if (!cannon.dirt[row][column]) continue;
+        ctx.fillStyle = !cannon.dirt[row - 1]?.[column] ? '#a88258'
+          : noise(row * 101 + column) < 0.25 ? '#654c3c' : '#765941';
+        ctx.fillRect(column * tile, row * tile, tile, tile);
+      }
+    }
     if (sealed) {
-      ctx.fillStyle = '#63686a';
+      ctx.fillStyle = '#343a45';
       ctx.beginPath();
-      ctx.roundRect(102, 124, 336, 124, [14, 17, 8, 8]);
+      ctx.roundRect(bunker.x - 23, bunker.y - 21, 46, 49, [11, 11, 2, 2]);
       ctx.fill();
-      line(ctx, '#9b9d8e', 3, [[105, 148], [208, 163], [316, 150], [435, 168]]);
-      for (const lock of cannon.locks) {
-        const color = !lock.intact ? '#22272d' : cannon.ready ? '#fff0ba' : '#9e795f';
-        if (lock.intact && cannon.ready) glow(ctx, lock.x, lock.y, 55, '#ffc179c4');
-        line(ctx, color, 4, [[lock.x - 18, lock.y - 27], [lock.x - 6, lock.y - 9], [lock.x + 10, lock.y - 1],
-          [lock.x - 1, lock.y + 19], [lock.x + 9, lock.y + 29]]);
+      line(ctx, '#b8afa0', 3, [[bunker.x - 21, bunker.y - 12], [bunker.x + 21, bunker.y - 12]]);
+      for (let i = 0; i < bunker.armor; i++) {
+        ellipse(ctx, bunker.x - 11 + i * 11, bunker.y + 2, 3, 4, i < cannon.armor ? '#ffbd7a' : '#565158');
       }
     } else {
       portal(ctx, exit, time, true, exit.title);
     }
-    const pads = [96, 270, 444];
-    for (const x of pads) {
-      ellipse(ctx, x, 731, 45, 12, '#191c28');
-      line(ctx, '#95866a', 6, [[x - 43, 722], [x + 43, 722]]);
-    }
-    for (const rock of cannon.rocks) {
-      line(ctx, '#d98b677d', 4, [[rock.x, rock.y], [rock.x - rock.vx * 0.20, rock.y - rock.vy * 0.20]]);
-      ellipse(ctx, rock.x, rock.y, 11, 10, '#ab8067', time / 550);
-      ellipse(ctx, rock.x - 3, rock.y - 4, 6, 3, '#d5ad8d');
-    }
     for (const shell of cannon.shells) {
-      const angle = Math.atan2(shell.to[1] - shell.y, shell.to[0] - shell.x);
-      line(ctx, '#c3e3a866', 3, [[shell.x, shell.y], [shell.x - Math.cos(angle) * 22, shell.y - Math.sin(angle) * 22]]);
-      ellipse(ctx, shell.x, shell.y, 7, 4.5, '#d8c995', angle);
+      const [x, y] = OrdinaryArcade.cannonPoint(level, shell.aim, shell.age);
+      const tail = OrdinaryArcade.cannonPoint(level, shell.aim, Math.max(0, shell.age - 0.045));
+      line(ctx, '#c3e3a866', 3, [[x, y], tail]);
+      ellipse(ctx, x, y, 7, 4.5, '#d8c995', Math.atan2(y - tail[1], x - tail[0]));
     }
     for (const blast of cannon.blasts) {
       const radius = OrdinaryArcade.blastRadius(blast.age);
@@ -736,10 +734,16 @@
     }
     if (sealed) {
       const [x, y] = cannon.aim;
-      const angle = Math.atan2(y - 689, x - 270);
-      line(ctx, '#455547', 16, [[270, 700], [270 + Math.cos(angle) * 42, 689 + Math.sin(angle) * 42]]);
-      ellipse(ctx, 270, 705, 23, 17, '#7b653f');
-      cricket(ctx, { ...player, x: 237, y: 704 }, 'idle', time, false);
+      const tip = OrdinaryArcade.cannonPoint(level, cannon.aim, 0.06);
+      const angle = Math.atan2(tip[1] - muzzle[1], tip[0] - muzzle[0]);
+      line(ctx, '#84906d', 14, [muzzle, [muzzle[0] + Math.cos(angle) * 25, muzzle[1] + Math.sin(angle) * 25]]);
+      ellipse(ctx, muzzle[0], muzzle[1] + 11, 21, 13, '#7b653f');
+      cricket(ctx, { ...player, x: 42, y: 237 }, 'idle', time, false);
+      for (let t = 0.05; t < 1.28; t += 0.025) {
+        const [px, py] = OrdinaryArcade.cannonPoint(level, cannon.aim, t);
+        if (px > level.width || py > level.height || OrdinaryArcade.cannonImpact(state, px, py)) break;
+        ellipse(ctx, px, py, 2, 2, '#f0dba97c');
+      }
       ctx.strokeStyle = '#f2dca6';
       ctx.lineWidth = 2;
       ctx.beginPath();

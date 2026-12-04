@@ -515,7 +515,6 @@
         : state.hazard === 'snow' ? 'The cricket crashed on the slope.'
         : state.hazard === 'rail' ? 'The acorn cart came off the rails.'
         : state.hazard === 'timber' ? 'The cart hit fallen timber.'
-        : state.hazard === 'shale' ? 'Falling shale overwhelmed the cannon.'
         : state.hazard === 'bramble' ? 'The kite caught on the brambles.' : 'The cricket missed a landing.';
       describe(retryAt ? reason + ' Back to the perch in a moment.' : reason);
       if (state.checkpoint) add('Retry from checkpoint', retry, true);
@@ -719,11 +718,9 @@
 
   function openingHint() {
     if (state.arcade?.mode === 'cannon') {
-      if (state.arcade.cannon.ready) {
-        const seams = state.arcade.cannon.locks.filter(lock => lock.intact).length;
-        return 'Blast the glowing seams. ' + seams + (seams === 1 ? ' remains.' : ' remain.');
-      }
-      return 'Tap ahead of falling rocks to intercept them. On keyboard, aim with the arrows and fire with Space.';
+      const armor = state.arcade.cannon.armor;
+      return 'Lob seeds over the hill and dig through the dirt. Bunker armor ' + armor +
+        '/3. Tap to aim and fire, or use arrow keys and Space.';
     }
     if (state.arcade?.mode === 'chef') return state.arcade.ants.length + ' ants left. Hold the field to thrust, tap to throw. On keyboard, turn with ← / →, thrust with ↑, and throw with Space.';
     if (state.level.track) {

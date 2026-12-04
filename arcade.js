@@ -15,8 +15,9 @@
       mode, action: 0, jump: 0, lane, onRail: Boolean(level.track), angle: -Math.PI / 2, cakes: [],
       ants: (level.ants || []).map(ant => ({ ...ant })), elapsed: 0,
       cannon: level.battery ? {
-        aim: [270, 360], next: 0, ready: false, rocks: [], shells: [], blasts: [],
-        locks: level.battery.locks.map(lock => ({ ...lock, intact: true }))
+        aim: [level.battery.bunker.x, level.battery.bunker.y],
+        armor: level.battery.bunker.armor,
+        shells: [], blasts: [], dirt: makeDirt(level)
       } : undefined
     };
   }
@@ -46,9 +47,9 @@
     }
     if (game.mode === 'cannon') {
       const cannon = game.cannon;
-      if (target) cannon.aim = [clamp(target[0], 20, 520), clamp(target[1], 95, 685)];
-      cannon.shells.push({ x: 270, y: 689, to: [...cannon.aim] });
-      game.action = 0.34;
+      if (target) cannon.aim = [clamp(target[0], 100, 525), clamp(target[1], 85, 279)];
+      cannon.shells.push({ aim: [...cannon.aim], age: 0 });
+      game.action = 0.55;
       return true;
     }
     if (game.mode === 'chef') {
@@ -159,60 +160,68 @@
   }
 
   function blastRadius(age) {
-    return 66 * Math.min(1, age / 0.14, (0.48 - age) / 0.12);
+    return craterRadius * Math.min(1, age / 0.14, (0.48 - age) / 0.12);
+  }
+
+  const dirtSize = 6;
+  const craterRadius = 47;
+
+  function makeDirt(level) {
+    const columns = Math.ceil(level.width / dirtSize);
+    const rows = Math.ceil(level.height / dirtSize);
+    return Array.from({ length: rows }, (_, row) => Array.from({ length: columns }, (_, column) => {
+      const x = column * dirtSize;
+      const hill = Math.max(0, 1 - Math.abs(x - 269) / 163);
+      const berm = Math.max(0, 1 - Math.abs(x - 431) / 29);
+      return row * dirtSize >= 254 - (254 - level.battery.ridge) * hill - 94 * berm;
+    }));
+  }
+
+  function cannonPoint(level, aim, fraction) {
+    const [x, y] = level.battery.muzzle;
+    const arc = 94 + (aim[0] - x) * 0.09;
+    return [x + (aim[0] - x) * fraction,
+      y + (aim[1] - y) * fraction - 4 * arc * fraction * (1 - fraction)];
+  }
+
+  function cannonImpact(state, x, y) {
+    const { bunker } = state.level.battery;
+    if (Math.hypot(x - bunker.x, y - bunker.y) <= bunker.radius) return 'bunker';
+    if (state.arcade.cannon.dirt[Math.floor(y / dirtSize)]?.[Math.floor(x / dirtSize)]) return 'dirt';
+    return undefined;
   }
 
   function stepCannon(state, input, dt, exit) {
-    const { level, arcade: game } = state;
-    const cannon = game.cannon;
-    const { strikes } = level.battery;
-    cannon.aim[0] = clamp(cannon.aim[0] + (input.x || 0) * 310 * dt, 20, 520);
-    cannon.aim[1] = clamp(cannon.aim[1] + (input.y || 0) * 310 * dt, 95, 685);
-    const strike = strikes[cannon.next];
-    if (strike && game.elapsed >= strike.at) {
-      cannon.rocks.push({ x: strike.x, y: 90, vx: (strike.target - strike.x) * strike.speed / 630, vy: strike.speed });
-      cannon.next++;
-    }
-    for (const rock of cannon.rocks) {
-      rock.x += rock.vx * dt;
-      rock.y += rock.vy * dt;
-      if (rock.y > 720) {
-        physics.damage(state, 'shale');
-        rock.done = true;
-      }
-    }
+    const { level, arcade: { cannon } } = state;
+    cannon.aim[0] = clamp(cannon.aim[0] + (input.x || 0) * 230 * dt, 100, 525);
+    cannon.aim[1] = clamp(cannon.aim[1] + (input.y || 0) * 175 * dt, 85, 279);
+    for (const blast of cannon.blasts) blast.age += dt;
+    cannon.blasts = cannon.blasts.filter(blast => blast.age < 0.48);
     for (const shell of cannon.shells) {
-      const dx = shell.to[0] - shell.x;
-      const dy = shell.to[1] - shell.y;
-      const gap = Math.hypot(dx, dy);
-      if (gap <= 795 * dt) {
-        cannon.blasts.push({ x: shell.to[0], y: shell.to[1], age: 0 });
-        shell.done = true;
-      } else {
-        shell.x += dx * 795 * dt / gap;
-        shell.y += dy * 795 * dt / gap;
-      }
-    }
-    cannon.shells = cannon.shells.filter(shell => !shell.done);
-    for (const blast of cannon.blasts) {
-      blast.age += dt;
-      if (blast.age >= 0.48) continue;
-      const radius = blastRadius(blast.age);
-      for (const rock of cannon.rocks) {
-        if (Math.hypot(rock.x - blast.x, rock.y - blast.y) < radius + 12) rock.done = true;
-      }
-      if (cannon.ready && !blast.spent) {
-        const lock = cannon.locks.find(lock => lock.intact && Math.hypot(lock.x - blast.x, lock.y - blast.y) < radius);
-        if (lock) {
-          lock.intact = false;
-          blast.spent = true;
+      const end = shell.age + dt / 1.2;
+      // Sample each short segment so a fast shot cannot skip a dirt tile.
+      for (let t = shell.age; t < end; t = Math.min(end, t + 0.005)) {
+        const [x, y] = cannonPoint(level, shell.aim, t);
+        const impact = cannonImpact(state, x, y);
+        if (impact || x > level.width || y > level.height) {
+          shell.done = true;
+          if (!impact) break;
+          cannon.blasts.push({ x, y, age: 0 });
+          if (impact === 'bunker') cannon.armor = Math.max(0, cannon.armor - 1);
+          for (let row = 0; row < cannon.dirt.length; row++) {
+            for (let column = 0; column < cannon.dirt[row].length; column++) {
+              if (Math.hypot((column + 0.5) * dirtSize - x, (row + 0.5) * dirtSize - y) < craterRadius) {
+                cannon.dirt[row][column] = false;
+              }
+            }
+          }
+          break;
         }
       }
+      shell.age = end;
     }
-    cannon.blasts = cannon.blasts.filter(blast => blast.age < 0.48);
-    cannon.rocks = cannon.rocks.filter(rock => !rock.done);
-    cannon.ready = cannon.next === strikes.length && !cannon.rocks.length;
-    if (state.status === 'playing' && cannon.locks.every(lock => !lock.intact)) finish(state, exit);
+    cannon.shells = cannon.shells.filter(shell => !shell.done);
+    if (!cannon.armor) finish(state, exit);
   }
 
   function step(state, input, dt) {
@@ -300,5 +309,5 @@
     if (state.status === 'playing' && (skiing ? player.y >= exit.y : player.y <= exit.y)) finish(state, exit);
   }
 
-  root.OrdinaryArcade = { create, act, step, railY, canAct, hasRail, blastRadius };
+  root.OrdinaryArcade = { create, act, step, railY, canAct, hasRail, blastRadius, dirtSize, cannonPoint, cannonImpact };
 })(typeof module === 'object' ? module.exports : globalThis);

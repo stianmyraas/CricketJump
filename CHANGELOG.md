@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reworked Cannon Cricket into artillery with destructible dirt and an armored bunker.
 - Added Cannon Cricket, a shale interception and gate-opening chapter after the tramway.
 
 - Added branching tunnels, spiders, spike ledges, and loose physical objects to Parkour Cricket.
