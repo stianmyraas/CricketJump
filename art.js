@@ -942,23 +942,29 @@
     for (const block of sling.blocks) {
       if (block.hp <= 0) continue;
       const { x: bx, y: by, w, h, kind } = block;
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(block.angle);
+      const left = -w / 2;
+      const top = -h / 2;
       const color = kind === 'wood' ? '#b88257' : kind === 'seal' ? '#f5b263' : '#858092';
-      if (kind === 'seal') glow(ctx, bx + w / 2, by + h / 2, 32, '#ffb3568c');
+      if (kind === 'seal') glow(ctx, 0, 0, 32, '#ffb3568c');
       ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.roundRect(bx, by, w, h, 4);
+      ctx.roundRect(left, top, w, h, 4);
       ctx.fill();
       ctx.strokeStyle = '#322833';
       ctx.lineWidth = 2;
       ctx.stroke();
       if (kind === 'seal') {
-        ellipse(ctx, bx + w / 2, by + h / 2, 9, 9, '#72432e');
-        ellipse(ctx, bx + w / 2, by + h / 2, 4, 5, '#ffe4a6');
+        ellipse(ctx, 0, 0, 9, 9, '#72432e');
+        ellipse(ctx, 0, 0, 4, 5, '#ffe4a6');
       } else {
         const cracked = kind === 'stone' && block.hp === 1;
         line(ctx, cracked ? '#514251' : '#f1d0a26b', cracked ? 3 : 2, cracked ?
-          [[bx + 5, by], [bx + w * 0.6, by + h * 0.45], [bx + w * 0.41, by + h * 0.7], [bx + w - 4, by + h]] :
-          [[bx + 5, by + 6], [bx + w - 5, by + 6]]);
+          [[left + 5, top], [w * 0.1, -h * 0.05], [-w * 0.09, h * 0.2], [w / 2 - 4, h / 2]] :
+          [[left + 5, top + 6], [w / 2 - 5, top + 6]]);
+      ctx.restore();
       }
     }
     for (const spark of sling.sparks) {

@@ -221,15 +221,15 @@
     angry.slingshot = {
       origin: [132, 594], floor: 674,
       blocks: [
-        { x: 264, y: 617, w: 27, h: 57, kind: 'wood' },
-        { x: 291, y: 645, w: 43, h: 29, kind: 'seal' },
+        { x: 260, y: 617, w: 44, h: 57, kind: 'wood' },
+        { x: 304, y: 645, w: 30, h: 29, kind: 'seal' },
         { x: 257, y: 584, w: 78, h: 33, kind: 'stone' },
         { x: 359, y: 595, w: 29, h: 79, kind: 'wood' },
         { x: 351, y: 564, w: 44, h: 31, kind: 'seal' },
         { x: 348, y: 534, w: 55, h: 30, kind: 'wood' },
         { x: 426, y: 623, w: 78, h: 51, kind: 'stone' },
-        { x: 434, y: 585, w: 27, h: 38, kind: 'wood' },
-        { x: 462, y: 602, w: 34, h: 21, kind: 'seal' },
+        { x: 434, y: 585, w: 32, h: 38, kind: 'wood' },
+        { x: 467, y: 602, w: 29, h: 21, kind: 'seal' },
         { x: 424, y: 552, w: 77, h: 33, kind: 'stone' }
       ]
     };

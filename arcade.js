@@ -1,5 +1,6 @@
 (function (root) {
   const physics = typeof module === 'object' ? require('./physics.js').CricketPhysics : CricketPhysics;
+  const ramparts = typeof module === 'object' ? require('./ramparts.js').RampartPhysics : RampartPhysics;
   const cartBuffer = 0.15;
   const cartHold = 0.19;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -15,7 +16,7 @@
       mode, action: 0, jump: 0, lane, onRail: Boolean(level.track), angle: -Math.PI / 2, cakes: [],
       ants: (level.ants || []).map(ant => ({ ...ant })), elapsed: 0,
       sling: level.slingshot ? {
-        blocks: level.slingshot.blocks.map(block => ({ ...block, vy: 0, hp: block.kind === 'stone' ? 2 : 1 })),
+        blocks: level.slingshot.blocks.map(ramparts.create),
         shot: undefined, sparks: []
       } : undefined,
       slicing: level.slicing ? { round: 0, cut: 0, burst: 0, next: 0.6, targets: [], trails: [], sparks: [] } : undefined,
@@ -357,7 +358,7 @@
     slicing.targets = slicing.targets.filter(target => target.y < level.camp[1] + 40);
   }
 
-  const slingGravity = 820;
+  const slingGravity = ramparts.gravity;
   const seedRadius = 10;
 
   function slingReady(state) {
@@ -374,7 +375,7 @@
     const vector = physics.velocity(dx, dy);
     if (!vector) return undefined;
     const [x, y] = state.level.slingshot.origin;
-    return { x, y, ...vector, age: 0 };
+    return { x, y, vx: vector.vx, vy: vector.vy, age: 0, life: 0, impacts: 0 };
   }
 
   function fireSeed(state, dx, dy) {
@@ -384,11 +385,6 @@
     return true;
   }
 
-  function struckBlock(blocks, x, y) {
-    return blocks.find(block => block.hp > 0 && Math.hypot(
-      x - clamp(x, block.x, block.x + block.w), y - clamp(y, block.y, block.y + block.h)) <= seedRadius);
-  }
-
   function seedPreview(state, dx, dy) {
     const shot = makeSeed(state, dx, dy);
     if (!shot) return [];
@@ -396,7 +392,7 @@
     for (let time = 0.03; time < 2; time += 0.025) {
       const [x, y] = seedAt(shot, time);
       if (x < 0 || x > state.level.width || y + seedRadius >= state.level.slingshot.floor) break;
-      if (struckBlock(state.arcade.sling.blocks, x, y)) {
+      if (ramparts.seedContact(state.arcade.sling.blocks, x, y, seedRadius)) {
         points.push([x, y]);
         break;
       }
@@ -405,27 +401,16 @@
     return points;
   }
 
-  function nickBlock(sling, block) {
-    block.hp--;
-    sling.sparks.push({ x: block.x + block.w / 2, y: block.y + block.h / 2, kind: block.kind, life: 0.38 });
+  function rampartSparks(sling, block) {
+    sling.sparks.push({ x: block.x, y: block.y, life: 0.38 });
+    if (block.hp <= 0) ramparts.wakeAbove(sling.blocks, block);
   }
 
   function settleRamparts(state, dt) {
     const { level, arcade: { sling } } = state;
     for (const spark of sling.sparks) spark.life -= dt;
     sling.sparks = sling.sparks.filter(spark => spark.life > 0);
-    for (const block of sling.blocks.filter(block => block.hp > 0).sort((a, b) => b.y + b.h - a.y - a.h)) {
-      if (block.hp <= 0) continue;
-      const bottom = block.y + block.h;
-      const speed = block.vy + slingGravity * dt;
-      const next = bottom + speed * dt;
-      const support = sling.blocks.filter(other => other.hp > 0 && other.y >= bottom - 0.01 && other.y <= next &&
-        block.x < other.x + other.w && other.x < block.x + block.w).sort((a, b) => a.y - b.y)[0];
-      if (support && speed > 125) nickBlock(sling, support);
-      const floor = support?.hp > 0 ? support.y : level.slingshot.floor;
-      block.y = Math.min(next, floor) - block.h;
-      block.vy = next >= floor ? 0 : speed;
-    }
+    ramparts.step(sling.blocks, level.width, level.slingshot.floor, dt, block => rampartSparks(sling, block));
   }
 
   function stepSling(state, dt, exit) {
@@ -434,10 +419,22 @@
     const shot = sling.shot;
     if (shot) {
       shot.age += dt;
+      shot.life += dt;
       const [x, y] = seedAt(shot, shot.age);
-      const hit = struckBlock(sling.blocks, x, y);
-      if (hit) nickBlock(sling, hit);
-      if (hit || x < -20 || x > level.width + 20 || y + seedRadius >= level.slingshot.floor) sling.shot = undefined;
+      const floor = level.slingshot.floor - seedRadius;
+      const speed = { x: shot.vx, y: shot.vy + slingGravity * shot.age };
+      const hit = ramparts.seedContact(sling.blocks, x, y, seedRadius);
+      if (hit) {
+        const rebound = ramparts.hitSeed(hit, speed, block => rampartSparks(sling, block));
+        const offset = Math.max(0, seedRadius - hit.gap) + 0.7;
+        Object.assign(shot, { x: x + hit.normal.x * offset, y: y + hit.normal.y * offset,
+          vx: rebound.x, vy: rebound.y, age: 0, impacts: shot.impacts + 1 });
+      } else if (y >= floor && speed.y > 0) {
+        Object.assign(shot, { x, y: floor - 0.1, vx: speed.x * 0.74, vy: -speed.y * 0.38,
+          age: 0, impacts: shot.impacts + 1 });
+        if (Math.abs(shot.vx) < 60 && Math.abs(shot.vy) < 35) sling.shot = undefined;
+      }
+      if (x < -20 || x > level.width + 20 || shot.life > 2.6 || shot.impacts > 10) sling.shot = undefined;
     }
     if (!sling.blocks.some(block => block.kind === 'seal' && block.hp > 0)) {
       sling.shot = undefined;

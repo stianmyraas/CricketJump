@@ -4,6 +4,7 @@ const { NinjaWorld } = require('../expedition.js');
 const { CricketPhysics: physics } = require('../physics.js');
 const { CricketProgress: progress } = require('../progress.js');
 const { OrdinaryArcade: arcade } = require('../arcade.js');
+const { RampartPhysics: ramparts } = require('../ramparts.js');
 const dt = physics.settings.dt;
 const world = NinjaWorld.generate(501, 5);
 
@@ -329,17 +330,38 @@ test('Resin Ramparts is on the new route and can be cleared by dropping barricad
   assert.equal(NinjaWorld.generate(501, 8).ninja.exits[0].to, 'gate');
   assert.equal(arcade.fireSeed(state, 0, 0), false);
   for (let i = 0; i < 120; i++) arcade.step(state, {}, dt);
-  assert.deepEqual(sling.blocks.map(block => block.y), level.slingshot.blocks.map(block => block.y));
+  assert.deepEqual(sling.blocks.map(block => block.y - block.h / 2), level.slingshot.blocks.map(block => block.y));
 
-  for (const [index, dy] of [17, -15, -29].entries()) {
+  for (const [dy, remaining] of [[17, 2], [-15, 0]]) {
     assert.ok(arcade.seedPreview(state, 100, dy).length > 2);
     assert.ok(arcade.fireSeed(state, 100, dy));
     assert.equal(arcade.fireSeed(state, 100, dy), false);
     for (let i = 0; i < 300; i++) arcade.step(state, {}, dt);
-    assert.equal(locks(), 2 - index);
+    assert.equal(locks(), remaining);
   }
   assert.equal(sling.blocks[2].hp, 2);
-  assert.ok(sling.blocks[2].y > level.slingshot.blocks[2].y);
+  assert.ok(sling.blocks[2].y - sling.blocks[2].h / 2 > level.slingshot.blocks[2].y);
+  assert.ok(Math.abs(sling.blocks[9].angle) > 0.15);
+  assert.ok(sling.blocks[9].x > level.slingshot.blocks[9].x + sling.blocks[9].w / 2 + 5);
   assert.deepEqual([state.player.x, state.player.y], level.camp);
   assert.equal(walkToExit(state)?.to, 'gate');
+});
+
+
+test('seed impacts transfer momentum and spin according to material mass and contact point', () => {
+  const hit = (kind, offset) => {
+    const body = ramparts.create({ x: 100, y: 100, w: 40, h: 40, kind });
+    const contact = ramparts.seedContact([body], 94, 120 + offset, 10);
+    const rebound = ramparts.hitSeed(contact, { x: 165, y: 0 }, () => {});
+    assert.ok(rebound.x < 165);
+    return body;
+  };
+  const wood = hit('wood', -15);
+  const stone = hit('stone', -15);
+  assert.ok(wood.vx > stone.vx && stone.vx > 0);
+  assert.ok(wood.spin > 0);
+  assert.ok(hit('wood', 15).spin < 0);
+  assert.equal(wood.hp, 1);
+  ramparts.step([wood], 540, 674, dt, () => {});
+  assert.ok(wood.angle > 0 && wood.x > 120);
 });
